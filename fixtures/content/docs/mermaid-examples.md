@@ -133,12 +133,22 @@ journey
 
 ```mermaid
 gitGraph
-  commit id: "Initial"
-  branch feature
-  commit id: "Add feature"
-  checkout main
-  merge feature
-  commit id: "Release"
+    commit id: "ZERO"
+    branch develop
+    branch release
+    commit id:"A"
+    checkout main
+    commit id:"ONE"
+    checkout develop
+    commit id:"B"
+    checkout main
+    merge develop id:"MERGE"
+    commit id:"TWO"
+    checkout release
+    cherry-pick id:"MERGE" parent:"B"
+    commit id:"THREE"
+    checkout develop
+    commit id:"C"
 ```
 
 ## Mindmap
@@ -241,12 +251,29 @@ packet
 ## Kanban board
 
 ```mermaid
+---
+config:
+  kanban:
+    ticketBaseUrl: 'https://mermaidchart.atlassian.net/browse/#TICKET#'
+---
 kanban
-  todo[Todo]
-    task1[Write documentation]@{ ticket: DOC-101, assigned: 'alice', priority: 'High' }
-    task2[Review examples]@{ priority: 'Low' }
-  done[Done]
-    task3[Initial setup]
+  Todo
+    [Create Documentation]
+    docs[Create Blog about the new diagram]
+  [In progress]
+    id6[Create renderer so that it works in all cases. We also add some extra text here for testing purposes. And some more just for the extra flare.]
+  id9[Ready for deploy]
+    id8[Design grammar]@{ assigned: 'knsv' }
+  id10[Ready for test]
+    id4[Create parsing tests]@{ ticket: MC-2038, assigned: 'K.Sveidqvist', priority: 'High' }
+    id66[last item]@{ priority: 'Very Low', assigned: 'knsv' }
+  id11[Done]
+    id5[define getData]
+    id2[Title of diagram is more than 100 chars when user duplicates diagram with 100 char]@{ ticket: MC-2036, priority: 'Very High'}
+    id3[Update DB function]@{ ticket: MC-2037, assigned: knsv, priority: 'High' }
+
+  id12[Can't reproduce]
+    id3[Weird flickering in Firefox]
 ```
 
 ## Radar chart
@@ -277,11 +304,42 @@ treemap-beta
 ## C4 diagram
 
 ```mermaid
-C4Context
-  title System Context diagram for Internet Banking System
-  Person(customerA, "Banking Customer A", "A customer of the bank.")
-  System(bankingSystem, "Internet Banking System", "Allows customers to view information.")
-  Rel(customerA, bankingSystem, "Uses")
+C4Component
+title Component diagram for Internet Banking System - API Application
+
+Container(spa, "Single Page Application", "javascript and angular", "Provides all the internet banking functionality to customers via their web browser.")
+Container(ma, "Mobile App", "Xamarin", "Provides a limited subset to the internet banking functionality to customers via their mobile device.")
+ContainerDb(db, "Database", "Relational Database Schema", "Stores user registration information, hashed authentication credentials, access logs, etc.")
+System_Ext(mbs, "Mainframe Banking System", "Stores all of the core banking information about customers, accounts, transactions, etc.")
+
+Container_Boundary(api, "API Application") {
+    Component(sign, "Sign In Controller", "MVC Rest Controller", "Allows users to sign in to the internet banking system")
+    Component(accounts, "Accounts Summary Controller", "MVC Rest Controller", "Provides customers with a summary of their bank accounts")
+    Component(security, "Security Component", "Spring Bean", "Provides functionality related to singing in, changing passwords, etc.")
+    Component(mbsfacade, "Mainframe Banking System Facade", "Spring Bean", "A facade onto the mainframe banking system.")
+
+    Rel(sign, security, "Uses")
+    Rel(accounts, mbsfacade, "Uses")
+    Rel(security, db, "Read & write to", "JDBC")
+    Rel(mbsfacade, mbs, "Uses", "XML/HTTPS")
+}
+
+Rel_Back(spa, sign, "Uses", "JSON/HTTPS")
+Rel(spa, accounts, "Uses", "JSON/HTTPS")
+
+Rel(ma, sign, "Uses", "JSON/HTTPS")
+Rel(ma, accounts, "Uses", "JSON/HTTPS")
+
+UpdateRelStyle(spa, sign, $offsetY="-40")
+UpdateRelStyle(spa, accounts, $offsetX="40", $offsetY="40")
+
+UpdateRelStyle(ma, sign, $offsetX="-90", $offsetY="40")
+UpdateRelStyle(ma, accounts, $offsetY="-40")
+
+UpdateRelStyle(sign, security, $offsetX="-160", $offsetY="10")
+UpdateRelStyle(accounts, mbsfacade, $offsetX="140", $offsetY="10")
+UpdateRelStyle(security, db, $offsetY="-40")
+UpdateRelStyle(mbsfacade, mbs, $offsetY="-40")
 ```
 
 ## Requirement diagram
@@ -298,12 +356,6 @@ requirementDiagram
     type: simulation
   }
   test_entity - satisfies -> test_req
-```
-
-## Info diagram
-
-```mermaid
-info
 ```
 
 ## Railroad diagram
@@ -334,11 +386,25 @@ swimlane-beta LR
 ## Tree view
 
 ```mermaid
+---
+config:
+  treeView:
+    showIcons: true
+    defaultIconPack: material-icon-theme
+    filenameIcons:
+      Dockerfile: docker
+    extensionIcons:
+      .ts: typescript
+      .tsx: react-ts
+      .txt: none
+---
 treeView-beta
-  "packages"
-    "mermaid"
-      "src"
-    "parser"
+    src/
+        App.tsx
+        utils.ts
+    Dockerfile
+    notes.txt
+    README.md
 ```
 
 ## Venn diagram
@@ -366,10 +432,25 @@ cynefin-beta
 
 ```mermaid
 wardley-beta
-  title Inertia
-  component Legacy System [0.45, 0.40] (inertia)
-  component New Platform [0.65, 0.45]
-  Legacy System -> New Platform
+title Tea Shop Value Chain
+
+anchor Business [0.95, 0.63]
+component Cup of Tea [0.79, 0.61]
+component Tea [0.63, 0.81]
+component Hot Water [0.52, 0.80]
+component Kettle [0.43, 0.35]
+component Power [0.10, 0.70]
+
+Business -> Cup of Tea
+Cup of Tea -> Tea
+Cup of Tea -> Hot Water
+Hot Water -> Kettle
+Kettle -> Power
+
+evolve Kettle 0.62
+evolve Power 0.89
+
+note "Standardizing power allows Kettles to evolve faster" [0.30, 0.49]
 ```
 
 ## Event modeling

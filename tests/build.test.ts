@@ -18,7 +18,7 @@ describe('buildProject web output', () => {
     expect(syntax).toContain('class="math math-inline"');
     expect(syntax).toContain('src="./images/markdown-sample.svg"');
     const mermaid = readFileSync(join(out, 'mermaid-examples.html'), 'utf8');
-    expect(mermaid.match(/class="diagram"/g)?.length).toBe(33);
+    expect(mermaid.match(/class="diagram"/g)?.length).toBe(32);
     expect(readFileSync(join(out, 'assets/site.css'), 'utf8')).toContain('--pele-border');
     expect(readdirSync(out)).not.toContain('docs.config.json');
   });

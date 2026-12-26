@@ -54,9 +54,9 @@ function codeBlockHtml(node: Code): string {
   );
 }
 
-function mermaidHtml(node: Code, doc: ParsedDoc, counter: { value: number }): string {
+function mermaidHtml(node: Code, doc: ParsedDoc, counter: { value: number }, maxWidth = 740): string {
   const id = `${doc.slug.replace(/[^\w-]+/g, '-')}-${counter.value++}`;
-  const result = renderMermaid(node.value, `${id}-`);
+  const result = renderMermaid(node.value, `${id}-`, maxWidth);
   if (result.error) {
     return `<pre class="diagram-error" role="img" aria-label="Mermaid diagram failed to render">${escapeHtml(result.error)}</pre>`;
   }
@@ -86,6 +86,7 @@ export interface RenderOptions {
   linkHref?: (url: string, doc: ParsedDoc) => string;
   headingIdPrefix?: string;
   lazyImages?: boolean;
+  diagramMaxWidth?: number;
 }
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
@@ -176,7 +177,7 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     }
     case 'code': {
       const code = node as Code;
-      if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') return mermaidHtml(code, doc, docMermaidCounter(doc));
+      if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') return mermaidHtml(code, doc, docMermaidCounter(doc), options?.diagramMaxWidth);
       return codeBlockHtml(code);
     }
     case 'math':

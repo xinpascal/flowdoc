@@ -367,7 +367,7 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
       case 'code': {
         const code = node as Code;
         if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') {
-          const result = renderMermaid(code.value);
+          const result = renderMermaid(code.value, undefined, ctx.contentWidth);
           if (result.error) {
             out.push(new Paragraph({
               shading: fill(ctx.style.panel),
