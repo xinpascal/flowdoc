@@ -69,12 +69,39 @@ function walk(node: Nodes, visit: (node: Nodes) => void): void {
   }
 }
 
+const NO_NUMBER_MARKER = /<!--\s*(?:no-number|unnumbered)\s*-->|\{#\s*no-number\s*\}/gi;
+
+function stripNoNumberMarker(heading: Heading): boolean {
+  let found = false;
+  const children = heading.children as Nodes[];
+  for (let index = children.length - 1; index >= 0; index--) {
+    const child = children[index];
+    if (child.type !== 'text' && child.type !== 'html') continue;
+    const cleaned = child.value.replace(NO_NUMBER_MARKER, '');
+    if (cleaned === child.value) continue;
+    found = true;
+    if (cleaned.trim() === '') {
+      children.splice(index, 1);
+    } else {
+      child.value = cleaned;
+    }
+  }
+  const last = children[children.length - 1];
+  if (last?.type === 'text') last.value = last.value.replace(/\s+$/, '');
+  return found;
+}
+
+export function headingLabel(heading: Pick<HeadingInfo, 'number' | 'text'>): string {
+  return heading.number ? `${heading.number} ${heading.text}` : heading.text;
+}
+
 export function collectHeadings(root: Root): { headings: HeadingInfo[]; headingIds: Map<Heading, string> } {
   const headings: HeadingInfo[] = [];
   const headingIds = new Map<Heading, string>();
   const used = new Map<string, number>();
   walk(root, (node) => {
     if (node.type !== 'heading') return;
+    const unnumbered = stripNoNumberMarker(node);
     const text = plainText(node).trim();
     if (text === '') return;
     const base = slugify(text);
@@ -82,9 +109,40 @@ export function collectHeadings(root: Root): { headings: HeadingInfo[]; headingI
     used.set(base, count + 1);
     const id = count === 0 ? base : `${base}-${count + 1}`;
     headingIds.set(node, id);
-    headings.push({ depth: node.depth, text, id, node });
+    headings.push({ depth: node.depth, text, id, node, unnumbered });
   });
   return { headings, headingIds };
+}
+
+export function applyHeadingNumbers(docs: ParsedDoc[]): void {
+  let chapter = 0;
+  for (const doc of docs) {
+    chapter += 1;
+    doc.titleNumber = String(chapter);
+    doc.headingNumbers.clear();
+    const counters = [0, 0, 0, 0, 0, 0, 0];
+    let unnumberedDepth: number | undefined;
+    for (const heading of doc.headings) {
+      const depth = heading.depth;
+      if (unnumberedDepth !== undefined && depth <= unnumberedDepth) unnumberedDepth = undefined;
+      if (heading.unnumbered || unnumberedDepth !== undefined) {
+        if (heading.unnumbered && unnumberedDepth === undefined) unnumberedDepth = depth;
+        continue;
+      }
+      if (depth === 1) {
+        chapter += 1;
+        heading.number = String(chapter);
+        counters.fill(0);
+      } else {
+        counters[depth] += 1;
+        for (let deeper = depth + 1; deeper <= 6; deeper++) counters[deeper] = 0;
+        const parts = [String(chapter)];
+        for (let level = 2; level <= depth; level++) parts.push(String(counters[level]));
+        heading.number = parts.join('.');
+      }
+      doc.headingNumbers.set(heading.node, heading.number);
+    }
+  }
 }
 
 export function parseDocFile(
@@ -112,6 +170,7 @@ export function parseDocFile(
     mdast,
     headings,
     headingIds,
+    headingNumbers: new Map(),
     isHome,
   };
 }

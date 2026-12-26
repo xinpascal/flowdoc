@@ -133,6 +133,20 @@ Supported palette keys:
 - Typography: `fontSans`, `fontMono`
 
 
+## Heading numbering
+
+Enable automatic numbering with `"headingNumbers": true` in `docs.config.json` or `--heading-numbers` on the command line. Document titles become top-level chapters (`1`, `2`, ...) and Markdown headings are numbered by depth (`1.1`, `1.1.1`, ...) across the website, PDF (including the TOC and bookmarks), and DOCX.
+
+To exclude a heading from numbering, append `<!-- no-number -->` or `{#no-number}` to it:
+
+```markdown
+## Appendix <!-- no-number -->
+
+### Subheading
+```
+
+The marked heading and its subheadings keep no numbers and do not advance the counters of following headings.
+
 Supported Markdown: headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, LaTeX math (`$...$` and `$$...$$`), and `mermaid` fenced blocks.
 
 The `fixtures/content` directory includes two reference documents:
@@ -186,6 +200,7 @@ docs-cli build <input> [options]
   --title <title>        Site/document title
   --name <name>          Base name for PDF/DOCX files (default: docs)
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
+  --heading-numbers      Number headings automatically
   -h, --help             Show help
 ```
 

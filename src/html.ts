@@ -1,6 +1,6 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
-import { plainText } from './markdown.js';
+import { headingLabel, plainText } from './markdown.js';
 import { mathHtml } from './math.js';
 import { renderMermaid } from './mermaid.js';
 import { docByPrevNext, navSections, relativeHref } from './site.js';
@@ -170,7 +170,9 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     case 'heading': {
       const heading = node as Heading;
       const id = doc.headingIds.get(heading) ?? '';
-      return `<h${heading.depth}${id ? ` id="${escapeHtml((options?.headingIdPrefix ?? '') + id)}"` : ''}><span class="heading-text">${renderInline(heading.children as Nodes[], doc, options)}</span></h${heading.depth}>`;
+      const number = doc.headingNumbers.get(heading);
+      const prefix = number ? `${escapeHtml(number)} ` : '';
+      return `<h${heading.depth}${id ? ` id="${escapeHtml((options?.headingIdPrefix ?? '') + id)}"` : ''}><span class="heading-text">${prefix}${renderInline(heading.children as Nodes[], doc, options)}</span></h${heading.depth}>`;
     }
     case 'code': {
       const code = node as Code;
@@ -252,7 +254,7 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
       if (active) {
         const toc = item.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
         if (toc.length > 0) {
-          parts.push(`<div class="nav-toc">${toc.map((heading) => `<a class="nav-toc-link nav-depth-${heading.depth}" href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a>`).join('')}</div>`);
+          parts.push(`<div class="nav-toc">${toc.map((heading) => `<a class="nav-toc-link nav-depth-${heading.depth}" href="#${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}</a>`).join('')}</div>`);
         }
       }
     }
@@ -332,7 +334,7 @@ ${nav}
     <main class="content" id="top">
       <article class="doc">
         <header class="doc-title">
-          <h1><span class="heading-text">${escapeHtml(doc.title)}</span></h1>
+          <h1><span class="heading-text">${doc.titleNumber ? `${escapeHtml(doc.titleNumber)} ` : ''}${escapeHtml(doc.title)}</span></h1>
           ${description}
         </header>
         <div class="markdown-doc">

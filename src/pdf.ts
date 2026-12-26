@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright-core';
 import { dataUrlFor } from './assets.js';
 import { escapeHtml, renderMarkdownHtml } from './html.js';
+import { headingLabel } from './markdown.js';
 import { themeCss } from './themes.js';
 import { NESTED_FRAMES_SCRIPT } from './nested.js';
 import type { ParsedDoc, SiteModel } from './types.js';
@@ -28,18 +29,20 @@ export function printDocumentHtml(site: SiteModel): string {
     .map((doc) => {
       const sections = doc.headings
         .filter((heading) => heading.depth === 2)
-        .map((heading) => `<li><a href="#${escapeHtml(anchor(doc.slug))}-${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a></li>`)
+        .map((heading) => `<li><a href="#${escapeHtml(anchor(doc.slug))}-${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}</a></li>`)
         .join('');
-      return `<li><a href="#${escapeHtml(anchor(doc.slug))}">${escapeHtml(doc.title)}</a>${sections ? `<ul class="toc-sections">${sections}</ul>` : ''}</li>`;
+      const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
+      return `<li><a href="#${escapeHtml(anchor(doc.slug))}">${escapeHtml(title)}</a>${sections ? `<ul class="toc-sections">${sections}</ul>` : ''}</li>`;
     })
     .join('\n');
   const docs = site.docs
     .map((doc) => {
       const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, linkHref: printLink, headingIdPrefix: `${anchor(doc.slug)}-`, lazyImages: false });
       const description = doc.description ? `<p class="doc-description">${escapeHtml(doc.description)}</p>` : '';
+      const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
       return `<section class="print-doc" id="${escapeHtml(anchor(doc.slug))}">
   <header class="doc-title">
-    <h1>${escapeHtml(doc.title)}</h1>
+    <h1>${escapeHtml(title)}</h1>
     ${description}
   </header>
   <div class="markdown-doc">
@@ -61,7 +64,7 @@ ${body}
   <h1>${escapeHtml(site.title)}</h1>
   ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}
 </section>
-<nav class="print-toc" aria-label="Contents">
+<nav class="print-toc${site.headingNumbers ? ' is-numbered' : ''}" aria-label="Contents">
   <h1>Contents</h1>
   <ol>${toc}</ol>
 </nav>

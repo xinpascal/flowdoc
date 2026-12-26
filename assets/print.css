@@ -9,6 +9,7 @@ body { font-size: 11pt; line-height: 1.55; }
 .print-toc { break-after: page; }
 .print-toc h1 { margin: 0 0 18px; font-size: 22pt; }
 .print-toc ol { margin: 0; padding-left: 1.4em; }
+.print-toc.is-numbered ol { padding-left: 0; list-style: none; }
 .print-toc li { margin: 6px 0; }
 .print-toc a { color: var(--fg-primary); text-decoration: none; }
 .print-toc .toc-sections { margin: 4px 0 10px 1.2em; padding-left: 1em; border-left: 1px solid var(--line-active); font-size: 10pt; color: var(--muted); list-style: none; }

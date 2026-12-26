@@ -35,7 +35,7 @@ export interface BuildResult {
 }
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
-  const site = loadSite(options.input, options.title, options.theme);
+  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers);
   const out = options.out;
   const formats = new Set(options.formats);
   const result: BuildResult = { site: site.title, pages: [] };

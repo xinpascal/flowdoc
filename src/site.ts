@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
-import { parseDocFile } from './markdown.js';
+import { applyHeadingNumbers, parseDocFile } from './markdown.js';
 import { resolveSiteThemes } from './themes.js';
 import type { ParsedDoc, SiteModel } from './types.js';
 
@@ -33,7 +33,7 @@ function slugFor(docsDir: string, file: string): { slug: string; outFile: string
   return { slug: rel, outFile: `${rel}.html` };
 }
 
-function readSiteConfig(input: string): { title?: string; theme?: unknown } {
+function readSiteConfig(input: string): { title?: string; theme?: unknown; headingNumbers?: unknown } {
   const path = join(input, 'docs.config.json');
   if (!existsSync(path)) return {};
   try {
@@ -52,7 +52,7 @@ export function formatDirName(name: string): string {
     .join(' ');
 }
 
-export function loadSite(input: string, title?: string, themeOverride?: string): SiteModel {
+export function loadSite(input: string, title?: string, themeOverride?: string, headingNumbers?: boolean): SiteModel {
   const docsDir = existsSync(join(input, 'docs')) && statSync(join(input, 'docs')).isDirectory() ? join(input, 'docs') : input;
   const config = readSiteConfig(input);
   const catalog = resolveSiteThemes(config.theme, themeOverride, input, process.cwd());
@@ -81,13 +81,18 @@ export function loadSite(input: string, title?: string, themeOverride?: string):
     return a.slug.localeCompare(b.slug);
   });
 
+  const allDocs = home ? [home, ...docs] : docs;
+  const numbering = headingNumbers === true || config.headingNumbers === true;
+  if (numbering) applyHeadingNumbers(allDocs);
+
   return {
     title: title?.trim() || config.title?.trim() || formatDirName(basename(input)),
     inputDir: input,
     theme: selectedTheme.theme,
     themes: catalog.entries,
     defaultTheme: catalog.defaultId,
-    docs: home ? [home, ...docs] : docs,
+    headingNumbers: numbering,
+    docs: allDocs,
     home,
   };
 }

@@ -6,6 +6,8 @@ export interface HeadingInfo {
   text: string;
   id: string;
   node: Heading;
+  unnumbered: boolean;
+  number?: string;
 }
 
 export interface ParsedDoc {
@@ -19,6 +21,8 @@ export interface ParsedDoc {
   mdast: Root;
   headings: HeadingInfo[];
   headingIds: Map<Heading, string>;
+  headingNumbers: Map<Heading, string>;
+  titleNumber?: string;
   isHome: boolean;
 }
 
@@ -28,6 +32,7 @@ export interface SiteModel {
   theme: Theme;
   themes: ThemeEntry[];
   defaultTheme: string;
+  headingNumbers: boolean;
   docs: ParsedDoc[];
   home?: ParsedDoc;
 }
@@ -46,4 +51,5 @@ export interface BuildOptions {
   title?: string;
   fileName?: string;
   theme?: string;
+  headingNumbers?: boolean;
 }
