@@ -1,4 +1,6 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
+import { parseCodeMeta } from './codeMeta.js';
+import { ADMONITION_LABELS, asAdmonition, asTabs, isToc, type AdmonitionNode, type TabsNode } from './extensions.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { headingLabel, plainText } from './markdown.js';
 import { mathHtml } from './math.js';
@@ -26,25 +28,24 @@ const SUPPORTED_LANGUAGES = new Set<CodeLanguage>(['mermaid', 'ts', 'shell', 'cs
 const COPY_ICON =
   '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
 
-function plainCode(code: string): string {
+function plainCode(code: string, highlightedLines?: ReadonlySet<number>): string {
   return code
     .split('\n')
-    .map((line, index) => `<span class="doc-code-line"><span class="doc-line-number" hidden>${index + 1}</span><span class="doc-code-source">${escapeHtml(line)}</span></span>`)
+    .map((line, index) => {
+      const highlighted = highlightedLines?.has(index + 1);
+      return `<span class="doc-code-line${highlighted ? ' is-highlighted' : ''}"><span class="doc-line-number" hidden>${index + 1}</span><span class="doc-code-source">${escapeHtml(line)}</span></span>`;
+    })
     .join('');
-}
-
-function codeMetaTitle(meta: string | null | undefined): string | undefined {
-  const match = meta?.match(/(?:^|\s)title=(?:"([^"]+)"|'([^']+)'|([^\s]+))/);
-  return match?.[1] ?? match?.[2] ?? match?.[3];
 }
 
 function codeBlockHtml(node: Code): string {
   const lang = (node.lang ?? '').trim().toLowerCase();
-  const title = codeMetaTitle(node.meta) ?? (lang || 'code');
+  const { title: metaTitle, highlightedLines } = parseCodeMeta(node.meta);
+  const title = metaTitle ?? (lang || 'code');
   const language = LANGUAGE_ALIASES[lang] ?? lang;
   const highlighted = SUPPORTED_LANGUAGES.has(language as CodeLanguage) && language !== 'mermaid'
-    ? highlightCode(node.value, language as CodeLanguage)
-    : plainCode(node.value);
+    ? highlightCode(node.value, language as CodeLanguage, false, highlightedLines)
+    : plainCode(node.value, highlightedLines);
   return (
     `<figure class="doc-code" data-code-block>` +
     `<figcaption><span>${escapeHtml(title)}</span><span class="doc-code-actions">` +
@@ -169,7 +170,47 @@ function renderTable(node: Table, doc: ParsedDoc, options?: RenderOptions): stri
   return `<div class="table-wrap"><table>${headHtml}${bodyHtml}</table></div>`;
 }
 
+const tabCounters = new WeakMap<ParsedDoc, { value: number }>();
+function tabCounter(doc: ParsedDoc): { value: number } {
+  let counter = tabCounters.get(doc);
+  if (!counter) {
+    counter = { value: 0 };
+    tabCounters.set(doc, counter);
+  }
+  return counter;
+}
+
+function admonitionHtml(node: AdmonitionNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const title = node.title ?? ADMONITION_LABELS[node.kind];
+  return `<aside class="admonition admonition-${node.kind}" role="note"><p class="admonition-title">${escapeHtml(title)}</p><div class="admonition-body">${node.children.map((child) => renderBlock(child, doc, options)).join('')}</div></aside>`;
+}
+
+function tabsHtml(node: TabsNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const group = `tabs-${doc.slug.replace(/[^\w-]+/g, '-')}-${tabCounter(doc).value++}`;
+  const panels = node.tabs
+    .map((tab, index) => {
+      const id = `${group}-${index}`;
+      return `<div class="tab"><input type="radio" class="tab-input" name="${escapeHtml(group)}" id="${escapeHtml(id)}"${index === 0 ? ' checked' : ''} /><label class="tab-label" for="${escapeHtml(id)}">${escapeHtml(tab.title)}</label><div class="tab-panel" role="tabpanel">${tab.children.map((child) => renderBlock(child, doc, options)).join('')}</div></div>`;
+    })
+    .join('');
+  return `<div class="tabs" data-tabs>${panels}</div>`;
+}
+
+function tocHtml(doc: ParsedDoc, options?: RenderOptions): string {
+  const headings = doc.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
+  if (headings.length === 0) return '';
+  const items = headings
+    .map((heading) => `<li class="markdown-toc-depth-${heading.depth}"><a href="#${escapeHtml((options?.headingIdPrefix ?? '') + heading.id)}">${escapeHtml(headingLabel(heading))}</a></li>`)
+    .join('');
+  return `<nav class="markdown-toc" aria-label="Table of contents"><div class="markdown-toc-title">Contents</div><ul>${items}</ul></nav>`;
+}
+
 export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions): string {
+  const admonition = asAdmonition(node);
+  if (admonition) return admonitionHtml(admonition, doc, options);
+  const tabs = asTabs(node);
+  if (tabs) return tabsHtml(tabs, doc, options);
+  if (isToc(node)) return tocHtml(doc, options);
   switch (node.type) {
     case 'paragraph':
       return `<p>${renderInline((node as Paragraph).children as Nodes[], doc, options)}</p>`;
@@ -223,6 +264,7 @@ function docMermaidCounter(doc: ParsedDoc): { value: number } {
 
 export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): string {
   mermaidCounters.set(doc, { value: 0 });
+  tabCounters.set(doc, { value: 0 });
   return (doc.mdast.children as Nodes[]).map((node) => renderBlock(node, doc, options)).join('\n');
 }
 

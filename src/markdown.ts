@@ -5,6 +5,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import type { Code, Heading, Image, Link, Nodes, Root } from 'mdast';
+import { preprocessExtensions, transformExtensions } from './extensions.js';
 import type { HeadingInfo, ParsedDoc } from './types.js';
 
 export interface Frontmatter {
@@ -29,7 +30,10 @@ export function splitFrontmatter(source: string): { data: Frontmatter; body: str
 const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
 
 export function parseMarkdown(body: string): Root {
-  return processor.parse(body) as Root;
+  const { source, blocks } = preprocessExtensions(body, parseMarkdown);
+  const root = processor.parse(source) as Root;
+  transformExtensions(root, blocks);
+  return root;
 }
 
 export function plainText(node: Nodes): string {
@@ -67,28 +71,42 @@ function walk(node: Nodes, visit: (node: Nodes) => void): void {
   if ('children' in node && Array.isArray(node.children)) {
     for (const child of node.children as Nodes[]) walk(child, visit);
   }
+  const tabs = (node as { tabs?: { children?: Nodes[] }[] }).tabs;
+  if (Array.isArray(tabs)) {
+    for (const tab of tabs) {
+      for (const child of tab.children ?? []) walk(child, visit);
+    }
+  }
 }
 
 const NO_NUMBER_MARKER = /<!--\s*(?:no-number|unnumbered)\s*-->|\{#\s*no-number\s*\}/gi;
+const HEADING_ID_ATTR = /\{#\s*([A-Za-z][\w:.-]*)\s*\}/g;
 
-function stripNoNumberMarker(heading: Heading): boolean {
-  let found = false;
+function stripHeadingExtensions(heading: Heading): { unnumbered: boolean; customId?: string } {
+  let unnumbered = false;
+  let customId: string | undefined;
   const children = heading.children as Nodes[];
   for (let index = children.length - 1; index >= 0; index--) {
     const child = children[index];
     if (child.type !== 'text' && child.type !== 'html') continue;
-    const cleaned = child.value.replace(NO_NUMBER_MARKER, '');
-    if (cleaned === child.value) continue;
-    found = true;
-    if (cleaned.trim() === '') {
+    let value = child.value.replace(NO_NUMBER_MARKER, () => {
+      unnumbered = true;
+      return '';
+    });
+    value = value.replace(HEADING_ID_ATTR, (_match, id: string) => {
+      customId = id;
+      return '';
+    });
+    if (value === child.value) continue;
+    if (value.trim() === '') {
       children.splice(index, 1);
     } else {
-      child.value = cleaned;
+      child.value = value;
     }
   }
   const last = children[children.length - 1];
   if (last?.type === 'text') last.value = last.value.replace(/\s+$/, '');
-  return found;
+  return { unnumbered, customId };
 }
 
 export function headingLabel(heading: Pick<HeadingInfo, 'number' | 'text'>): string {
@@ -101,10 +119,10 @@ export function collectHeadings(root: Root): { headings: HeadingInfo[]; headingI
   const used = new Map<string, number>();
   walk(root, (node) => {
     if (node.type !== 'heading') return;
-    const unnumbered = stripNoNumberMarker(node);
+    const { unnumbered, customId } = stripHeadingExtensions(node);
     const text = plainText(node).trim();
     if (text === '') return;
-    const base = slugify(text);
+    const base = customId ?? slugify(text);
     const count = used.get(base) ?? 0;
     used.set(base, count + 1);
     const id = count === 0 ? base : `${base}-${count + 1}`;

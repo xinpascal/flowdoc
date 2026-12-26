@@ -429,9 +429,14 @@ export function highlightLines(lines: string[], language: CodeLanguage) {
   return lines.map((line) => highlightLine(line, language, state));
 }
 
-export function highlightCode(code: string, language: CodeLanguage, showLineNumbers = false) {
+export function highlightCode(code: string, language: CodeLanguage, showLineNumbers = false, highlightedLines?: ReadonlySet<number>) {
   const normalized = code.replace(/^\n|\n$/g, '');
-  return highlightLines(normalized.split('\n'), language).map((line, index) => `<span class="doc-code-line"><span class="doc-line-number"${showLineNumbers ? '' : ' hidden'}>${index + 1}</span><span class="doc-code-source">${line}</span></span>`).join('');
+  return highlightLines(normalized.split('\n'), language)
+    .map((line, index) => {
+      const highlighted = highlightedLines?.has(index + 1);
+      return `<span class="doc-code-line${highlighted ? ' is-highlighted' : ''}"><span class="doc-line-number"${showLineNumbers ? '' : ' hidden'}>${index + 1}</span><span class="doc-code-source">${line}</span></span>`;
+    })
+    .join('');
 }
 
 const RE_INLINE_TYPE = [

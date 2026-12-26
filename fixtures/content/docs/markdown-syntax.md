@@ -6,6 +6,10 @@ order: 4
 
 This page is a comprehensive Markdown example. It exercises headings, inline formatting, links, images, lists, tables, block quotes, code blocks, and LaTeX math.
 
+Sections marked **(extension)** use non-standard Markdown extensions implemented by docs-cli. The table of contents below uses the **[TOC] extension**.
+
+[TOC]
+
 ## Text formatting
 
 You can write **bold**, *italic*, ***bold italic***, ~~strikethrough~~, and `inline code`.
@@ -21,6 +25,12 @@ Inline math is typeset with LaTeX: $E = mc^2$ and $\sum_{i=1}^{n} i = \frac{n(n+
 - [Internal link to the API page](./api.md)
 - [Anchor link on this page](#tables)
 - Autolink: <https://mermaid.js.org>
+
+## Heading attributes (extension)
+
+### Custom anchor {#custom-heading-anchor}
+
+This heading uses a custom anchor ID with `{#custom-heading-anchor}`.
 
 ## Lists
 
@@ -50,6 +60,48 @@ Task list:
 >
 > Quotes can contain **inline formatting** and `code`.
 
+## Admonitions (extension)
+
+GitHub-style alerts:
+
+> [!NOTE]
+> Useful information that readers should know.
+
+> [!TIP]
+> A helpful hint for getting things done faster.
+
+> [!WARNING]
+> Pay attention before running this command.
+
+Container-style admonitions also support custom titles:
+
+:::important Custom title
+Important details with **inline formatting**.
+:::
+
+:::caution
+Be careful with destructive operations.
+:::
+
+## Tabs (extension)
+
+:::tabs
+=== npm
+```shell
+npm install docs-cli
+```
+
+=== pnpm
+```shell
+pnpm add docs-cli
+```
+
+=== yarn
+```shell
+yarn add docs-cli
+```
+:::
+
 ## Tables
 
 The following table shows alignment and inline formatting.
@@ -65,11 +117,11 @@ The following table shows alignment and inline formatting.
 
 ![Markdown and Pele sample banner](./images/markdown-sample.svg)
 
-## Code blocks
+## Code blocks (extension)
 
 TypeScript:
 
-```ts title="example.ts"
+```ts title="example.ts" {2,3-4}
 interface User {
   id: number;
   name: string;

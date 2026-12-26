@@ -30,6 +30,13 @@ body { font-size: 11pt; line-height: 1.55; }
 .diagram { break-inside: avoid; margin: 14px 0; }
 .diagram svg { max-width: 100%; }
 .diagram-actions { display: none; }
+.markdown-toc { break-inside: avoid; }
+.admonition { break-inside: avoid; }
+.tabs { display: block; }
+.tab { display: block; margin: 10px 0; }
+.tab-input { display: none; }
+.tab-label { display: inline-block; margin-bottom: 4px; }
+.tab-panel { display: block !important; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-top: 0; }
 .table-wrap { overflow: visible; margin: 14px 0; }
 .table-wrap table { font-size: 9pt; }
 .table-wrap tr { break-inside: avoid; }

@@ -142,6 +142,44 @@ Enable the static Mermaid playground with `--playground` or `"playground": true`
 - The preview follows the site's light/dark mode and theme presets; copy the source or SVG, or download the SVG.
 - The playground is entirely client-side and does not affect PDF/DOCX output.
 
+## Markdown extensions
+
+In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, docs-cli supports several popular Markdown extensions across HTML, PDF, and DOCX:
+
+- **Admonitions**: GitHub alerts and container blocks:
+  ```markdown
+  > [!NOTE]
+  > Useful information.
+
+  :::tip Custom title
+  Containers also support custom titles.
+  :::
+  ```
+  Supported kinds: `note`, `tip`, `important`, `warning`, `caution`.
+- **Tabs / code groups**:
+  ````markdown
+  :::tabs
+  === npm
+  ```shell
+  npm install
+  ```
+  === pnpm
+  ```shell
+  pnpm add
+  ```
+  :::
+  ````
+  The website shows tabs interactively; PDF and DOCX show every tab's content.
+- **Code block titles and line highlighting**: add a title and line ranges in the fence info string:
+  ````markdown
+  ```ts title="example.ts" {2,4-6}
+  const a = 1;
+  const b = 2;
+  ```
+  ````
+- **Table of contents directive**: put `[TOC]` (or `[[toc]]`) on its own line to render a local table of contents.
+- **Custom heading IDs**: append `{#custom-id}` to a heading; it becomes the anchor ID used by links, sidebars, and PDF/DOCX TOCs.
+
 ## Heading numbering
 
 Enable automatic numbering with `"headingNumbers": true` in `docs.config.json` or `--heading-numbers` on the command line. Document titles become top-level chapters (`1`, `2`, ...) and Markdown headings are numbered by depth (`1.1`, `1.1.1`, ...) across the website, PDF (including the TOC and bookmarks), and DOCX.
@@ -156,7 +194,7 @@ To exclude a heading from numbering, append `<!-- no-number -->` or `{#no-number
 
 The marked heading and its subheadings keep no numbers and do not advance the counters of following headings.
 
-Supported Markdown: headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, LaTeX math (`$...$` and `$$...$$`), and `mermaid` fenced blocks.
+Supported Markdown: headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, LaTeX math (`$...$` and `$$...$$`), `mermaid` fenced blocks, admonitions, tabs, code block titles/line highlighting, `[TOC]`, and custom heading IDs.
 
 The `fixtures/content` directory includes two reference documents:
 
