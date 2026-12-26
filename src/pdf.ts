@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright-core';
 import { fileUrlFor } from './assets.js';
 import { escapeHtml, renderMarkdownHtml } from './html.js';
+import { NESTED_FRAMES_SCRIPT } from './nested.js';
 import type { ParsedDoc, SiteModel } from './types.js';
 
 const asset = (name: string): string => readFileSync(fileURLToPath(new URL(`../assets/${name}`, import.meta.url)), 'utf8');
@@ -73,6 +74,7 @@ export async function buildPdf(site: SiteModel, browser: Browser, outPath: strin
   const page = await browser.newPage();
   try {
     await page.setContent(html, { waitUntil: 'load' });
+    await page.evaluate(NESTED_FRAMES_SCRIPT);
     await page.evaluate(async () => {
       await document.fonts.ready;
       await Promise.all(Array.from(document.images).map((image) => (image.complete ? undefined : new Promise((resolve) => {

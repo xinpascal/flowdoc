@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Browser, Page } from 'playwright-core';
-import { LIGHT_DIAGRAM_TOKENS } from './theme.js';
+import { NESTED_FRAMES_SCRIPT } from './nested.js';
+
+const SITE_CSS = readFileSync(fileURLToPath(new URL('../assets/site.css', import.meta.url)), 'utf8');
 
 export class Rasterizer {
   private creating?: Promise<Page>;
@@ -23,12 +25,13 @@ export class Rasterizer {
     const page = await this.page();
     await page.setViewportSize({ width: Math.max(120, Math.ceil(width) + 40), height: Math.max(120, Math.ceil(height) + 40) });
     await page.setContent(
-      `<!doctype html><html><head><style>html,body{margin:0;background:#fff;}${LIGHT_DIAGRAM_TOKENS}svg{display:block;}</style></head><body><div id="fig" data-pele-theme="light">${svg}</div></body></html>`,
+      `<!doctype html><html data-theme="light"><head><style>${SITE_CSS}\n#fig svg{display:block;max-width:none;}</style></head><body><div id="fig" data-pele-theme="auto">${svg}</div></body></html>`,
       { waitUntil: 'load' }
     );
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    await page.evaluate(NESTED_FRAMES_SCRIPT);
     const data = await page.locator('#fig > svg').screenshot({ type: 'png' });
     return { data: Buffer.from(data), type: 'png', width, height };
   }
@@ -39,9 +42,10 @@ export class Rasterizer {
       const svg = readFileSync(path, 'utf8');
       const page = await this.page();
       await page.setContent(
-        `<!doctype html><html><head><style>html,body{margin:0;background:#fff;}${LIGHT_DIAGRAM_TOKENS}svg{display:block;max-width:none;}</style></head><body><div id="fig" data-pele-theme="light">${svg}</div></body></html>`,
+        `<!doctype html><html data-theme="light"><head><style>${SITE_CSS}\n#fig svg{display:block;max-width:none;}</style></head><body><div id="fig" data-pele-theme="auto">${svg}</div></body></html>`,
         { waitUntil: 'load' }
       );
+      await page.evaluate(NESTED_FRAMES_SCRIPT);
       const size = await page.locator('#fig > svg').evaluate((el) => {
         const rect = el.getBoundingClientRect();
         return { width: rect.width, height: rect.height };

@@ -291,6 +291,7 @@ html[data-theme-preference="dark"] .theme-toggle .theme-label-dark { display: in
   --pele-series-6: #4385be;
   --pele-series-7: #8b7ec8;
   --pele-series-8: #ce5d97;
+  --diagram-divider: #dcdcdc;
 }
 html[data-theme="dark"] [data-pele-theme="auto"] {
   --pele-bg: #1c1b1a;
@@ -310,4 +311,41 @@ html[data-theme="dark"] [data-pele-theme="auto"] {
   --pele-series-6: #4385be;
   --pele-series-7: #8b7ec8;
   --pele-series-8: #ce5d97;
+  --diagram-divider: #403e3c;
+}
+
+/* Diagram rules shared with the Pele website theme. */
+html[data-theme] [data-pele-theme="auto"] svg.pele [stroke="var(--_b)"] {
+  stroke-width: 1.5;
+}
+html[data-theme] [data-pele-theme="auto"] svg.pele [stroke="var(--_b)"][data-nested] {
+  stroke-width: 1;
+}
+html[data-theme] [data-pele-theme="auto"] svg.pele .pele-frame[data-nested] > rect:first-child {
+  stroke-width: 1;
+}
+html[data-theme] [data-pele-theme="auto"] svg.pele :is(
+  .pele-divider,
+  .pele-er-divider,
+  .pele-state-composite > path[stroke="var(--_b)"],
+  .pele-state > path[stroke="var(--_b)"]
+) {
+  stroke: var(--diagram-divider);
+  stroke-width: 0.75;
+}
+html[data-theme="light"] [data-pele-theme="auto"] svg.pele-kanban .pele-card > rect {
+  stroke: #ebe6e7;
+  filter: drop-shadow(0 1px 2px rgb(16 15 15 / 8%));
+  transition: filter 150ms ease;
+}
+html[data-theme="light"] [data-pele-theme="auto"] svg.pele-kanban .pele-card:hover > rect {
+  filter: drop-shadow(0 2px 6px rgb(16 15 15 / 18%));
+}
+html[data-theme="dark"] [data-pele-theme="auto"] svg.pele-kanban .pele-card > rect {
+  stroke: #222120;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 35%));
+  transition: filter 150ms ease;
+}
+html[data-theme="dark"] [data-pele-theme="auto"] svg.pele-kanban .pele-card:hover > rect {
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 55%));
 }

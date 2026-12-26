@@ -6,7 +6,7 @@ Convert a directory of Markdown documentation into:
 - a PDF with a cover, table of contents, page numbers, and vector Mermaid diagrams
 - a DOCX with a Word table of contents (with page numbers), styled headings, tables, code blocks, and rasterized Mermaid diagrams
 
-Mermaid fenced blocks are rendered with [Pele](https://github.com/obsidianmd/pele).
+Mermaid fenced blocks are rendered with [Pele](https://github.com/obsidianmd/pele). In this workspace `pele` is linked from the sibling checkout (`file:../pele`) so the diagrams use the same renderer and website theme rules as the Pele site.
 
 ## Install and build
 
