@@ -85,7 +85,10 @@ export interface RenderOptions {
   imageSrc?: (url: string, doc: ParsedDoc) => string;
   linkHref?: (url: string, doc: ParsedDoc) => string;
   headingIdPrefix?: string;
+  lazyImages?: boolean;
 }
+
+const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
 
 export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOptions): string {
   return nodes
@@ -121,7 +124,7 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
           const image = node as Image;
           const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
           const title = image.title ? ` title="${escapeHtml(image.title)}"` : '';
-          return `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${title} loading="lazy" />`;
+          return `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${title}${lazyImageAttr(options)} />`;
         }
         default:
           return 'children' in node && Array.isArray(node.children) ? renderInline(node.children as Nodes[], doc, options) : '';
@@ -189,7 +192,7 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     case 'image': {
       const image = node as Image;
       const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
-      return `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${image.title ? ` title="${escapeHtml(image.title)}"` : ''} loading="lazy" /></p>`;
+      return `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${image.title ? ` title="${escapeHtml(image.title)}"` : ''}${lazyImageAttr(options)} /></p>`;
     }
     default:
       return 'children' in node && Array.isArray(node.children)

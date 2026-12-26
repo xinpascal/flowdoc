@@ -1,7 +1,19 @@
-import { existsSync } from 'node:fs';
-import { dirname, isAbsolute, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, extname, isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { ParsedDoc } from './types.js';
+
+const IMAGE_MIME: Record<string, string> = {
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.bmp': 'image/bmp',
+  '.ico': 'image/x-icon',
+};
 
 export function localAssetPath(url: string, doc: ParsedDoc): string | undefined {
   if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)) {
@@ -19,7 +31,13 @@ export function localAssetPath(url: string, doc: ParsedDoc): string | undefined 
   return existsSync(path) ? path : undefined;
 }
 
-export function fileUrlFor(url: string, doc: ParsedDoc): string {
+export function dataUrlFor(url: string, doc: ParsedDoc): string {
   const path = localAssetPath(url, doc);
-  return path ? pathToFileURL(path).href : url;
+  if (!path) return url;
+  try {
+    const mime = IMAGE_MIME[extname(path).toLowerCase()] ?? 'application/octet-stream';
+    return `data:${mime};base64,${readFileSync(path).toString('base64')}`;
+  } catch {
+    return url;
+  }
 }

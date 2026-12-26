@@ -52,5 +52,7 @@ describe('HTML rendering', () => {
     expect(html).toContain('class="print-doc" id="doc-api"');
     expect(html).toContain('class="pele pele-flowchart"');
     expect(html).toContain('href="#doc-guide-getting-started"');
+    expect(html).toContain('src="data:image/svg+xml;base64,');
+    expect(html).not.toContain('loading="lazy"');
   });
 });

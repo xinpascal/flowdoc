@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright-core';
-import { fileUrlFor } from './assets.js';
+import { dataUrlFor } from './assets.js';
 import { escapeHtml, renderMarkdownHtml } from './html.js';
 import { themeCss } from './themes.js';
 import { NESTED_FRAMES_SCRIPT } from './nested.js';
@@ -35,7 +35,7 @@ export function printDocumentHtml(site: SiteModel): string {
     .join('\n');
   const docs = site.docs
     .map((doc) => {
-      const body = renderMarkdownHtml(doc, { imageSrc: fileUrlFor, linkHref: printLink, headingIdPrefix: `${anchor(doc.slug)}-` });
+      const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, linkHref: printLink, headingIdPrefix: `${anchor(doc.slug)}-`, lazyImages: false });
       const description = doc.description ? `<p class="doc-description">${escapeHtml(doc.description)}</p>` : '';
       return `<section class="print-doc" id="${escapeHtml(anchor(doc.slug))}">
   <header class="doc-title">

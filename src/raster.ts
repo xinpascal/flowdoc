@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import type { Browser, Page } from 'playwright-core';
 import temml from 'temml';
 import { NESTED_FRAMES_SCRIPT } from './nested.js';
@@ -73,8 +73,11 @@ export class Rasterizer {
       return { data: Buffer.from(data), type: 'png', width: size.width, height: size.height };
     }
     const type = ext === '.jpg' || ext === '.jpeg' ? 'jpg' : ext === '.gif' ? 'gif' : ext === '.bmp' ? 'bmp' : 'png';
+    const mime = ext === '.jpg' || ext === '.jpeg' ? 'image/jpeg' : ext === '.gif' ? 'image/gif' : ext === '.bmp' ? 'image/bmp' : ext === '.webp' ? 'image/webp' : 'image/png';
     const page = await this.page();
-    await page.setContent(`<!doctype html><html><body style="margin:0;background:#fff"><img id="img" src="${pathToFileURL(path).href}" /></body></html>`, { waitUntil: 'load' });
+    // Data URLs work inside setContent(), where about:blank cannot load file:// images.
+    const dataUrl = `data:${mime};base64,${readFileSync(path).toString('base64')}`;
+    await page.setContent(`<!doctype html><html><body style="margin:0;background:#fff"><img id="img" src="${dataUrl}" /></body></html>`, { waitUntil: 'load' });
     await page.evaluate(async () => {
       const image = document.getElementById('img') as HTMLImageElement;
       if (!image.complete) await new Promise((resolve) => { image.onload = resolve; image.onerror = resolve; });
