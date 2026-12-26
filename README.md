@@ -179,6 +179,9 @@ In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, docs-cl
   ````
 - **Table of contents directive**: put `[TOC]` (or `[[toc]]`) on its own line to render a local table of contents.
 - **Custom heading IDs**: append `{#custom-id}` to a heading; it becomes the anchor ID used by links, sidebars, and PDF/DOCX TOCs.
+- **Badges**: use inline `:badge[ext]` badges in text or headings; badges in headings also appear in the sidebar, `[TOC]`, PDF, and DOCX tables of contents.
+- **Highlighting changes**: CriticMarkup-style inline markup: `{--deleted--}` (red, strikethrough), `{++added++}` (green, underline), `{~~old~>new~~}` (red strikethrough to green underline), and `{==highlighted==}` (yellow background).
+- **Subscript and superscript**: `H~2~O` for subscript and `A^T^A` for superscript.
 
 ## Heading numbering
 

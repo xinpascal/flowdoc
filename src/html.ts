@@ -1,6 +1,6 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asTabs, isToc, type AdmonitionNode, type TabsNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type TabsNode } from './extensions.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { headingLabel, plainText } from './markdown.js';
 import { mathHtml } from './math.js';
@@ -11,6 +11,17 @@ import type { ParsedDoc, SiteModel } from './types.js';
 
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
+}
+
+export function badgeHtml(label: string): string {
+  return `<span class="badge">${escapeHtml(label)}</span>`;
+}
+
+function criticHtml(critic: CriticNode): string {
+  if (critic.kind === 'delete') return `<del class="critic critic-delete">${escapeHtml(critic.value ?? '')}</del>`;
+  if (critic.kind === 'insert') return `<ins class="critic critic-insert">${escapeHtml(critic.value ?? '')}</ins>`;
+  if (critic.kind === 'highlight') return `<mark class="critic critic-highlight">${escapeHtml(critic.value ?? '')}</mark>`;
+  return `<del class="critic critic-delete">${escapeHtml(critic.oldValue ?? '')}</del><ins class="critic critic-insert">${escapeHtml(critic.newValue ?? '')}</ins>`;
 }
 
 const LANGUAGE_ALIASES: Record<string, CodeLanguage> = {
@@ -100,6 +111,12 @@ const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages 
 export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOptions): string {
   return nodes
     .map((node) => {
+      const badge = asBadge(node);
+      if (badge) return badgeHtml(badge.value);
+      const critic = asCritic(node);
+      if (critic) return criticHtml(critic);
+      const script = asScript(node);
+      if (script) return script.kind === 'sub' ? `<sub>${escapeHtml(script.value)}</sub>` : `<sup>${escapeHtml(script.value)}</sup>`;
       switch (node.type) {
         case 'text':
           return escapeHtml(node.value);
@@ -187,20 +204,23 @@ function admonitionHtml(node: AdmonitionNode, doc: ParsedDoc, options?: RenderOp
 
 function tabsHtml(node: TabsNode, doc: ParsedDoc, options?: RenderOptions): string {
   const group = `tabs-${doc.slug.replace(/[^\w-]+/g, '-')}-${tabCounter(doc).value++}`;
-  const panels = node.tabs
-    .map((tab, index) => {
-      const id = `${group}-${index}`;
-      return `<div class="tab"><input type="radio" class="tab-input" name="${escapeHtml(group)}" id="${escapeHtml(id)}"${index === 0 ? ' checked' : ''} /><label class="tab-label" for="${escapeHtml(id)}">${escapeHtml(tab.title)}</label><div class="tab-panel" role="tabpanel">${tab.children.map((child) => renderBlock(child, doc, options)).join('')}</div></div>`;
-    })
+  const inputs = node.tabs
+    .map((_, index) => `<input type="radio" class="tab-input" name="${escapeHtml(group)}" id="${escapeHtml(`${group}-${index}`)}"${index === 0 ? ' checked' : ''} />`)
     .join('');
-  return `<div class="tabs" data-tabs>${panels}</div>`;
+  const labels = node.tabs
+    .map((tab, index) => `<label class="tab-label${index === 0 ? ' is-active' : ''}" for="${escapeHtml(`${group}-${index}`)}">${escapeHtml(tab.title)}</label>`)
+    .join('');
+  const panels = node.tabs
+    .map((tab, index) => `<div class="tab-panel${index === 0 ? ' is-active' : ''}" role="tabpanel" data-title="${escapeHtml(tab.title)}">${tab.children.map((child) => renderBlock(child, doc, options)).join('')}</div>`)
+    .join('');
+  return `<div class="tabs" data-tabs>${inputs}<div class="tab-list" role="tablist">${labels}</div><div class="tab-panels">${panels}</div></div>`;
 }
 
 function tocHtml(doc: ParsedDoc, options?: RenderOptions): string {
   const headings = doc.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
   if (headings.length === 0) return '';
   const items = headings
-    .map((heading) => `<li class="markdown-toc-depth-${heading.depth}"><a href="#${escapeHtml((options?.headingIdPrefix ?? '') + heading.id)}">${escapeHtml(headingLabel(heading))}</a></li>`)
+    .map((heading) => `<li class="markdown-toc-depth-${heading.depth}"><a href="#${escapeHtml((options?.headingIdPrefix ?? '') + heading.id)}">${escapeHtml(headingLabel(heading))}${heading.badges.map(badgeHtml).join('')}</a></li>`)
     .join('');
   return `<nav class="markdown-toc" aria-label="Table of contents"><div class="markdown-toc-title">Contents</div><ul>${items}</ul></nav>`;
 }
@@ -307,7 +327,7 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
       if (active) {
         const toc = item.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
         if (toc.length > 0) {
-          parts.push(`<div class="nav-toc">${toc.map((heading) => `<a class="nav-toc-link nav-depth-${heading.depth}" href="#${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}</a>`).join('')}</div>`);
+          parts.push(`<div class="nav-toc">${toc.map((heading) => `<a class="nav-toc-link nav-depth-${heading.depth}" href="#${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}${heading.badges.map(badgeHtml).join('')}</a>`).join('')}</div>`);
         }
       }
     }

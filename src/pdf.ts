@@ -3,7 +3,7 @@ import { dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright-core';
 import { dataUrlFor } from './assets.js';
-import { escapeHtml, renderMarkdownHtml } from './html.js';
+import { badgeHtml, escapeHtml, renderMarkdownHtml } from './html.js';
 import { headingLabel } from './markdown.js';
 import { themeCss } from './themes.js';
 import { NESTED_FRAMES_SCRIPT } from './nested.js';
@@ -29,7 +29,7 @@ export function printDocumentHtml(site: SiteModel): string {
     .map((doc) => {
       const sections = doc.headings
         .filter((heading) => heading.depth === 2)
-        .map((heading) => `<li><a href="#${escapeHtml(anchor(doc.slug))}-${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}</a></li>`)
+        .map((heading) => `<li><a href="#${escapeHtml(anchor(doc.slug))}-${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}${heading.badges.map(badgeHtml).join('')}</a></li>`)
         .join('');
       const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
       return `<li><a href="#${escapeHtml(anchor(doc.slug))}">${escapeHtml(title)}</a>${sections ? `<ul class="toc-sections">${sections}</ul>` : ''}</li>`;

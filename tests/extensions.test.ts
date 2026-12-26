@@ -39,10 +39,46 @@ describe('Markdown extensions', () => {
     expect(html).toContain('class="tabs" data-tabs');
     expect(html).toContain('type="radio" class="tab-input"');
     expect(html).toContain('checked');
-    expect(html).toContain('<label class="tab-label" for="tabs-ext-0-0">npm</label>');
-    expect(html).toContain('<label class="tab-label" for="tabs-ext-0-1">pnpm</label>');
+    expect(html).toContain('class="tab-list" role="tablist"');
+    expect(html).toMatch(/<label class="tab-label[^"]*" for="tabs-ext-0-0">npm<\/label>/);
+    expect(html).toMatch(/<label class="tab-label[^"]*" for="tabs-ext-0-1">pnpm<\/label>/);
     expect(html).toContain('>npm</span> install');
     expect(html).toContain('>pnpm</span> add');
+  });
+
+  it('renders inline badges and badges in tables of contents', () => {
+    const doc = parseDocFile('badge.md', '# Title\n\n[TOC]\n\n## Admonitions :badge[ext]\n\nUse :badge[beta] here.\n', 'badge', 'badge.html');
+    const html = renderMarkdownHtml(doc);
+    expect(doc.headings[1].text).toBe('Admonitions');
+    expect(doc.headings[1].id).toBe('admonitions');
+    expect(doc.headings[1].badges).toEqual(['ext']);
+    expect(html).toContain('<span class="heading-text">Admonitions <span class="badge">ext</span></span>');
+    expect(html).toContain('<a href="#admonitions">Admonitions<span class="badge">ext</span></a>');
+    expect(html).toContain('Use <span class="badge">beta</span> here.');
+  });
+
+  it('renders highlighting changes and leaves code untouched', () => {
+    const { html } = render('{--deleted--} {++added++} {~~one~>a single~~} {==Highlighting==} `{--literal--}`\n\n```text\n{++code++}\n```\n');
+    expect(html).toContain('<del class="critic critic-delete">deleted</del>');
+    expect(html).toContain('<ins class="critic critic-insert">added</ins>');
+    expect(html).toContain('<del class="critic critic-delete">one</del><ins class="critic critic-insert">a single</ins>');
+    expect(html).toContain('<mark class="critic critic-highlight">Highlighting</mark>');
+    expect(html).toContain('<code>{--literal--}</code>');
+    expect(html).toContain('{++code++}');
+  });
+
+  it('renders subscript and superscript without breaking strikethrough', () => {
+    const { html } = render('H~2~O and A^T^A, `H~2~O`, and ~~strike~~.\n');
+    expect(html).toContain('H<sub>2</sub>O and A<sup>T</sup>A');
+    expect(html).toContain('<code>H~2~O</code>');
+    expect(html).toContain('<del>strike</del>');
+  });
+
+  it('does not rewrite syntax inside LaTeX math', () => {
+    const { html } = render('Math $x^2$ and $y^2$ and $a_i^2$.\n\n$$\nx^2 + y^2\n$$\n');
+    expect(html).toContain('math math-inline');
+    expect(html).toContain('math-block');
+    expect(html).not.toContain('temml-error');
   });
 
   it('parses code titles and line highlight ranges', () => {

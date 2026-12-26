@@ -23,6 +23,27 @@ export interface TocNode {
   type: 'toc';
 }
 
+export interface BadgeNode {
+  type: 'badge';
+  value: string;
+}
+
+export type CriticKind = 'delete' | 'insert' | 'highlight' | 'replace';
+
+export interface CriticNode {
+  type: 'critic';
+  kind: CriticKind;
+  value?: string;
+  oldValue?: string;
+  newValue?: string;
+}
+
+export interface ScriptNode {
+  type: 'script';
+  kind: 'sub' | 'sup';
+  value: string;
+}
+
 export const ADMONITION_KINDS: AdmonitionKind[] = ['note', 'tip', 'important', 'warning', 'caution'];
 
 export const ADMONITION_LABELS: Record<AdmonitionKind, string> = {
@@ -43,6 +64,29 @@ export function asTabs(node: Nodes): TabsNode | undefined {
 
 export function isToc(node: Nodes): node is Nodes & TocNode {
   return (node as { type: string }).type === 'toc';
+}
+
+export function asBadge(node: Nodes): BadgeNode | undefined {
+  return (node as { type: string }).type === 'badge' ? (node as unknown as BadgeNode) : undefined;
+}
+
+export function asCritic(node: Nodes): CriticNode | undefined {
+  return (node as { type: string }).type === 'critic' ? (node as unknown as CriticNode) : undefined;
+}
+
+export function asScript(node: Nodes): ScriptNode | undefined {
+  return (node as { type: string }).type === 'script' ? (node as unknown as ScriptNode) : undefined;
+}
+
+export function collectBadges(node: Nodes): string[] {
+  const badge = asBadge(node);
+  if (badge) return [badge.value];
+  if (node.type === 'code' || node.type === 'inlineCode') return [];
+  const result: string[] = [];
+  if ('children' in node && Array.isArray(node.children)) {
+    for (const child of node.children as Nodes[]) result.push(...collectBadges(child));
+  }
+  return result;
 }
 
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
@@ -99,15 +143,84 @@ function splitTabs(lines: string[]): { title: string; lines: string[] }[] {
   return tabs;
 }
 
+const INLINE_SYNTAX = /\{--([\s\S]*?)--\}|\{\+\+([\s\S]*?)\+\+\}|\{~~([\s\S]*?)~>([\s\S]*?)~~\}|\{==([\s\S]*?)==\}|(?<![~])~(?!~)([^\s~](?:[^~\n]*[^\s~])?)~(?!~)|(?<!\^)\^(?!\^)([^\s^](?:[^\^\n]*[^\s^])?)\^(?!\^)/g;
+
+function protectPlainInline(segment: string, inline: Map<string, Nodes>, next: () => number): string {
+  return segment.replace(INLINE_SYNTAX, (_match, deleted, added, oldValue, newValue, highlighted, subscript, superscript) => {
+    const id = next();
+    const token = `\uE000${id}\uE001`;
+    let node: CriticNode | ScriptNode;
+    if (deleted !== undefined) node = { type: 'critic', kind: 'delete', value: deleted };
+    else if (added !== undefined) node = { type: 'critic', kind: 'insert', value: added };
+    else if (oldValue !== undefined) node = { type: 'critic', kind: 'replace', oldValue, newValue };
+    else if (highlighted !== undefined) node = { type: 'critic', kind: 'highlight', value: highlighted };
+    else if (subscript !== undefined) node = { type: 'script', kind: 'sub', value: subscript };
+    else node = { type: 'script', kind: 'sup', value: superscript ?? '' };
+    inline.set(token, node as unknown as Nodes);
+    return token;
+  });
+}
+
+function protectInlineLine(line: string, inline: Map<string, Nodes>, next: () => number): string {
+  let result = '';
+  let index = 0;
+  while (index < line.length) {
+    const char = line[index];
+    if (char === '`') {
+      let run = '';
+      while (line[index + run.length] === '`') run += '`';
+      const close = line.indexOf(run, index + run.length);
+      if (close === -1) {
+        result += line.slice(index);
+        break;
+      }
+      result += line.slice(index, close + run.length);
+      index = close + run.length;
+      continue;
+    }
+    if (char === '\\') {
+      result += line.slice(index, index + 2);
+      index += 2;
+      continue;
+    }
+    if (char === '$') {
+      const marker = line.startsWith('$$', index) ? '$$' : '$';
+      const close = line.indexOf(marker, index + marker.length);
+      if (close === -1) {
+        result += marker;
+        index += marker.length;
+        continue;
+      }
+      result += line.slice(index, close + marker.length);
+      index = close + marker.length;
+      continue;
+    }
+    let end = index;
+    while (end < line.length && line[end] !== '`' && line[end] !== '$' && line[end] !== '\\') end++;
+    if (end === index) {
+      result += line[index];
+      index++;
+      continue;
+    }
+    result += protectPlainInline(line.slice(index, end), inline, next);
+    index = end;
+  }
+  return result;
+}
+
 export function preprocessExtensions(
   source: string,
   parse: (source: string) => Root
-): { source: string; blocks: Map<string, Nodes> } {
+): { source: string; blocks: Map<string, Nodes>; inline: Map<string, Nodes> } {
   const lines = source.split(/\r?\n/);
   const out: string[] = [];
   const blocks = new Map<string, Nodes>();
+  const inline = new Map<string, Nodes>();
   let sequence = 0;
+  let inlineSequence = 0;
+  const nextInline = () => inlineSequence++;
   let fence: { char: string; length: number } | undefined;
+  let displayMath = false;
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     if (fence) {
@@ -121,9 +234,20 @@ export function preprocessExtensions(
       out.push(line);
       continue;
     }
+    const trimmed = line.trim();
+    if (displayMath) {
+      out.push(line);
+      if (trimmed.endsWith('$$')) displayMath = false;
+      continue;
+    }
+    if (trimmed.startsWith('$$')) {
+      out.push(line);
+      if (!(trimmed.length > 2 && trimmed.endsWith('$$'))) displayMath = true;
+      continue;
+    }
     const open = line.match(CONTAINER_OPEN);
     if (!open) {
-      out.push(line);
+      out.push(protectInlineLine(line, inline, nextInline));
       continue;
     }
     const kind = open[1].toLowerCase() as AdmonitionKind | 'tabs';
@@ -174,7 +298,7 @@ export function preprocessExtensions(
     blocks.set(`<!--docs-cli-${id}-->`, node);
     out.push('', `<!--docs-cli-${id}-->`, '');
   }
-  return { source: out.join('\n'), blocks };
+  return { source: out.join('\n'), blocks, inline };
 }
 
 function paragraphText(node: Paragraph): string {
@@ -239,6 +363,72 @@ function transformChildren(children: Nodes[], blocks: Map<string, Nodes>): void 
   }
 }
 
-export function transformExtensions(root: Root, blocks: Map<string, Nodes>): void {
+const BADGE_SYNTAX = /:badge\[([^\]\n]+)\]/g;
+
+function transformBadges(children: Nodes[]): void {
+  for (let index = 0; index < children.length; index++) {
+    const child = children[index];
+    if (asBadge(child) || child.type === 'code' || child.type === 'inlineCode') continue;
+    if (child.type === 'text') {
+      const value = child.value;
+      if (!value.includes(':badge[')) continue;
+      const parts: Nodes[] = [];
+      let last = 0;
+      BADGE_SYNTAX.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = BADGE_SYNTAX.exec(value)) !== null) {
+        if (match.index > last) parts.push({ type: 'text', value: value.slice(last, match.index) } as Nodes);
+        parts.push({ type: 'badge', value: match[1].trim() } as unknown as Nodes);
+        last = BADGE_SYNTAX.lastIndex;
+      }
+      if (parts.length === 0) continue;
+      if (last < value.length) parts.push({ type: 'text', value: value.slice(last) } as Nodes);
+      children.splice(index, 1, ...parts);
+      index += parts.length - 1;
+      continue;
+    }
+    if ('children' in child && Array.isArray(child.children)) transformBadges(child.children as Nodes[]);
+    const tabs = (child as { tabs?: { children?: Nodes[] }[] }).tabs;
+    if (Array.isArray(tabs)) {
+      for (const tab of tabs) if (tab.children) transformBadges(tab.children);
+    }
+  }
+}
+
+const INLINE_TOKEN = /\uE000\d+\uE001/g;
+
+function transformInlineTokens(children: Nodes[], inline: Map<string, Nodes>): void {
+  for (let index = 0; index < children.length; index++) {
+    const child = children[index];
+    if (child.type === 'code' || child.type === 'inlineCode') continue;
+    if (child.type === 'text' && child.value.includes('\uE000')) {
+      const parts: Nodes[] = [];
+      let last = 0;
+      INLINE_TOKEN.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = INLINE_TOKEN.exec(child.value)) !== null) {
+        const node = inline.get(match[0]);
+        if (!node) continue;
+        if (match.index > last) parts.push({ type: 'text', value: child.value.slice(last, match.index) } as Nodes);
+        parts.push(node);
+        last = INLINE_TOKEN.lastIndex;
+      }
+      if (parts.length === 0) continue;
+      if (last < child.value.length) parts.push({ type: 'text', value: child.value.slice(last) } as Nodes);
+      children.splice(index, 1, ...parts);
+      index += parts.length - 1;
+      continue;
+    }
+    if ('children' in child && Array.isArray(child.children)) transformInlineTokens(child.children as Nodes[], inline);
+    const tabs = (child as { tabs?: { children?: Nodes[] }[] }).tabs;
+    if (Array.isArray(tabs)) {
+      for (const tab of tabs) if (tab.children) transformInlineTokens(tab.children, inline);
+    }
+  }
+}
+
+export function transformExtensions(root: Root, blocks: Map<string, Nodes>, inline: Map<string, Nodes> = new Map()): void {
   transformChildren(root.children as Nodes[], blocks);
+  transformBadges(root.children as Nodes[]);
+  transformInlineTokens(root.children as Nodes[], inline);
 }

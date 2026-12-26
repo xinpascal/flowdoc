@@ -8,6 +8,7 @@ export interface HeadingInfo {
   node: Heading;
   unnumbered: boolean;
   number?: string;
+  badges: string[];
 }
 
 export interface ParsedDoc {

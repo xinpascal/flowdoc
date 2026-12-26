@@ -109,6 +109,24 @@
   markAll();
   requestAnimationFrame(markAll);
   document.addEventListener('docs-cli:mark-nested', markAll);
+
+  const syncTabs = (tabs) => {
+    const inputs = [...tabs.querySelectorAll(':scope > .tab-input')];
+    const labels = [...tabs.querySelectorAll(':scope > .tab-list > .tab-label')];
+    const panels = [...tabs.querySelectorAll(':scope > .tab-panels > .tab-panel')];
+    inputs.forEach((input, index) => {
+      const active = input.checked;
+      labels[index]?.classList.toggle('is-active', active);
+      labels[index]?.setAttribute('aria-selected', String(active));
+      panels[index]?.classList.toggle('is-active', active);
+    });
+  };
+  document.querySelectorAll('[data-tabs]').forEach((tabs) => {
+    syncTabs(tabs);
+    tabs.addEventListener('change', (event) => {
+      if (event.target instanceof HTMLInputElement && event.target.classList.contains('tab-input')) syncTabs(tabs);
+    });
+  });
   let markFrame = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(markFrame);

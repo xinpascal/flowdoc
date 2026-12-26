@@ -6,7 +6,7 @@ order: 4
 
 This page is a comprehensive Markdown example. It exercises headings, inline formatting, links, images, lists, tables, block quotes, code blocks, and LaTeX math.
 
-Sections marked **(extension)** use non-standard Markdown extensions implemented by docs-cli. The table of contents below uses the **[TOC] extension**.
+Sections marked with the :badge[ext] badge use non-standard Markdown extensions implemented by docs-cli. The table of contents below uses the **[TOC] extension**.
 
 [TOC]
 
@@ -19,6 +19,14 @@ It continues on the next line.
 
 Inline math is typeset with LaTeX: $E = mc^2$ and $\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$.
 
+## Highlighting changes :badge[ext]
+
+CriticMarkup-style inline changes: {--deleted--}, {++added++}, {~~one~>a single~~}, and {==Highlighting==}.
+
+## Subscript and superscript :badge[ext]
+
+Subscript: H~2~O. Superscript: A^T^A.
+
 ## Links
 
 - [External link — Pele on GitHub](https://github.com/obsidianmd/pele)
@@ -26,7 +34,7 @@ Inline math is typeset with LaTeX: $E = mc^2$ and $\sum_{i=1}^{n} i = \frac{n(n+
 - [Anchor link on this page](#tables)
 - Autolink: <https://mermaid.js.org>
 
-## Heading attributes (extension)
+## Heading attributes :badge[ext]
 
 ### Custom anchor {#custom-heading-anchor}
 
@@ -60,7 +68,7 @@ Task list:
 >
 > Quotes can contain **inline formatting** and `code`.
 
-## Admonitions (extension)
+## Admonitions :badge[ext]
 
 GitHub-style alerts:
 
@@ -83,7 +91,7 @@ Important details with **inline formatting**.
 Be careful with destructive operations.
 :::
 
-## Tabs (extension)
+## Tabs :badge[ext]
 
 :::tabs
 === npm
@@ -117,7 +125,7 @@ The following table shows alignment and inline formatting.
 
 ![Markdown and Pele sample banner](./images/markdown-sample.svg)
 
-## Code blocks (extension)
+## Code blocks :badge[ext]
 
 TypeScript:
 

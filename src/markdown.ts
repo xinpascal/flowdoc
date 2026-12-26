@@ -5,7 +5,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import type { Code, Heading, Image, Link, Nodes, Root } from 'mdast';
-import { preprocessExtensions, transformExtensions } from './extensions.js';
+import { asCritic, asScript, collectBadges, preprocessExtensions, transformExtensions } from './extensions.js';
 import type { HeadingInfo, ParsedDoc } from './types.js';
 
 export interface Frontmatter {
@@ -30,13 +30,22 @@ export function splitFrontmatter(source: string): { data: Frontmatter; body: str
 const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
 
 export function parseMarkdown(body: string): Root {
-  const { source, blocks } = preprocessExtensions(body, parseMarkdown);
+  const { source, blocks, inline } = preprocessExtensions(body, parseMarkdown);
   const root = processor.parse(source) as Root;
-  transformExtensions(root, blocks);
+  transformExtensions(root, blocks, inline);
   return root;
 }
 
 export function plainText(node: Nodes): string {
+  if ((node as { type: string }).type === 'badge') return '';
+  const script = asScript(node);
+  if (script) return script.value;
+  const critic = asCritic(node);
+  if (critic) {
+    if (critic.kind === 'delete') return '';
+    if (critic.kind === 'replace') return critic.newValue ?? '';
+    return critic.value ?? '';
+  }
   switch (node.type) {
     case 'text':
     case 'inlineCode':
@@ -127,7 +136,7 @@ export function collectHeadings(root: Root): { headings: HeadingInfo[]; headingI
     used.set(base, count + 1);
     const id = count === 0 ? base : `${base}-${count + 1}`;
     headingIds.set(node, id);
-    headings.push({ depth: node.depth, text, id, node, unnumbered });
+    headings.push({ depth: node.depth, text, id, node, unnumbered, badges: collectBadges(node) });
   });
   return { headings, headingIds };
 }

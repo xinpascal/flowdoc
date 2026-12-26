@@ -27,7 +27,7 @@ import { estimatePageNumbers } from 'docx/layout';
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Table as MdTable, TableCell as MdTableCell, TableRow as MdTableRow } from 'mdast';
 import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asTabs, isToc, type AdmonitionKind } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asScript, asTabs, isToc, type AdmonitionKind } from './extensions.js';
 import { headingLabel } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { Rasterizer } from './raster.js';
@@ -59,7 +59,7 @@ interface DocxStyle {
   secondary: string;
   accent: string;
   critical: string;
-  admonition: Record<AdmonitionKind, string>;
+  admonition: Record<AdmonitionKind, { bg: string; fg: string }>;
 }
 
 interface RunStyle {
@@ -72,6 +72,8 @@ interface RunStyle {
   font?: string;
   size?: number;
   shading?: string;
+  subScript?: boolean;
+  superScript?: boolean;
 }
 
 interface DocxContext {
@@ -136,11 +138,11 @@ function docxStyle(theme: Theme): DocxStyle {
     accent: toHex(palette.accent, '205EA6'),
     critical: toHex(palette.diagram.critical, 'AF3029'),
     admonition: {
-      note: toHex(palette.syntax.blue, '205EA6'),
-      tip: toHex(palette.syntax.green, '66800B'),
-      important: toHex(palette.syntax.purple, '5E409D'),
-      warning: toHex(palette.syntax.orange, 'BC5215'),
-      caution: toHex(palette.syntax.red, 'AF3029'),
+      note: { bg: '2563EB', fg: 'FFFFFF' },
+      tip: { bg: '16A34A', fg: 'FFFFFF' },
+      important: { bg: '7C3AED', fg: 'FFFFFF' },
+      warning: { bg: 'F59E0B', fg: '1F1F1F' },
+      caution: { bg: 'DC2626', fg: 'FFFFFF' },
     },
   };
 }
@@ -266,13 +268,52 @@ function textRun(ctx: DocxContext, text: string, style: RunStyle): TextRun {
     font: merged.font,
     size: merged.size,
     shading: merged.shading ? fill(merged.shading) : undefined,
+    subScript: merged.subScript,
+    superScript: merged.superScript,
     underline: merged.underline ? { type: UnderlineType.SINGLE, color: merged.underlineColor ?? ctx.style.accent } : undefined,
+  });
+}
+
+function badgeRun(ctx: DocxContext, value: string, referenceSize = 21): TextRun {
+  const size = Math.max(14, Math.min(18, referenceSize - 6));
+  return new TextRun({
+    text: ` ${value}`,
+    font: ctx.style.font,
+    size,
+    bold: true,
+    color: 'FFFFFF',
+    shading: fill('16A34A'),
   });
 }
 
 async function inlineNodes(nodes: Nodes[], ctx: DocxContext, style: RunStyle = {}): Promise<ParagraphChild[]> {
   const out: ParagraphChild[] = [];
   for (const node of nodes) {
+    const badge = asBadge(node);
+    if (badge) {
+      const merged = runStyle(ctx, style);
+      out.push(badgeRun(ctx, badge.value, merged.size ?? 21));
+      continue;
+    }
+    const critic = asCritic(node);
+    if (critic) {
+      const deleted: RunStyle = { ...style, strike: true, shading: 'FECACA', color: '991B1B' };
+      const inserted: RunStyle = { ...style, underline: true, underlineColor: '14532D', shading: 'BBF7D0', color: '14532D' };
+      if (critic.kind === 'delete') out.push(textRun(ctx, critic.value ?? '', deleted));
+      else if (critic.kind === 'insert') out.push(textRun(ctx, critic.value ?? '', inserted));
+      else if (critic.kind === 'highlight') out.push(textRun(ctx, critic.value ?? '', { ...style, shading: 'FDE047' }));
+      else {
+        out.push(textRun(ctx, critic.oldValue ?? '', deleted));
+        out.push(textRun(ctx, ' ', style));
+        out.push(textRun(ctx, critic.newValue ?? '', inserted));
+      }
+      continue;
+    }
+    const script = asScript(node);
+    if (script) {
+      out.push(textRun(ctx, script.value, { ...style, ...(script.kind === 'sub' ? { subScript: true } : { superScript: true }) }));
+      continue;
+    }
     switch (node.type) {
       case 'text': {
         if (node.value) out.push(textRun(ctx, node.value, style));
@@ -369,33 +410,33 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
   for (const node of nodes) {
     const admonition = asAdmonition(node);
     if (admonition) {
-      const color = ctx.style.admonition[admonition.kind];
+      const colors = ctx.style.admonition[admonition.kind];
       const title = admonition.title ?? ADMONITION_LABELS[admonition.kind];
-      const titleTint = mixHex(color, ctx.style.ink, 0.18);
+      const bodyTint = mixHex(colors.bg, ctx.style.ink, 0.12);
       // Same-color paragraph borders are invisible but supply the padding around shading.
       const titleBorder = {
-        top: line(titleTint, 4, BorderStyle.SINGLE, PAD_PT),
-        left: line(titleTint, 4, BorderStyle.SINGLE, PAD_PT),
-        right: line(titleTint, 4, BorderStyle.SINGLE, PAD_PT),
-        bottom: line(titleTint, 4, BorderStyle.SINGLE, 2),
+        top: line(colors.bg, 4, BorderStyle.SINGLE, PAD_PT),
+        left: line(colors.bg, 4, BorderStyle.SINGLE, PAD_PT),
+        right: line(colors.bg, 4, BorderStyle.SINGLE, PAD_PT),
+        bottom: line(colors.bg, 4, BorderStyle.SINGLE, 2),
       };
       const bodyBorder = {
-        top: line(ctx.style.panel, 4, BorderStyle.SINGLE, 2),
-        left: line(ctx.style.panel, 4, BorderStyle.SINGLE, PAD_PT),
-        right: line(ctx.style.panel, 4, BorderStyle.SINGLE, PAD_PT),
-        bottom: line(ctx.style.panel, 4, BorderStyle.SINGLE, PAD_PT),
+        top: line(bodyTint, 4, BorderStyle.SINGLE, 2),
+        left: line(bodyTint, 4, BorderStyle.SINGLE, PAD_PT),
+        right: line(bodyTint, 4, BorderStyle.SINGLE, PAD_PT),
+        bottom: line(bodyTint, 4, BorderStyle.SINGLE, PAD_PT),
       };
       out.push(new Paragraph({
         border: titleBorder,
-        shading: fill(titleTint),
+        shading: fill(colors.bg),
         spacing: { before: 120, after: 0, line: 280 },
-        children: [textRun(ctx, title, { bold: true, color })],
+        children: [textRun(ctx, title, { bold: true, color: colors.fg })],
       }));
       for (const child of admonition.children) {
         if (child.type === 'paragraph') {
           out.push(new Paragraph({
             border: bodyBorder,
-            shading: fill(ctx.style.panel),
+            shading: fill(bodyTint),
             spacing: { before: 0, after: 120, line: 300 },
             children: await inlineNodes(child.children as Nodes[], ctx),
           }));
@@ -418,7 +459,9 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
       if (headings.length > 0) {
         out.push(paragraph([textRun(ctx, 'Contents', { bold: true, color: ctx.style.primary, size: 24 })], { spacing: { before: 140, after: 80 } }));
         for (const heading of headings) {
-          out.push(paragraph([textRun(ctx, headingLabel(heading), {})], { indent: { left: (heading.depth - 2) * 360 }, spacing: { after: 40, line: 280 } }));
+          const children: ParagraphChild[] = [textRun(ctx, headingLabel(heading), {})];
+          for (const badge of heading.badges) children.push(badgeRun(ctx, badge, 21));
+          out.push(paragraph(children, { indent: { left: (heading.depth - 2) * 360 }, spacing: { after: 40, line: 280 } }));
         }
       }
       continue;
@@ -504,7 +547,7 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
               },
               shading: fill(ctx.style.panel),
               spacing: { before: 80, after: 160, line: 300 },
-              children: await inlineNodes(child.children as Nodes[], ctx),
+              children: await inlineNodes(child.children as Nodes[], ctx, { italics: true }),
             }));
           } else {
             out.push(...(await blockChildren([child], ctx, listDepth)));
