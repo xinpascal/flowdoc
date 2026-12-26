@@ -1,0 +1,86 @@
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launchBrowser } from './browser.js';
+import { buildDocx } from './docx.js';
+import { renderPageHtml } from './html.js';
+import { buildPdf } from './pdf.js';
+import { Rasterizer } from './raster.js';
+import { docsRoot, loadSite } from './site.js';
+import type { BuildOptions } from './types.js';
+
+function copyContentAssets(from: string, to: string, skip: Set<string> = new Set()): void {
+  if (!existsSync(from)) return;
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || entry.name.startsWith('_') || entry.name === 'docs.config.json' || skip.has(entry.name)) continue;
+    const source = join(from, entry.name);
+    const target = join(to, entry.name);
+    if (entry.isDirectory()) {
+      copyContentAssets(source, target);
+      continue;
+    }
+    if (entry.isFile() && extname(entry.name).toLowerCase() !== '.md') {
+      mkdirSync(dirname(target), { recursive: true });
+      cpSync(source, target);
+    }
+  }
+}
+
+export interface BuildResult {
+  site: string;
+  pages: string[];
+  pdf?: string;
+  docx?: string;
+}
+
+export async function buildProject(options: BuildOptions): Promise<BuildResult> {
+  const site = loadSite(options.input, options.title);
+  const out = options.out;
+  const formats = new Set(options.formats);
+  const result: BuildResult = { site: site.title, pages: [] };
+  mkdirSync(out, { recursive: true });
+
+  if (formats.has('web')) {
+    for (const doc of site.docs) {
+      const path = join(out, doc.outFile);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, renderPageHtml(site, doc));
+      result.pages.push(path);
+    }
+    const assetsDir = join(out, 'assets');
+    mkdirSync(assetsDir, { recursive: true });
+    const toolAssets = fileURLToPath(new URL('../assets', import.meta.url));
+    cpSync(join(toolAssets, 'site.css'), join(assetsDir, 'site.css'));
+    cpSync(join(toolAssets, 'site.js'), join(assetsDir, 'site.js'));
+    const { docsDir, homeDir } = docsRoot(options.input);
+    copyContentAssets(docsDir, out);
+    if (homeDir) copyContentAssets(homeDir, out);
+    if (docsDir !== options.input) copyContentAssets(options.input, out, new Set(['docs', 'pages']));
+  }
+
+  const needsBrowser = formats.has('pdf') || formats.has('docx');
+  const fileName = options.fileName?.trim() || 'docs';
+  if (needsBrowser) {
+    const browser = await launchBrowser();
+    try {
+      if (formats.has('pdf')) {
+        const path = join(out, `${fileName}.pdf`);
+        await buildPdf(site, browser, path);
+        result.pdf = path;
+      }
+      if (formats.has('docx')) {
+        const path = join(out, `${fileName}.docx`);
+        const rasterizer = new Rasterizer(browser);
+        try {
+          await buildDocx(site, rasterizer, path);
+        } finally {
+          await rasterizer.close();
+        }
+        result.docx = path;
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+  return result;
+}

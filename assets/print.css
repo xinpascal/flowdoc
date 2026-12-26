@@ -1,0 +1,35 @@
+@page { size: A4; }
+html, body { background: #fff !important; color: #100f0f !important; }
+body { font-size: 11pt; line-height: 1.55; }
+.sidebar, .topbar, .pager, .skip-link, .theme-toggle, .doc-code-copy, .nav-scrim { display: none !important; }
+.layout, .main-column, .content { display: block !important; width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+.print-cover { min-height: 230mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+.print-cover h1 { margin: 0 0 12px; font-size: 34pt; line-height: 1.1; letter-spacing: -0.03em; }
+.print-cover p { max-width: 135mm; margin: 0; color: #403e3c; font-size: 14pt; }
+.print-toc { break-after: page; }
+.print-toc h1 { margin: 0 0 18px; font-size: 22pt; }
+.print-toc ol { margin: 0; padding-left: 1.4em; }
+.print-toc li { margin: 6px 0; }
+.print-toc a { color: #100f0f; text-decoration: none; }
+.print-toc .toc-sections { margin: 4px 0 10px 1.2em; padding-left: 1em; border-left: 1px solid #d8d8d8; font-size: 10pt; color: #403e3c; list-style: none; }
+.print-doc { break-before: page; }
+.print-doc .doc-title { margin-bottom: 22px; }
+.print-doc .doc-title h1 { font-size: 26pt; }
+.print-doc .doc-description { font-size: 12pt; color: #403e3c; }
+.markdown-doc { font-size: 10.5pt; }
+.markdown-doc > h2 { margin: 22px 0 8px; font-size: 15pt; break-after: avoid; }
+.markdown-doc > h3 { margin: 16px 0 6px; font-size: 12pt; break-after: avoid; }
+.markdown-doc p { margin: 0 0 10px; orphans: 3; widows: 3; }
+.markdown-doc a { color: #205ea6; }
+.markdown-doc blockquote { break-inside: avoid; background: #f4f4f4; padding: 10px 12px; }
+.doc-code { border: 1px solid #e2e2e2; border-radius: 6px; background: #fafafa; }
+.doc-code figcaption { min-height: 0; padding: 4px 8px; font-size: 8pt; }
+.doc-code pre { padding: 8px 0; font-size: 8.5pt; overflow: visible; white-space: pre-wrap; word-break: break-word; }
+.doc-code-line { padding-inline: 10px; min-height: 0; }
+.diagram { break-inside: avoid; margin: 14px 0; }
+.diagram svg { max-width: 100%; }
+.table-wrap { overflow: visible; margin: 14px 0; }
+.table-wrap table { font-size: 9pt; }
+.table-wrap tr { break-inside: avoid; }
+.table-wrap th, .table-wrap td { padding: 6px 8px; }
+.markdown-doc img { max-width: 100%; }

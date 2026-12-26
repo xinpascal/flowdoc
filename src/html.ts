@@ -1,0 +1,319 @@
+import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
+import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
+import { plainText } from './markdown.js';
+import { renderMermaid } from './mermaid.js';
+import { docByPrevNext, navSections, relativeHref } from './site.js';
+import type { ParsedDoc, SiteModel } from './types.js';
+
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
+}
+
+const LANGUAGE_ALIASES: Record<string, CodeLanguage> = {
+  typescript: 'ts',
+  javascript: 'ts',
+  js: 'ts',
+  bash: 'shell',
+  sh: 'shell',
+  html: 'xml',
+  svg: 'xml',
+};
+
+const SUPPORTED_LANGUAGES = new Set<CodeLanguage>(['mermaid', 'ts', 'shell', 'css', 'xml']);
+
+const COPY_ICON =
+  '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>';
+
+function plainCode(code: string): string {
+  return code
+    .split('\n')
+    .map((line, index) => `<span class="doc-code-line"><span class="doc-line-number" hidden>${index + 1}</span><span class="doc-code-source">${escapeHtml(line)}</span></span>`)
+    .join('');
+}
+
+function codeMetaTitle(meta: string | null | undefined): string | undefined {
+  const match = meta?.match(/(?:^|\s)title=(?:"([^"]+)"|'([^']+)'|([^\s]+))/);
+  return match?.[1] ?? match?.[2] ?? match?.[3];
+}
+
+function codeBlockHtml(node: Code): string {
+  const lang = (node.lang ?? '').trim().toLowerCase();
+  const title = codeMetaTitle(node.meta) ?? (lang || 'code');
+  const language = LANGUAGE_ALIASES[lang] ?? lang;
+  const highlighted = SUPPORTED_LANGUAGES.has(language as CodeLanguage) && language !== 'mermaid'
+    ? highlightCode(node.value, language as CodeLanguage)
+    : plainCode(node.value);
+  return (
+    `<figure class="doc-code" data-code-block>` +
+    `<figcaption><span>${escapeHtml(title)}</span><span class="doc-code-actions">` +
+    `<button type="button" class="doc-code-copy" data-copy-code title="Copy code" aria-label="Copy code">${COPY_ICON}</button>` +
+    `</span></figcaption>` +
+    `<pre><code data-language="${escapeHtml(lang || 'text')}">${highlighted}</code></pre>` +
+    `</figure>`
+  );
+}
+
+function mermaidHtml(node: Code, doc: ParsedDoc, counter: { value: number }): string {
+  const id = `${doc.slug.replace(/[^\w-]+/g, '-')}-${counter.value++}`;
+  const result = renderMermaid(node.value, `${id}-`);
+  if (result.error) {
+    return `<pre class="diagram-error" role="img" aria-label="Mermaid diagram failed to render">${escapeHtml(result.error)}</pre>`;
+  }
+  const label = escapeHtml(plainText(node).split('\n')[0] ?? 'Mermaid diagram');
+  return `<figure class="diagram" data-pele-theme="auto" role="img" aria-label="${label}">${result.svg}</figure>`;
+}
+
+function rewriteLink(url: string, doc: ParsedDoc): { href: string; external: boolean } {
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)) {
+    const external = /^https?:\/\//i.test(url);
+    return { href: url, external };
+  }
+  if (/^\/[^/]/.test(url)) return { href: url, external: false };
+  const [pathPart, hash] = url.split('#', 2);
+  let target = pathPart.replace(/\.md$/i, '.html');
+  if (!target.startsWith('.') && !target.startsWith('/')) target = `./${target}`;
+  if (target.endsWith('.html')) {
+    const base = doc.outFile.includes('/') ? doc.outFile.slice(0, doc.outFile.lastIndexOf('/') + 1) : '';
+    const resolved = new URL(target, `https://docs.local/${base}`).pathname.slice(1);
+    target = relativeHref(doc.outFile, resolved);
+  }
+  return { href: hash === undefined ? target : `${target}#${hash}`, external: false };
+}
+
+export interface RenderOptions {
+  imageSrc?: (url: string, doc: ParsedDoc) => string;
+  linkHref?: (url: string, doc: ParsedDoc) => string;
+  headingIdPrefix?: string;
+}
+
+export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOptions): string {
+  return nodes
+    .map((node) => {
+      switch (node.type) {
+        case 'text':
+          return escapeHtml(node.value);
+        case 'strong':
+          return `<strong>${renderInline(node.children as Nodes[], doc, options)}</strong>`;
+        case 'emphasis':
+          return `<em>${renderInline(node.children as Nodes[], doc, options)}</em>`;
+        case 'delete':
+          return `<del>${renderInline(node.children as Nodes[], doc, options)}</del>`;
+        case 'inlineCode': {
+          const highlighted = highlightInline(node.value);
+          return highlighted ? `<code class="inline-syntax">${highlighted}</code>` : `<code>${escapeHtml(node.value)}</code>`;
+        }
+        case 'break':
+          return '<br />';
+        case 'html':
+          return node.value;
+        case 'link': {
+          const link = node as Link;
+          const { href, external } = rewriteLink(link.url, doc);
+          const target = options?.linkHref ? options.linkHref(link.url, doc) : href;
+          const title = link.title ? ` title="${escapeHtml(link.title)}"` : '';
+          const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
+          return `<a href="${escapeHtml(target)}"${title}${attrs}>${renderInline(link.children as Nodes[], doc, options)}</a>`;
+        }
+        case 'image': {
+          const image = node as Image;
+          const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
+          const title = image.title ? ` title="${escapeHtml(image.title)}"` : '';
+          return `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${title} loading="lazy" />`;
+        }
+        default:
+          return 'children' in node && Array.isArray(node.children) ? renderInline(node.children as Nodes[], doc, options) : '';
+      }
+    })
+    .join('');
+}
+
+function renderList(node: List, doc: ParsedDoc, options?: RenderOptions): string {
+  const tag = node.ordered ? 'ol' : 'ul';
+  const start = node.ordered && node.start && node.start !== 1 ? ` start="${node.start}"` : '';
+  const items = node.children
+    .map((item) => {
+      const listItem = item as ListItem;
+      const checked = listItem.checked;
+      const check = checked === null || checked === undefined ? '' : `<input type="checkbox" disabled${checked ? ' checked' : ''} /> `;
+      const body = listItem.children.map((child) => (child.type === 'paragraph' ? renderInline(child.children as Nodes[], doc, options) : renderBlock(child, doc, options))).join('');
+      return `<li${checked === null || checked === undefined ? '' : ' class="task-item"'}>${check}${body}</li>`;
+    })
+    .join('');
+  return `<${tag}${start}>${items}</${tag}>`;
+}
+
+function renderTable(node: Table, doc: ParsedDoc, options?: RenderOptions): string {
+  const align = (_cell: TableCell, index: number): string => {
+    const value = node.align?.[index];
+    return value ? ` style="text-align: ${value}"` : '';
+  };
+  const rows = node.children as TableRow[];
+  const head = rows[0];
+  const body = rows.slice(1);
+  const renderCell = (cell: TableCell, tag: string, index: number): string =>
+    `<${tag}${align(cell, index)}>${renderInline(cell.children as Nodes[], doc, options)}</${tag}>`;
+  const headHtml = head ? `<thead><tr>${head.children.map((cell, index) => renderCell(cell as TableCell, 'th', index)).join('')}</tr></thead>` : '';
+  const bodyHtml = body.length > 0 ? `<tbody>${body.map((row) => `<tr>${row.children.map((cell, index) => renderCell(cell as TableCell, 'td', index)).join('')}</tr>`).join('')}</tbody>` : '';
+  return `<div class="table-wrap"><table>${headHtml}${bodyHtml}</table></div>`;
+}
+
+export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions): string {
+  switch (node.type) {
+    case 'paragraph':
+      return `<p>${renderInline((node as Paragraph).children as Nodes[], doc, options)}</p>`;
+    case 'heading': {
+      const heading = node as Heading;
+      const id = doc.headingIds.get(heading) ?? '';
+      return `<h${heading.depth}${id ? ` id="${escapeHtml((options?.headingIdPrefix ?? '') + id)}"` : ''}>${renderInline(heading.children as Nodes[], doc, options)}</h${heading.depth}>`;
+    }
+    case 'code': {
+      const code = node as Code;
+      if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') return mermaidHtml(code, doc, docMermaidCounter(doc));
+      return codeBlockHtml(code);
+    }
+    case 'blockquote':
+      return `<blockquote>${(node as Blockquote).children.map((child) => renderBlock(child, doc, options)).join('')}</blockquote>`;
+    case 'list':
+      return renderList(node as List, doc, options);
+    case 'table':
+      return renderTable(node as Table, doc, options);
+    case 'thematicBreak':
+      return '<hr />';
+    case 'html':
+      return node.value;
+    case 'image': {
+      const image = node as Image;
+      const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
+      return `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${image.title ? ` title="${escapeHtml(image.title)}"` : ''} loading="lazy" /></p>`;
+    }
+    default:
+      return 'children' in node && Array.isArray(node.children)
+        ? node.children.map((child) => renderBlock(child, doc, options)).join('')
+        : '';
+  }
+}
+
+const mermaidCounters = new WeakMap<ParsedDoc, { value: number }>();
+function docMermaidCounter(doc: ParsedDoc): { value: number } {
+  let counter = mermaidCounters.get(doc);
+  if (!counter) {
+    counter = { value: 0 };
+    mermaidCounters.set(doc, counter);
+  }
+  return counter;
+}
+
+export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): string {
+  mermaidCounters.set(doc, { value: 0 });
+  return (doc.mdast.children as Nodes[]).map((node) => renderBlock(node, doc, options)).join('\n');
+}
+
+const THEME_ICONS = `
+  <svg class="theme-icon theme-icon-system" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>
+  <svg class="theme-icon theme-icon-light" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+  <svg class="theme-icon theme-icon-dark" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+`;
+
+function themeButton(): string {
+  return `<button class="theme-toggle" type="button" data-theme-toggle title="Color theme: System" aria-label="Color theme: System">${THEME_ICONS}<span class="theme-label"><span class="theme-label-system">System</span><span class="theme-label-light">Light</span><span class="theme-label-dark">Dark</span></span></button>`;
+}
+
+function renderNav(site: SiteModel, doc: ParsedDoc): string {
+  const linkTo = (target: ParsedDoc) => relativeHref(doc.outFile, target.outFile);
+  const parts: string[] = [];
+  if (site.home) {
+    parts.push(`<a class="nav-home${doc.isHome ? ' is-current' : ''}" href="${escapeHtml(linkTo(site.home))}"${doc.isHome ? ' aria-current="page"' : ''}>${escapeHtml(site.home.title)}</a>`);
+  }
+  for (const section of navSections(site)) {
+    if (section.title) parts.push(`<div class="nav-section-title">${escapeHtml(section.title)}</div>`);
+    for (const item of section.items) {
+      const active = item === doc;
+      const href = active ? '#top' : linkTo(item);
+      parts.push(`<a class="nav-link${active ? ' is-current' : ''}" href="${escapeHtml(href)}"${active ? ' aria-current="page"' : ''}>${escapeHtml(item.title)}</a>`);
+      if (active) {
+        const toc = item.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
+        if (toc.length > 0) {
+          parts.push(`<div class="nav-toc">${toc.map((heading) => `<a class="nav-toc-link nav-depth-${heading.depth}" href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}</a>`).join('')}</div>`);
+        }
+      }
+    }
+  }
+  return parts.join('\n');
+}
+
+export function renderPageHtml(site: SiteModel, doc: ParsedDoc): string {
+  const body = renderMarkdownHtml(doc);
+  const cssHref = relativeHref(doc.outFile, 'assets/site.css');
+  const jsHref = relativeHref(doc.outFile, 'assets/site.js');
+  const homeTarget = site.home ?? site.docs[0] ?? doc;
+  const brandHref = relativeHref(doc.outFile, homeTarget.outFile);
+  const { prev, next } = docByPrevNext(site, doc);
+  const pager = [
+    prev ? `<a class="pager-link prev" href="${escapeHtml(relativeHref(doc.outFile, prev.outFile))}"><span>Previous</span><strong>${escapeHtml(prev.title)}</strong></a>` : '<span></span>',
+    next ? `<a class="pager-link next" href="${escapeHtml(relativeHref(doc.outFile, next.outFile))}"><span>Next</span><strong>${escapeHtml(next.title)}</strong></a>` : '',
+  ].join('');
+  const description = doc.description ? `<p class="doc-description">${escapeHtml(doc.description)}</p>` : '';
+  const nav = renderNav(site, doc);
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
+<title>${escapeHtml(doc.title)} · ${escapeHtml(site.title)}</title>
+${doc.description ? `<meta name="description" content="${escapeHtml(doc.description)}" />` : ''}
+<link rel="stylesheet" href="${escapeHtml(cssHref)}" />
+<script>
+(() => {
+  let pref = 'system';
+  try {
+    const saved = localStorage.getItem('docs-cli:theme');
+    if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
+  } catch {}
+  const light = pref === 'system' ? matchMedia('(prefers-color-scheme: light)').matches : pref === 'light';
+  const root = document.documentElement;
+  root.dataset.theme = light ? 'light' : 'dark';
+  root.dataset.themePreference = pref;
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#top">Skip to content</a>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <a class="brand" href="${escapeHtml(brandHref)}">${escapeHtml(site.title)}</a>
+      <button class="icon-button nav-close" type="button" data-nav-toggle aria-label="Close navigation">×</button>
+    </div>
+    <nav class="docs-nav" aria-label="Documentation">
+${nav}
+    </nav>
+    <div class="sidebar-foot">${themeButton()}</div>
+  </aside>
+  <div class="nav-scrim" data-nav-toggle></div>
+  <div class="main-column">
+    <header class="topbar">
+      <button class="icon-button" type="button" data-nav-toggle aria-label="Open navigation">☰</button>
+      <a class="brand" href="${escapeHtml(brandHref)}">${escapeHtml(site.title)}</a>
+      <span class="topbar-spacer"></span>
+      ${themeButton()}
+    </header>
+    <main class="content" id="top">
+      <article class="doc">
+        <header class="doc-title">
+          <h1>${escapeHtml(doc.title)}</h1>
+          ${description}
+        </header>
+        <div class="markdown-doc">
+${body}
+        </div>
+        <nav class="pager" aria-label="Pagination">${pager}</nav>
+      </article>
+    </main>
+  </div>
+</div>
+<script src="${escapeHtml(jsHref)}" defer></script>
+</body>
+</html>
+`;
+}
