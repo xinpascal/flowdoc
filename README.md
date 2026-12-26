@@ -146,10 +146,11 @@ Enable the static Mermaid playground with `--playground` or `"playground": true`
 
 In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, docs-cli supports several popular Markdown extensions across HTML, PDF, and DOCX:
 
-- **Admonitions**: GitHub alerts and container blocks:
+- **Admonitions**: container blocks (GitHub Alerts `> [!NOTE]` are also supported for compatibility):
   ```markdown
-  > [!NOTE]
-  > Useful information.
+  :::note
+  Useful information.
+  :::
 
   :::tip Custom title
   Containers also support custom titles.
@@ -181,7 +182,7 @@ In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, docs-cl
 - **Custom heading IDs**: append `{#custom-id}` to a heading; it becomes the anchor ID used by links, sidebars, and PDF/DOCX TOCs.
 - **Badges**: use inline `:badge[ext]` badges in text or headings; badges in headings also appear in the sidebar, `[TOC]`, PDF, and DOCX tables of contents.
 - **Highlighting changes**: CriticMarkup-style inline markup: `{--deleted--}` (red, strikethrough), `{++added++}` (green, underline), `{~~old~>new~~}` (red strikethrough to green underline), and `{==highlighted==}` (yellow background).
-- **Subscript and superscript**: `H~2~O` for subscript and `A^T^A` for superscript.
+- **Subscript & superscript**: `H~2~O` for subscript and `A^T^A` for superscript.
 
 ## Heading numbering
 
@@ -199,10 +200,11 @@ The marked heading and its subheadings keep no numbers and do not advance the co
 
 Supported Markdown: headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, LaTeX math (`$...$` and `$$...$$`), `mermaid` fenced blocks, admonitions, tabs, code block titles/line highlighting, `[TOC]`, and custom heading IDs.
 
-The `fixtures/content` directory includes two reference documents:
+The `fixtures/content` directory includes three reference documents:
 
-- `docs/markdown-syntax.md` — headings, formatting, links, lists, tables, images, code blocks, and LaTeX math
-- `docs/mermaid-examples.md` — examples for every Mermaid diagram type supported by Pele
+- `docs/markdown-syntax.md` — standard headings, formatting, links, lists, tables, images, code blocks, and LaTeX math
+- `docs/markdown-extensions.md` — non-standard extensions with rendered examples and source
+- `docs/mermaid-support.md` — examples for every Mermaid diagram type supported by Pele
 
 ## Outputs
 

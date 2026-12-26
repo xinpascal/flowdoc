@@ -1,0 +1,195 @@
+---
+title: Markdown extensions
+description: Non-standard Markdown extensions supported by docs-cli.
+order: 5
+---
+
+This page documents the non-standard Markdown extensions supported by docs-cli. Each section shows the rendered result followed by its **Markdown** source. Extension sections are marked with the :badge[ext] badge.
+
+## Badges :badge[ext]
+
+Inline badges can be placed in text or headings: :badge[new]
+
+```markdown title="Markdown"
+Inline badges can be placed in text or headings: :badge[new]
+```
+
+## Table of contents :badge[ext]
+
+Place `[TOC]` on its own line to render a table of contents for the current document.
+
+[TOC]
+
+```markdown title="Markdown"
+[TOC]
+```
+
+## Heading attributes :badge[ext]
+
+### Custom anchor {#custom-heading-anchor}
+
+This heading uses a custom anchor ID with `{#custom-heading-anchor}`.
+
+```markdown title="Markdown"
+### Custom anchor {#custom-heading-anchor}
+
+This heading uses a custom anchor ID with `{#custom-heading-anchor}`.
+```
+
+## Admonitions :badge[ext]
+
+:::note
+Useful information that readers should know.
+:::
+
+```markdown title="Markdown"
+:::note
+Useful information that readers should know.
+:::
+```
+
+:::tip
+A helpful hint for getting things done faster.
+:::
+
+```markdown title="Markdown"
+:::tip
+A helpful hint for getting things done faster.
+:::
+```
+
+:::warning
+Pay attention before running this command.
+:::
+
+```markdown title="Markdown"
+:::warning
+Pay attention before running this command.
+:::
+```
+
+:::important Custom title
+Important details with **inline formatting**.
+:::
+
+```markdown title="Markdown"
+:::important Custom title
+Important details with **inline formatting**.
+:::
+```
+
+:::caution
+Be careful with destructive operations.
+:::
+
+```markdown title="Markdown"
+:::caution
+Be careful with destructive operations.
+:::
+```
+
+## Tabs :badge[ext]
+
+:::tabs
+=== npm
+```shell
+npm install docs-cli
+```
+
+=== pnpm
+```shell
+pnpm add docs-cli
+```
+
+=== yarn
+```shell
+yarn add docs-cli
+```
+:::
+
+````markdown title="Markdown"
+:::tabs
+=== npm
+```shell
+npm install docs-cli
+```
+
+=== pnpm
+```shell
+pnpm add docs-cli
+```
+
+=== yarn
+```shell
+yarn add docs-cli
+```
+:::
+````
+
+## Code block titles and line highlighting :badge[ext]
+
+Add a title and highlight lines with the code fence info string:
+
+```ts title="example.ts" {2,3-4}
+interface User {
+  id: number;
+  name: string;
+}
+
+export function greet(user: User): string {
+  return `Hello, ${user.name}!`;
+}
+```
+
+````markdown title="Markdown"
+```ts title="example.ts" {2,3-4}
+interface User {
+  id: number;
+  name: string;
+}
+
+export function greet(user: User): string {
+  return `Hello, ${user.name}!`;
+}
+```
+````
+
+## Highlighting changes :badge[ext]
+
+Deleted: {--deleted--}
+
+```markdown title="Markdown"
+Deleted: {--deleted--}
+```
+
+Added: {++added++}
+
+```markdown title="Markdown"
+Added: {++added++}
+```
+
+Replaced: {~~one~>a single~~}
+
+```markdown title="Markdown"
+Replaced: {~~one~>a single~~}
+```
+
+Highlighted: {==Highlighting==}
+
+```markdown title="Markdown"
+Highlighted: {==Highlighting==}
+```
+
+## Subscript&superscript :badge[ext]
+
+Subscript: H~2~O.
+
+```markdown title="Markdown"
+Subscript: H~2~O.
+```
+
+Superscript: A^T^A.
+
+```markdown title="Markdown"
+Superscript: A^T^A.
+```

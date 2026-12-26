@@ -1,7 +1,7 @@
 ---
-title: Mermaid examples
+title: Mermaid support
 description: Examples of the diagram types supported by Pele and rendered by docs-cli.
-order: 5
+order: 6
 ---
 
 docs-cli renders fenced `mermaid` blocks with [Pele](https://github.com/obsidianmd/pele).
