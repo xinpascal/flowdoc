@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import { parseDocFile } from './markdown.js';
+import { resolveSiteThemes } from './themes.js';
 import type { ParsedDoc, SiteModel } from './types.js';
 
 export interface NavItem {
@@ -32,7 +33,7 @@ function slugFor(docsDir: string, file: string): { slug: string; outFile: string
   return { slug: rel, outFile: `${rel}.html` };
 }
 
-function readSiteConfig(input: string): { title?: string } {
+function readSiteConfig(input: string): { title?: string; theme?: unknown } {
   const path = join(input, 'docs.config.json');
   if (!existsSync(path)) return {};
   try {
@@ -51,9 +52,11 @@ export function formatDirName(name: string): string {
     .join(' ');
 }
 
-export function loadSite(input: string, title?: string): SiteModel {
+export function loadSite(input: string, title?: string, themeOverride?: string): SiteModel {
   const docsDir = existsSync(join(input, 'docs')) && statSync(join(input, 'docs')).isDirectory() ? join(input, 'docs') : input;
   const config = readSiteConfig(input);
+  const catalog = resolveSiteThemes(config.theme, themeOverride, input, process.cwd());
+  const selectedTheme = catalog.entries.find((entry) => entry.id === catalog.defaultId)!;
   const homePath = existsSync(join(input, 'pages', 'index.md'))
     ? join(input, 'pages', 'index.md')
     : existsSync(join(docsDir, 'index.md'))
@@ -81,6 +84,9 @@ export function loadSite(input: string, title?: string): SiteModel {
   return {
     title: title?.trim() || config.title?.trim() || formatDirName(basename(input)),
     inputDir: input,
+    theme: selectedTheme.theme,
+    themes: catalog.entries,
+    defaultTheme: catalog.defaultId,
     docs: home ? [home, ...docs] : docs,
     home,
   };

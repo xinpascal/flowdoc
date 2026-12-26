@@ -78,6 +78,15 @@ async function inlineNodes(nodes: Nodes[], ctx: DocxContext, style: RunStyle = {
       case 'inlineCode':
         out.push(new TextRun({ text: node.value, font: 'Consolas', size: 19, shading: { type: ShadingType.CLEAR, color: 'auto', fill: 'F2F2F2' } }));
         break;
+      case 'inlineMath': {
+        try {
+          const image = await ctx.rasterizer.math((node as unknown as { value: string }).value, false);
+          out.push(new ImageRun({ type: 'png', data: image.data, transformation: { width: Math.max(1, Math.round(image.width)), height: Math.max(1, Math.round(image.height)) } }));
+        } catch {
+          out.push(new TextRun({ text: (node as unknown as { value: string }).value, font: 'Consolas', italics: true }));
+        }
+        break;
+      }
       case 'strong':
         out.push(...(await inlineNodes(node.children as Nodes[], ctx, { ...style, bold: true })));
         break;
@@ -145,6 +154,15 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
           spacing: { before: 240, after: 120 },
           children: await inlineNodes(heading.children as Nodes[], ctx),
         }));
+        break;
+      }
+      case 'math': {
+        try {
+          const image = await ctx.rasterizer.math((node as unknown as { value: string }).value, true);
+          out.push(paragraph([imageRun(image, 'Math equation', ctx.contentWidth)]));
+        } catch {
+          out.push(paragraph([new TextRun({ text: (node as unknown as { value: string }).value, font: 'Consolas', italics: true })]));
+        }
         break;
       }
       case 'code': {

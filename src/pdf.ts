@@ -4,13 +4,14 @@ import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright-core';
 import { fileUrlFor } from './assets.js';
 import { escapeHtml, renderMarkdownHtml } from './html.js';
+import { themeCss } from './themes.js';
 import { NESTED_FRAMES_SCRIPT } from './nested.js';
 import type { ParsedDoc, SiteModel } from './types.js';
 
 const asset = (name: string): string => readFileSync(fileURLToPath(new URL(`../assets/${name}`, import.meta.url)), 'utf8');
 
 export function printDocumentHtml(site: SiteModel): string {
-  const css = `${asset('site.css')}\n${asset('print.css')}`;
+  const css = `${asset('temml.css')}\n${asset('site.css')}\n${themeCss(site.theme)}\n${asset('print.css')}`;
   const anchor = (slug: string): string => `doc-${slug.replace(/[^\w-]+/g, '-')}`;
   const printLink = (url: string, doc: ParsedDoc): string => {
     if (url.startsWith('#')) return `#${anchor(doc.slug)}-${url.slice(1)}`;
@@ -49,7 +50,7 @@ ${body}
     .join('\n');
   const subtitle = site.home?.description || site.docs[0]?.description || '';
   return `<!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-theme-preset="${escapeHtml(site.defaultTheme)}">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(site.title)}</title>
@@ -89,7 +90,7 @@ export async function buildPdf(site: SiteModel, browser: Browser, outPath: strin
       tagged: true,
       displayHeaderFooter: true,
       headerTemplate: '<span></span>',
-      footerTemplate: '<div style="width:100%;font-size:8px;color:#878580;padding:0 18mm;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>',
+      footerTemplate: `<div style="width:100%;font-size:8px;color:${site.theme.light.muted};padding:0 18mm;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>`,
       margin: { top: '18mm', bottom: '18mm', left: '18mm', right: '18mm' },
       outline: true,
     });

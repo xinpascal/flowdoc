@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.js';
+import { themeCatalogCss, themeCss } from './themes.js';
 import { buildDocx } from './docx.js';
 import { renderPageHtml } from './html.js';
 import { buildPdf } from './pdf.js';
@@ -34,7 +35,7 @@ export interface BuildResult {
 }
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
-  const site = loadSite(options.input, options.title);
+  const site = loadSite(options.input, options.title, options.theme);
   const out = options.out;
   const formats = new Set(options.formats);
   const result: BuildResult = { site: site.title, pages: [] };
@@ -52,6 +53,8 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
     const toolAssets = fileURLToPath(new URL('../assets', import.meta.url));
     cpSync(join(toolAssets, 'site.css'), join(assetsDir, 'site.css'));
     cpSync(join(toolAssets, 'site.js'), join(assetsDir, 'site.js'));
+    cpSync(join(toolAssets, 'temml.css'), join(assetsDir, 'temml.css'));
+    writeFileSync(join(assetsDir, 'theme.css'), themeCatalogCss(site.themes));
     const { docsDir, homeDir } = docsRoot(options.input);
     copyContentAssets(docsDir, out);
     if (homeDir) copyContentAssets(homeDir, out);
@@ -70,7 +73,7 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
       }
       if (formats.has('docx')) {
         const path = join(out, `${fileName}.docx`);
-        const rasterizer = new Rasterizer(browser);
+        const rasterizer = new Rasterizer(browser, themeCss(site.theme));
         try {
           await buildDocx(site, rasterizer, path);
         } finally {

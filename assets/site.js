@@ -2,6 +2,7 @@
   const STORAGE_KEY = 'docs-cli:theme';
   const ORDER = ['system', 'light', 'dark'];
   const LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
+  const PRESET_KEY = 'docs-cli:theme-preset';
   const media = window.matchMedia('(prefers-color-scheme: light)');
   let preference = 'system';
   try {
@@ -28,6 +29,21 @@
   };
   apply(preference, false);
   media.addEventListener('change', () => { if (preference === 'system') apply('system', false); });
+
+  const dots = [...document.querySelectorAll('[data-theme-option]')];
+  const presetIds = (document.documentElement.dataset.themePresets || '').split(',').filter(Boolean);
+  const applyPreset = (next, persist) => {
+    if (presetIds.length > 0 && !presetIds.includes(next)) return;
+    document.documentElement.dataset.themePreset = next;
+    document.querySelectorAll('[data-theme-option]').forEach((dot) => {
+      dot.setAttribute('aria-pressed', String(dot.dataset.themeOption === next));
+    });
+    if (persist) {
+      try { localStorage.setItem(PRESET_KEY, next); } catch {}
+    }
+  };
+  applyPreset(document.documentElement.dataset.themePreset || presetIds[0] || '', false);
+  dots.forEach((dot) => dot.addEventListener('click', () => applyPreset(dot.dataset.themeOption, true)));
   document.addEventListener('click', (event) => {
     const toggle = event.target instanceof Element ? event.target.closest('[data-theme-toggle]') : null;
     if (!toggle) return;

@@ -1,6 +1,7 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { plainText } from './markdown.js';
+import { mathHtml } from './math.js';
 import { renderMermaid } from './mermaid.js';
 import { docByPrevNext, navSections, relativeHref } from './site.js';
 import type { ParsedDoc, SiteModel } from './types.js';
@@ -102,6 +103,8 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
           const highlighted = highlightInline(node.value);
           return highlighted ? `<code class="inline-syntax">${highlighted}</code>` : `<code>${escapeHtml(node.value)}</code>`;
         }
+        case 'inlineMath':
+          return mathHtml((node as unknown as { value: string }).value, false);
         case 'break':
           return '<br />';
         case 'html':
@@ -164,13 +167,15 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     case 'heading': {
       const heading = node as Heading;
       const id = doc.headingIds.get(heading) ?? '';
-      return `<h${heading.depth}${id ? ` id="${escapeHtml((options?.headingIdPrefix ?? '') + id)}"` : ''}>${renderInline(heading.children as Nodes[], doc, options)}</h${heading.depth}>`;
+      return `<h${heading.depth}${id ? ` id="${escapeHtml((options?.headingIdPrefix ?? '') + id)}"` : ''}><span class="heading-text">${renderInline(heading.children as Nodes[], doc, options)}</span></h${heading.depth}>`;
     }
     case 'code': {
       const code = node as Code;
       if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') return mermaidHtml(code, doc, docMermaidCounter(doc));
       return codeBlockHtml(code);
     }
+    case 'math':
+      return `<div class="math-block">${mathHtml((node as unknown as { value: string }).value, true)}</div>`;
     case 'blockquote':
       return `<blockquote>${(node as Blockquote).children.map((child) => renderBlock(child, doc, options)).join('')}</blockquote>`;
     case 'list':
@@ -214,6 +219,17 @@ const THEME_ICONS = `
   <svg class="theme-icon theme-icon-dark" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
 `;
 
+function themePicker(site: SiteModel): string {
+  const dots = site.themes
+    .map((entry) => {
+      const label = escapeHtml(entry.label);
+      const selected = entry.id === site.defaultTheme;
+      return `<button type="button" class="theme-dot" data-theme-option="${escapeHtml(entry.id)}" aria-pressed="${selected}" title="${label}" aria-label="Theme: ${label}"></button>`;
+    })
+    .join('');
+  return `<div class="theme-dots" role="group" aria-label="Color theme preset">${dots}</div>`;
+}
+
 function themeButton(): string {
   return `<button class="theme-toggle" type="button" data-theme-toggle title="Color theme: System" aria-label="Color theme: System">${THEME_ICONS}<span class="theme-label"><span class="theme-label-system">System</span><span class="theme-label-light">Light</span><span class="theme-label-dark">Dark</span></span></button>`;
 }
@@ -244,6 +260,8 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
 export function renderPageHtml(site: SiteModel, doc: ParsedDoc): string {
   const body = renderMarkdownHtml(doc);
   const cssHref = relativeHref(doc.outFile, 'assets/site.css');
+  const themeHref = relativeHref(doc.outFile, 'assets/theme.css');
+  const temmlHref = relativeHref(doc.outFile, 'assets/temml.css');
   const jsHref = relativeHref(doc.outFile, 'assets/site.js');
   const homeTarget = site.home ?? site.docs[0] ?? doc;
   const brandHref = relativeHref(doc.outFile, homeTarget.outFile);
@@ -254,15 +272,18 @@ export function renderPageHtml(site: SiteModel, doc: ParsedDoc): string {
   ].join('');
   const description = doc.description ? `<p class="doc-description">${escapeHtml(doc.description)}</p>` : '';
   const nav = renderNav(site, doc);
+  const presetIds = site.themes.map((entry) => entry.id).join(',');
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-theme-default="${escapeHtml(site.defaultTheme)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(site.defaultTheme)}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
 <title>${escapeHtml(doc.title)} · ${escapeHtml(site.title)}</title>
 ${doc.description ? `<meta name="description" content="${escapeHtml(doc.description)}" />` : ''}
+<link rel="stylesheet" href="${escapeHtml(temmlHref)}" />
 <link rel="stylesheet" href="${escapeHtml(cssHref)}" />
+<link rel="stylesheet" href="${escapeHtml(themeHref)}" />
 <script>
 (() => {
   let pref = 'system';
@@ -274,6 +295,13 @@ ${doc.description ? `<meta name="description" content="${escapeHtml(doc.descript
   const root = document.documentElement;
   root.dataset.theme = light ? 'light' : 'dark';
   root.dataset.themePreference = pref;
+  const presets = (root.dataset.themePresets || '').split(',').filter(Boolean);
+  let preset = root.dataset.themeDefault || presets[0] || '';
+  try {
+    const savedPreset = localStorage.getItem('docs-cli:theme-preset');
+    if (savedPreset && presets.includes(savedPreset)) preset = savedPreset;
+  } catch {}
+  root.dataset.themePreset = preset;
 })();
 </script>
 </head>
@@ -288,7 +316,7 @@ ${doc.description ? `<meta name="description" content="${escapeHtml(doc.descript
     <nav class="docs-nav" aria-label="Documentation">
 ${nav}
     </nav>
-    <div class="sidebar-foot">${themeButton()}</div>
+    <div class="sidebar-foot">${themePicker(site)}${themeButton()}</div>
   </aside>
   <div class="nav-scrim" data-nav-toggle></div>
   <div class="main-column">
@@ -296,12 +324,12 @@ ${nav}
       <button class="icon-button" type="button" data-nav-toggle aria-label="Open navigation">☰</button>
       <a class="brand" href="${escapeHtml(brandHref)}">${escapeHtml(site.title)}</a>
       <span class="topbar-spacer"></span>
-      ${themeButton()}
+      ${themePicker(site)}${themeButton()}
     </header>
     <main class="content" id="top">
       <article class="doc">
         <header class="doc-title">
-          <h1>${escapeHtml(doc.title)}</h1>
+          <h1><span class="heading-text">${escapeHtml(doc.title)}</span></h1>
           ${description}
         </header>
         <div class="markdown-doc">

@@ -12,12 +12,13 @@ Options:
   -f, --format <list>    Comma-separated formats: web,pdf,docx (default: web,pdf,docx)
   --title <title>        Site/document title (default: docs.config.json title or input folder name)
   --name <name>          Base name for PDF/DOCX files (default: docs)
+  --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   -h, --help             Show this help
 
 Input layout:
   <input>/docs/**/*.md    Documentation pages (or <input>/**/*.md when there is no docs/ folder)
   <input>/pages/index.md  Optional home page
-  <input>/docs.config.json Optional { "title": "..." }
+  <input>/docs.config.json Optional { "title": "...", "theme": "nord" }
   Markdown front matter: title, description, order
 `;
 
@@ -48,6 +49,7 @@ async function main(): Promise<void> {
   let formats: Array<'web' | 'pdf' | 'docx'> = ['web', 'pdf', 'docx'];
   let title: string | undefined;
   let fileName: string | undefined;
+  let theme: string | undefined;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const take = (): string => {
@@ -60,6 +62,7 @@ async function main(): Promise<void> {
       else if (arg === '-f' || arg === '--format') formats = parseFormats(take());
       else if (arg === '--title') title = take();
       else if (arg === '--name' || arg === '--fileName') fileName = take();
+      else if (arg === '--theme') theme = take();
       else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
       else if (input === undefined) input = arg;
       else throw new Error(`Unexpected argument ${arg}`);
@@ -74,7 +77,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName });
+  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme });
   if (result.pages.length > 0) console.log(`Web: ${result.pages.length} page(s) written to ${resolve(out)}`);
   if (result.pdf) console.log(`PDF: ${result.pdf}`);
   if (result.docx) console.log(`DOCX: ${result.docx}`);

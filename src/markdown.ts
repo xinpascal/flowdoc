@@ -3,6 +3,7 @@ import { parse as parseYaml } from 'yaml';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
 import type { Code, Heading, Image, Link, Nodes, Root } from 'mdast';
 import type { HeadingInfo, ParsedDoc } from './types.js';
 
@@ -25,7 +26,7 @@ export function splitFrontmatter(source: string): { data: Frontmatter; body: str
   return { data, body: source.slice(match[0].length) };
 }
 
-const processor = unified().use(remarkParse).use(remarkGfm);
+const processor = unified().use(remarkParse).use(remarkGfm).use(remarkMath);
 
 export function parseMarkdown(body: string): Root {
   return processor.parse(body) as Root;

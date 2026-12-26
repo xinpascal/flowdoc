@@ -1,4 +1,5 @@
 import type { Root, Heading } from 'mdast';
+import type { Theme, ThemeEntry } from './themes.js';
 
 export interface HeadingInfo {
   depth: number;
@@ -24,6 +25,9 @@ export interface ParsedDoc {
 export interface SiteModel {
   title: string;
   inputDir: string;
+  theme: Theme;
+  themes: ThemeEntry[];
+  defaultTheme: string;
   docs: ParsedDoc[];
   home?: ParsedDoc;
 }
@@ -41,4 +45,5 @@ export interface BuildOptions {
   formats: Array<'web' | 'pdf' | 'docx'>;
   title?: string;
   fileName?: string;
+  theme?: string;
 }

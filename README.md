@@ -30,7 +30,7 @@ A content directory can look like Pele's `website/src/content`:
 
 ```text
 content/
-  docs.config.json         Optional: { "title": "My Docs" }
+  docs.config.json         Optional: { "title": "My Docs", "theme": "material-blue" }
   pages/index.md           Optional home page
   docs/
     api.md
@@ -57,7 +57,88 @@ order: 2
 - Subdirectories become sidebar sections.
 - Links to other `.md` files are rewritten to the generated `.html` pages.
 
-Supported Markdown: GFM (tables, strikethrough, task lists), headings, lists, block quotes, links, images, inline code, fenced code blocks, and `mermaid` fenced blocks.
+## Themes
+
+Every theme defines both a light and a dark palette; the website theme toggle switches between them (and follows the system preference by default). The static website bundles **all preset themes plus any custom theme** and shows a row of theme dots in the sidebar and mobile header (each dot is a solid circle filled with its theme's primary foreground), so readers can switch themes on the page without rebuilding. Each Material theme has its own heading decoration (filled blocks, full-width underlines, centered titles with full-width solid or gradient lines running through the middle behind a title mask, offset shadows, or outlined badges); Flexoki and Classic Serif keep plain headings. The theme specified in `docs.config.json` or `--theme` is the default; a reader's choice is saved in `localStorage`. PDF and DOCX output use the default theme's light palette.
+
+### Presets
+
+- `flexoki` (default)
+- `classic-serif` (Flexoki-style warm paper palette with Times-family fonts for formal documents)
+- `material-blue`
+- `material-indigo`
+- `material-green`
+- `material-deep-orange`
+- `material-pink`
+- `material-purple`
+
+Select a preset in `docs.config.json`:
+
+```json
+{
+  "title": "My Docs",
+  "theme": "material-blue"
+}
+```
+
+Or override it on the command line:
+
+```sh
+docs-cli build ./content --out ./dist --theme material-teal
+```
+
+### Custom themes
+
+Create a JSON theme file (or pass the object directly as `theme` in `docs.config.json`). Start from a preset with `extends`, then override site colors, syntax colors, diagram colors, or fonts for `light` and/or `dark`:
+
+```json
+{
+  "extends": "material-blue",
+  "name": "my-brand",
+  "fontSans": "Georgia, serif",
+  "light": {
+    "ink": "#ffffff",
+    "panel": "#f5f5f5",
+    "accent": "#205ea6",
+    "syntax": { "red": "#af3029" },
+    "diagram": {
+      "bg": "#ffffff",
+      "border": "#1f1f1f",
+      "series": ["#af3029", "#bc5215", "#ad8301", "#66800b", "#24837b", "#205ea6", "#5e409d", "#a02f6f"]
+    }
+  },
+  "dark": {
+    "ink": "#100f0f",
+    "panel": "#1c1b1a",
+    "accent": "#4385be",
+    "diagram": { "border": "#6f6e69" }
+  }
+}
+```
+
+Then reference the file from `docs.config.json`:
+
+```json
+{ "theme": "./my-theme.json" }
+```
+
+or with `--theme ./my-theme.json`.
+
+Supported palette keys:
+
+- Site: `ink`, `panel`, `line`, `lineHover`, `lineActive`, `faint`, `muted`, `foreground` (primary foreground: titles and headings; presets use a vivid theme color), `foregroundSecondary` (secondary foreground: body text and other content; presets use neutral black/white/gray), `accent`, `selection`
+- Legacy aliases are still accepted: `paper` maps to `foreground`, `body` maps to `foregroundSecondary`
+- `syntax`: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `magenta`, `muted`, `comment`
+- `diagram`: `bg`, `fg`, `fgOnLight`, `fgOnDark`, `muted`, `line`, `surface`, `surfaceAlt`, `border`, `accent`, `critical`, `series` (array of 8 colors), `divider`, `cardBorder`
+- Typography: `fontSans`, `fontMono`
+
+
+Supported Markdown: headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, LaTeX math (`$...$` and `$$...$$`), and `mermaid` fenced blocks.
+
+The `fixtures/content` directory includes two reference documents:
+
+- `docs/markdown-syntax.md` — headings, formatting, links, lists, tables, images, code blocks, and LaTeX math
+- `docs/mermaid-examples.md` — examples for every Mermaid diagram type supported by Pele
 
 ## Outputs
 
@@ -92,7 +173,7 @@ Local non-Markdown files (images, etc.) in the content directory are copied to t
 
 - Mermaid diagrams are rendered by Pele to SVG, rasterized to PNG in Chromium at 2x, and embedded as images
 - Word TOC field with estimated page numbers (pre-populated using `docx/layout`; Word can update it further)
-- headings, paragraphs, inline styles, lists, tables, block quotes, code blocks, links, and images
+- headings, paragraphs, inline styles, lists, tables, block quotes, code blocks, links, images, and LaTeX equations
 - footer page numbers (`current / total`)
 
 ## CLI options
@@ -104,6 +185,7 @@ docs-cli build <input> [options]
   -f, --format <list>    Comma-separated formats: web,pdf,docx (default: all)
   --title <title>        Site/document title
   --name <name>          Base name for PDF/DOCX files (default: docs)
+  --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   -h, --help             Show help
 ```
 

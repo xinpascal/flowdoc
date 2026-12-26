@@ -2,15 +2,17 @@ import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import type { Browser, Page } from 'playwright-core';
+import temml from 'temml';
 import { NESTED_FRAMES_SCRIPT } from './nested.js';
 
 const SITE_CSS = readFileSync(fileURLToPath(new URL('../assets/site.css', import.meta.url)), 'utf8');
+const TEMML_CSS = readFileSync(fileURLToPath(new URL('../assets/temml.css', import.meta.url)), 'utf8');
 
 export class Rasterizer {
   private creating?: Promise<Page>;
   private pageInstance?: Page;
 
-  constructor(private readonly browser: Browser) {}
+  constructor(private readonly browser: Browser, private readonly themeCss: string) {}
 
   private page(): Promise<Page> {
     if (this.pageInstance) return Promise.resolve(this.pageInstance);
@@ -25,7 +27,7 @@ export class Rasterizer {
     const page = await this.page();
     await page.setViewportSize({ width: Math.max(120, Math.ceil(width) + 40), height: Math.max(120, Math.ceil(height) + 40) });
     await page.setContent(
-      `<!doctype html><html data-theme="light"><head><style>${SITE_CSS}\n#fig svg{display:block;max-width:none;}</style></head><body><div id="fig" data-pele-theme="auto">${svg}</div></body></html>`,
+      `<!doctype html><html data-theme="light"><head><style>${SITE_CSS}\n${this.themeCss}\n#fig svg{display:block;max-width:none;}</style></head><body><div id="fig" data-pele-theme="auto">${svg}</div></body></html>`,
       { waitUntil: 'load' }
     );
     await page.evaluate(async () => {
@@ -36,13 +38,29 @@ export class Rasterizer {
     return { data: Buffer.from(data), type: 'png', width, height };
   }
 
+  async math(tex: string, display: boolean): Promise<{ data: Buffer; type: 'png'; width: number; height: number }> {
+    const mathml = temml.renderToString(tex, { displayMode: display, throwOnError: false });
+    const page = await this.page();
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.setContent(
+      `<!doctype html><html data-theme="light"><head><style>${SITE_CSS}\n${this.themeCss}\n${TEMML_CSS}\nhtml,body{margin:0;background:var(--ink);}#fig{display:inline-block;padding:3px;background:var(--ink);color:var(--fg-secondary);font-size:14px;} math{color:var(--fg-secondary);}</style></head><body><div id="fig">${mathml}</div></body></html>`,
+      { waitUntil: 'load' }
+    );
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    const box = await page.locator('#fig').boundingBox();
+    const data = await page.locator('#fig').screenshot({ type: 'png' });
+    return { data: Buffer.from(data), type: 'png', width: box?.width ?? 80, height: box?.height ?? 30 };
+  }
+
   async imageFile(path: string): Promise<{ data: Buffer; type: 'png' | 'jpg' | 'gif' | 'bmp'; width: number; height: number }> {
     const ext = extname(path).toLowerCase();
     if (ext === '.svg') {
       const svg = readFileSync(path, 'utf8');
       const page = await this.page();
       await page.setContent(
-        `<!doctype html><html data-theme="light"><head><style>${SITE_CSS}\n#fig svg{display:block;max-width:none;}</style></head><body><div id="fig" data-pele-theme="auto">${svg}</div></body></html>`,
+        `<!doctype html><html data-theme="light"><head><style>${SITE_CSS}\n${this.themeCss}\n#fig svg{display:block;max-width:none;}</style></head><body><div id="fig" data-pele-theme="auto">${svg}</div></body></html>`,
         { waitUntil: 'load' }
       );
       await page.evaluate(NESTED_FRAMES_SCRIPT);
