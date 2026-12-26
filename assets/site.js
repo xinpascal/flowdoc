@@ -108,6 +108,7 @@
   const markAll = () => { for (const svg of document.querySelectorAll('svg.pele')) markNested(svg); };
   markAll();
   requestAnimationFrame(markAll);
+  document.addEventListener('docs-cli:mark-nested', markAll);
   let markFrame = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(markFrame);

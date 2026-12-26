@@ -14,6 +14,7 @@ Options:
   --name <name>          Base name for PDF/DOCX files (default: docs)
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   --heading-numbers      Number headings automatically (also docs.config.json "headingNumbers": true)
+  --playground           Generate a static Mermaid playground page (web output)
   -h, --help             Show this help
 
 Input layout:
@@ -53,6 +54,7 @@ async function main(): Promise<void> {
   let fileName: string | undefined;
   let theme: string | undefined;
   let headingNumbers: boolean | undefined;
+  let playground: boolean | undefined;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const take = (): string => {
@@ -67,6 +69,7 @@ async function main(): Promise<void> {
       else if (arg === '--name' || arg === '--fileName') fileName = take();
       else if (arg === '--theme') theme = take();
       else if (arg === '--heading-numbers') headingNumbers = true;
+      else if (arg === '--playground') playground = true;
       else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
       else if (input === undefined) input = arg;
       else throw new Error(`Unexpected argument ${arg}`);
@@ -81,7 +84,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers });
+  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground });
   if (result.pages.length > 0) console.log(`Web: ${result.pages.length} page(s) written to ${resolve(out)}`);
   if (result.pdf) console.log(`PDF: ${result.pdf}`);
   if (result.docx) console.log(`DOCX: ${result.docx}`);

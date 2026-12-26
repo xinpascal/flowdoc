@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -21,5 +21,31 @@ describe('buildProject web output', () => {
     expect(mermaid.match(/class="diagram"/g)?.length).toBe(32);
     expect(readFileSync(join(out, 'assets/site.css'), 'utf8')).toContain('--pele-border');
     expect(readdirSync(out)).not.toContain('docs.config.json');
+    expect(existsSync(join(out, 'playground.html'))).toBe(false);
+  });
+
+  it('writes a playground page, assets, and diagram links when enabled', async () => {
+    const playgroundOut = mkdtempSync(join(tmpdir(), 'docs-cli-playground-'));
+    try {
+      await buildProject({ input: 'fixtures/content', out: playgroundOut, formats: ['web'], playground: true });
+      expect(existsSync(join(playgroundOut, 'playground.html'))).toBe(true);
+      expect(existsSync(join(playgroundOut, 'assets', 'pele.global.js'))).toBe(true);
+      expect(existsSync(join(playgroundOut, 'assets', 'playground.js'))).toBe(true);
+      expect(existsSync(join(playgroundOut, 'assets', 'playground.css'))).toBe(true);
+      const playground = readFileSync(join(playgroundOut, 'playground.html'), 'utf8');
+      expect(playground).toContain('id="playground-samples"');
+      expect(playground).toContain('id="playground-source"');
+      expect(playground).toContain('assets/pele.global.js');
+      expect(playground).toContain('assets/playground.js');
+      expect(playground).toContain('Kanban board');
+      const guide = readFileSync(join(playgroundOut, 'guide', 'getting-started.html'), 'utf8');
+      expect(guide).toContain('href="../playground.html?sample=');
+      expect(guide).toContain('Open in Playground');
+      expect(guide).toContain('>Playground</a>');
+      const mermaid = readFileSync(join(playgroundOut, 'mermaid-examples.html'), 'utf8');
+      expect(mermaid).toContain('href="./playground.html?sample=');
+    } finally {
+      rmSync(playgroundOut, { recursive: true, force: true });
+    }
   });
 });

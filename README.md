@@ -133,6 +133,15 @@ Supported palette keys:
 - Typography: `fontSans`, `fontMono`
 
 
+## Playground
+
+Enable the static Mermaid playground with `--playground` or `"playground": true` in `docs.config.json`. The web build then writes `playground.html` plus `assets/playground.js`, `assets/playground.css`, and Pele's browser bundle `assets/pele.global.js`.
+
+- Edit Mermaid source on the left and see the Pele SVG live on the right.
+- Samples are collected from all Mermaid diagrams in the docs; every diagram in the site also gets an **Open in Playground** link.
+- The preview follows the site's light/dark mode and theme presets; copy the source or SVG, or download the SVG.
+- The playground is entirely client-side and does not affect PDF/DOCX output.
+
 ## Heading numbering
 
 Enable automatic numbering with `"headingNumbers": true` in `docs.config.json` or `--heading-numbers` on the command line. Document titles become top-level chapters (`1`, `2`, ...) and Markdown headings are numbered by depth (`1.1`, `1.1.1`, ...) across the website, PDF (including the TOC and bookmarks), and DOCX.
@@ -201,6 +210,7 @@ docs-cli build <input> [options]
   --name <name>          Base name for PDF/DOCX files (default: docs)
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   --heading-numbers      Number headings automatically
+  --playground           Generate a static Mermaid playground page (web output)
   -h, --help             Show help
 ```
 

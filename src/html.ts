@@ -3,6 +3,7 @@ import { highlightCode, highlightInline, type CodeLanguage } from './highlight.j
 import { headingLabel, plainText } from './markdown.js';
 import { mathHtml } from './math.js';
 import { renderMermaid } from './mermaid.js';
+import { mermaidSamples } from './playground.js';
 import { docByPrevNext, navSections, relativeHref } from './site.js';
 import type { ParsedDoc, SiteModel } from './types.js';
 
@@ -54,14 +55,17 @@ function codeBlockHtml(node: Code): string {
   );
 }
 
-function mermaidHtml(node: Code, doc: ParsedDoc, counter: { value: number }, maxWidth = 740): string {
+function mermaidHtml(node: Code, doc: ParsedDoc, counter: { value: number }, maxWidth = 740, playgroundHref?: string): string {
   const id = `${doc.slug.replace(/[^\w-]+/g, '-')}-${counter.value++}`;
   const result = renderMermaid(node.value, `${id}-`, maxWidth);
   if (result.error) {
     return `<pre class="diagram-error" role="img" aria-label="Mermaid diagram failed to render">${escapeHtml(result.error)}</pre>`;
   }
   const label = escapeHtml(plainText(node).split('\n')[0] ?? 'Mermaid diagram');
-  return `<figure class="diagram" data-pele-theme="auto" role="img" aria-label="${label}">${result.svg}</figure>`;
+  const action = playgroundHref
+    ? `<div class="diagram-actions"><a class="diagram-playground-link" href="${escapeHtml(playgroundHref)}">Open in Playground</a></div>`
+    : '';
+  return `<figure class="diagram" data-pele-theme="auto" role="img" aria-label="${label}">${result.svg}${action}</figure>`;
 }
 
 function rewriteLink(url: string, doc: ParsedDoc): { href: string; external: boolean } {
@@ -87,6 +91,7 @@ export interface RenderOptions {
   headingIdPrefix?: string;
   lazyImages?: boolean;
   diagramMaxWidth?: number;
+  playgroundHref?: (node: Code) => string | undefined;
 }
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
@@ -177,7 +182,9 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     }
     case 'code': {
       const code = node as Code;
-      if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') return mermaidHtml(code, doc, docMermaidCounter(doc), options?.diagramMaxWidth);
+      if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') {
+        return mermaidHtml(code, doc, docMermaidCounter(doc), options?.diagramMaxWidth, options?.playgroundHref?.(code));
+      }
       return codeBlockHtml(code);
     }
     case 'math':
@@ -246,6 +253,9 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
   if (site.home) {
     parts.push(`<a class="nav-home${doc.isHome ? ' is-current' : ''}" href="${escapeHtml(linkTo(site.home))}"${doc.isHome ? ' aria-current="page"' : ''}>${escapeHtml(site.home.title)}</a>`);
   }
+  if (site.playground) {
+    parts.push(`<a class="nav-link nav-playground" href="${escapeHtml(relativeHref(doc.outFile, 'playground.html'))}">Playground</a>`);
+  }
   for (const section of navSections(site)) {
     if (section.title) parts.push(`<div class="nav-section-title">${escapeHtml(section.title)}</div>`);
     for (const item of section.items) {
@@ -264,7 +274,18 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
 }
 
 export function renderPageHtml(site: SiteModel, doc: ParsedDoc): string {
-  const body = renderMarkdownHtml(doc);
+  const samples = site.playground ? mermaidSamples(site) : undefined;
+  const body = renderMarkdownHtml(
+    doc,
+    samples
+      ? {
+          playgroundHref: (node) => {
+            const index = samples.index.get(node);
+            return index === undefined ? undefined : `${relativeHref(doc.outFile, 'playground.html')}?sample=${index}`;
+          },
+        }
+      : undefined
+  );
   const cssHref = relativeHref(doc.outFile, 'assets/site.css');
   const themeHref = relativeHref(doc.outFile, 'assets/theme.css');
   const temmlHref = relativeHref(doc.outFile, 'assets/temml.css');

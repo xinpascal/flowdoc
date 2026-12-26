@@ -29,6 +29,7 @@ body { font-size: 11pt; line-height: 1.55; }
 .doc-code-line { padding-inline: 10px; min-height: 0; }
 .diagram { break-inside: avoid; margin: 14px 0; }
 .diagram svg { max-width: 100%; }
+.diagram-actions { display: none; }
 .table-wrap { overflow: visible; margin: 14px 0; }
 .table-wrap table { font-size: 9pt; }
 .table-wrap tr { break-inside: avoid; }

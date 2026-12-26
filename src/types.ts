@@ -33,6 +33,7 @@ export interface SiteModel {
   themes: ThemeEntry[];
   defaultTheme: string;
   headingNumbers: boolean;
+  playground: boolean;
   docs: ParsedDoc[];
   home?: ParsedDoc;
 }
@@ -52,4 +53,5 @@ export interface BuildOptions {
   fileName?: string;
   theme?: string;
   headingNumbers?: boolean;
+  playground?: boolean;
 }

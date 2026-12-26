@@ -435,6 +435,9 @@ html[data-theme-preset="material-purple"] .markdown-doc > h4 { color: var(--fg-p
 
 .diagram { margin: 24px 0; overflow-x: auto; text-align: center; }
 .diagram svg { max-width: 100%; height: auto; }
+.diagram-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+.diagram-playground-link { display: inline-block; padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 0.78rem; line-height: 1.4; text-decoration: none; transition: color 150ms ease, border-color 150ms ease; }
+.diagram-playground-link:hover { color: var(--fg-primary); border-color: var(--line-active); }
 .diagram-error { margin: 20px 0; padding: 12px 14px; border: 1px solid var(--syntax-red); border-radius: 8px; color: var(--syntax-red); font-family: var(--font-mono); font-size: 0.85rem; white-space: pre-wrap; }
 
 .pager { display: flex; justify-content: space-between; gap: 16px; margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); }

@@ -1,4 +1,5 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.js';
@@ -6,6 +7,7 @@ import { themeCatalogCss, themeCss } from './themes.js';
 import { buildDocx } from './docx.js';
 import { renderPageHtml } from './html.js';
 import { buildPdf } from './pdf.js';
+import { renderPlaygroundHtml } from './playground.js';
 import { Rasterizer } from './raster.js';
 import { docsRoot, loadSite } from './site.js';
 import type { BuildOptions } from './types.js';
@@ -35,7 +37,7 @@ export interface BuildResult {
 }
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
-  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers);
+  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground);
   const out = options.out;
   const formats = new Set(options.formats);
   const result: BuildResult = { site: site.title, pages: [] };
@@ -55,6 +57,13 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
     cpSync(join(toolAssets, 'site.js'), join(assetsDir, 'site.js'));
     cpSync(join(toolAssets, 'temml.css'), join(assetsDir, 'temml.css'));
     writeFileSync(join(assetsDir, 'theme.css'), themeCatalogCss(site.themes));
+    if (site.playground) {
+      cpSync(join(toolAssets, 'playground.css'), join(assetsDir, 'playground.css'));
+      cpSync(join(toolAssets, 'playground.js'), join(assetsDir, 'playground.js'));
+      const require = createRequire(import.meta.url);
+      cpSync(require.resolve('pele/global'), join(assetsDir, 'pele.global.js'));
+      writeFileSync(join(out, 'playground.html'), renderPlaygroundHtml(site));
+    }
     const { docsDir, homeDir } = docsRoot(options.input);
     copyContentAssets(docsDir, out);
     if (homeDir) copyContentAssets(homeDir, out);
