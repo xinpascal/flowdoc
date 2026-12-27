@@ -46,6 +46,25 @@ npm install -g @flowdoc/flowdoc
 flowdoc build ./content --out ./dist
 ```
 
+### Library API
+
+The package also exposes a programmatic ESM API with TypeScript declarations:
+
+```js
+import { checkReport, renderReport, renderSlides, buildProject, diffReports } from '@flowdoc/flowdoc';
+
+const result = await renderReport('./report.md', {
+  out: './report-out',
+  formats: ['html', 'pdf', 'docx'],
+  manifest: true,
+});
+
+const diagnostics = checkReport('./report.md');
+const diff = diffReports('./report.v1.md', './report.md');
+```
+
+Exported helpers include the high-level aliases `renderReport`, `checkReport`, and `renderSlides`, the lower-level `buildReport`, `buildProject`, `buildSlides`, `diffReports`, `renderMarkdownHtml`, `parseDocFile`, `parseReportMetadata`, `sanitizeRawHtml`, `registerBlockPlugin` / `loadBlockPlugins`, along with their TypeScript option/result types.
+
 ### From source
 
 Run from the flowdoc repository:

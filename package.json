@@ -3,6 +3,15 @@
   "version": "0.2.0",
   "type": "module",
   "description": "Generate a documentation website, PDF, and DOCX from a Markdown content directory.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "flowdoc": "./dist/cli.js"
   },
