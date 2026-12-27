@@ -29,6 +29,7 @@ export interface SlidesBuildOptions {
   redactPlaceholder?: string;
   offline?: boolean;
   manifest?: boolean;
+  assetRoot?: string;
 }
 
 export interface SlidesOutput {
@@ -75,6 +76,7 @@ export interface RenderSlidesOptions {
   redact?: string[];
   redactPlaceholder?: string;
   offline?: boolean;
+  assetRoot?: string;
 }
 
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
@@ -116,6 +118,7 @@ export function renderSlidesHtml(inputPath: string, rawInput: string, options: R
   const meta = parseReportMetadata(data);
   const slug = basename(inputPath).replace(/\.md$/i, '');
   const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`);
+  doc.assetRoot = options.assetRoot ? resolve(options.assetRoot) : dirname(resolve(inputPath));
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const explicitTitle = options.title?.trim() || meta.title;

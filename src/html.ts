@@ -202,6 +202,7 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
           if (!isSafeImageUrl(image.url)) return escapeHtml(image.alt ?? '');
           if (options?.blockRemoteImages && isRemoteUrl(image.url)) return escapeHtml(image.alt ?? '');
           const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
+          if (options?.imageSrc && src === '') return escapeHtml(image.alt ?? '');
           const title = image.title ? ` title="${escapeHtml(image.title)}"` : '';
           return `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${title}${lazyImageAttr(options)} />`;
         }
@@ -493,6 +494,7 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
       if (!isSafeImageUrl(image.url)) return `<p>${escapeHtml(image.alt ?? '')}</p>`;
       if (options?.blockRemoteImages && isRemoteUrl(image.url)) return `<p>${escapeHtml(image.alt ?? '')}</p>`;
       const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
+      if (options?.imageSrc && src === '') return `<p>${escapeHtml(image.alt ?? '')}</p>`;
       return `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${image.title ? ` title="${escapeHtml(image.title)}"` : ''}${lazyImageAttr(options)} /></p>`;
     }
     default:

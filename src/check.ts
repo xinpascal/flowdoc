@@ -184,7 +184,7 @@ function checkContainers(raw: string, file: string, diagnostics: Diagnostic[]): 
   }
 }
 
-export function checkInput(input: string, options: { allowRawHtml?: boolean } = {}): CheckResult {
+export function checkInput(input: string, options: { allowRawHtml?: boolean; assetRoot?: string } = {}): CheckResult {
   const inputPath = resolve(input);
   const isFile = existsSync(inputPath) && statSync(inputPath).isFile();
   const docs: ParsedDoc[] = [];
@@ -194,6 +194,12 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean } = 
   } else {
     const site = loadSite(inputPath);
     docs.push(...site.docs);
+  }
+  if (options.assetRoot) {
+    const root = resolve(options.assetRoot);
+    for (const doc of docs) doc.assetRoot = root;
+  } else if (isFile) {
+    for (const doc of docs) doc.assetRoot = dirname(resolve(inputPath));
   }
 
   const diagnostics: Diagnostic[] = [];
@@ -285,7 +291,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean } = 
             file,
             ...loc,
             message: `Image not found: ${image.url}`,
-            hint: 'Check the relative path from the Markdown source file.',
+            hint: 'Check the relative path from the Markdown source file and keep it inside the asset root (use --asset-root to widen).',
           });
         }
         if (!image.alt?.trim()) {
@@ -446,7 +452,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean } = 
             diagnostics.push({ severity: 'error', code: 'UNSAFE_URL', file, ...at(node), message: `Unsafe image URL "${src}".` });
           }
         } else if (!localAssetPath(src, doc)) {
-          diagnostics.push({ severity: 'error', code: 'MISSING_IMAGE', file, ...at(node), message: `Image not found: ${src}`, hint: 'Check the relative path from the Markdown source file.' });
+          diagnostics.push({ severity: 'error', code: 'MISSING_IMAGE', file, ...at(node), message: `Image not found: ${src}`, hint: 'Check the relative path from the Markdown source file and keep it inside the asset root (use --asset-root to widen).' });
         }
         if (!reportBlock.attrs.alt?.trim()) {
           diagnostics.push({
@@ -495,7 +501,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean } = 
             file,
             ...at(node),
             message: loaded.error,
-            hint: 'Check the src path and that the file is valid CSV, TSV, or JSON.',
+            hint: 'Check the src path (inside the asset root; use --asset-root to widen) and that the file is valid CSV, TSV, or JSON.',
           });
         } else if (reportBlock.kind === 'chart') {
           const chart = renderChartSvg(loaded.table!, { type: reportBlock.attrs.type, x: reportBlock.attrs.x, y: reportBlock.attrs.y });

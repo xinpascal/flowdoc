@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { applyHeadingNumbers, parseDocFile } from './markdown.js';
 import { resolveSiteThemes } from './themes.js';
 import type { ParsedDoc, SiteModel } from './types.js';
@@ -81,6 +81,9 @@ export function loadSite(input: string, title?: string, themeOverride?: string, 
     return a.slug.localeCompare(b.slug);
   });
 
+  const assetRoot = resolve(input);
+  for (const doc of docs) doc.assetRoot = assetRoot;
+  if (home) home.assetRoot = assetRoot;
   const allDocs = home ? [home, ...docs] : docs;
   const numbering = headingNumbers === true || config.headingNumbers === true;
   if (numbering) applyHeadingNumbers(allDocs);

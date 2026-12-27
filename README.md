@@ -207,6 +207,16 @@ flowdoc check ./report.md --json
 
 Diagnostics include file, line/column, severity, stable code, message, and fix hint. The command exits with status `1` when errors are found, making it suitable for agent loops and CI.
 
+### Local asset root
+
+Local images, logos, and data sources (`:::chart` / `:::datatable` `src`) are restricted to an asset root:
+
+- `flowdoc build`: the content input directory
+- `flowdoc report` / `flowdoc slides`: the directory containing the Markdown file
+- `flowdoc check`: the content directory, or the report directory for a single file
+
+Paths resolving outside that root (including symlinks) are treated as missing (`MISSING_IMAGE` / `MISSING_DATA`), and unresolved local images are not inlined (their alt text is shown instead). Use `--asset-root <dir>` on `report`, `slides`, `check`, or the corresponding `assetRoot` JS/MCP option to allow a wider trusted directory such as a monorepo root.
+
 ### Build manifest
 
 `flowdoc build --manifest` writes `<out>/manifest.json` with:

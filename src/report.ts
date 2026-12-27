@@ -31,6 +31,7 @@ export interface ReportBuildOptions {
   redact?: string[];
   redactPlaceholder?: string;
   offline?: boolean;
+  assetRoot?: string;
 }
 
 export interface ReportOutput {
@@ -138,6 +139,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const meta = parseReportMetadata(data);
   const slug = basename(inputPath).replace(/\.md$/i, '');
   const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`);
+  doc.assetRoot = options.assetRoot ? resolve(options.assetRoot) : dirname(resolve(inputPath));
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const title = options.title?.trim() || meta.title || doc.title;

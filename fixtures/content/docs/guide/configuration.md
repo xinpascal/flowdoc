@@ -57,6 +57,7 @@ flowdoc build ./content --out ./dist --format pdf,docx --name handbook --heading
 - `--format` accepts any combination of `web`, `pdf`, and `docx`.
 - `--name` changes the output file names from `docs.pdf` / `docs.docx` to `<name>.pdf` / `<name>.docx`.
 - Command-line values override `docs.config.json`.
+- Local images and data sources must stay inside the content root; for single-file reports/slides the default asset root is the Markdown file's directory. Use `--asset-root <dir>` on `report`/`slides`/`check` to widen it.
 
 ## Front matter
 

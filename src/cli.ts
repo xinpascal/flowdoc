@@ -47,6 +47,7 @@ Report options:
   --redact <pattern>     Replace regex matches in the source before rendering (repeatable)
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
   --offline              Block remote images and tighten CSP for offline handoff
+  --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
   --json                 Print a machine-readable output manifest
 
 Slides options:
@@ -60,6 +61,7 @@ Slides options:
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
   --offline              Block remote images and tighten CSP for offline handoff
   --manifest             Write a .manifest.json next to outputs with hashes and options
+  --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -86,6 +88,7 @@ Serve options:
 Check options:
   --json                 Print machine-readable diagnostics
   --allow-raw-html       Suppress raw-HTML safety warnings for trusted input
+  --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
 
 Input layout:
   <input>/docs/**/*.md    Documentation pages (or <input>/**/*.md when there is no docs/ folder)
@@ -357,6 +360,7 @@ async function main(): Promise<void> {
     let redactPlaceholder: string | undefined;
     let offline = false;
     let manifest = false;
+    let assetRoot: string | undefined;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -375,6 +379,7 @@ async function main(): Promise<void> {
         else if (arg === '--redact-placeholder') redactPlaceholder = take();
         else if (arg === '--offline') offline = true;
         else if (arg === '--manifest') manifest = true;
+        else if (arg === '--asset-root') assetRoot = take();
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -390,7 +395,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline, manifest });
+    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline, manifest, assetRoot });
     if (json) {
       console.log(JSON.stringify({ ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
@@ -412,6 +417,7 @@ async function main(): Promise<void> {
     const redact: string[] = [];
     let redactPlaceholder: string | undefined;
     let offline = false;
+    let assetRoot: string | undefined;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -430,6 +436,7 @@ async function main(): Promise<void> {
         else if (arg === '--redact') redact.push(take());
         else if (arg === '--redact-placeholder') redactPlaceholder = take();
         else if (arg === '--offline') offline = true;
+        else if (arg === '--asset-root') assetRoot = take();
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -445,7 +452,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder, offline });
+    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder, offline, assetRoot });
     if (json) {
       console.log(JSON.stringify({ ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
@@ -458,9 +465,20 @@ async function main(): Promise<void> {
     let input: string | undefined;
     let json = false;
     let allowRawHtml = false;
-    for (const arg of args) {
+    let assetRoot: string | undefined;
+    for (let argIndex = 0; argIndex < args.length; argIndex++) {
+      const arg = args[argIndex];
       if (arg === '--json') json = true;
       else if (arg === '--allow-raw-html') allowRawHtml = true;
+      else if (arg === '--asset-root') {
+        const value = args[++argIndex];
+        if (value === undefined) {
+          console.error('Missing value for --asset-root');
+          process.exitCode = 1;
+          return;
+        }
+        assetRoot = value;
+      }
       else if (arg.startsWith('-')) {
         console.error(`Unknown option ${arg}`);
         process.exitCode = 1;
@@ -477,7 +495,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = checkInput(resolve(input), { allowRawHtml });
+    const result = checkInput(resolve(input), { allowRawHtml, assetRoot });
     if (json) {
       console.log(JSON.stringify(result, null, 2));
     } else if (result.diagnostics.length === 0) {

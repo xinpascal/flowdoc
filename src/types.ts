@@ -26,6 +26,8 @@ export interface ParsedDoc {
   titleNumber?: string;
   unnumbered?: boolean;
   isHome: boolean;
+  /** Optional root directory that local asset paths must stay inside. */
+  assetRoot?: string;
 }
 
 export interface SiteModel {
