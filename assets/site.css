@@ -3,7 +3,7 @@
   --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", "IBM Plex Mono", "Roboto Mono", Menlo, Consolas, monospace;
   --line-height: 1.65;
   --reading: 780px;
-  --sidebar-width: 250px;
+  --sidebar-width: 280px;
   --code-line-height: 1.65;
   --syntax-red: #af3029;
   --syntax-orange: #bc5215;
@@ -148,25 +148,14 @@ html[data-theme-preference="dark"] .theme-toggle .theme-label-dark { display: in
 
 /* Material themes each have their own heading style; Flexoki and Classic Serif stay plain. */
 
-/* Material Blue: filled rounded title blocks */
+/* Material Blue: centered title, left-border section headings */
 html[data-theme-preset="material-blue"] .doc-title h1 {
-  display: inline-block;
-  max-width: 100%;
-  border-radius: 12px;
-  background: var(--fg-primary);
-  color: var(--ink);
-  padding: 0.08em 0.48em 0.14em;
+  text-align: center;
+  color: var(--fg-primary);
 }
-html[data-theme-preset="material-blue"] .markdown-doc > h2 {
-  display: inline-block;
-  max-width: 100%;
-  border-radius: 8px;
-  background: var(--fg-primary);
-  color: var(--ink);
-  padding: 0.08em 0.45em 0.12em;
-}
+html[data-theme-preset="material-blue"] .markdown-doc > h2,
 html[data-theme-preset="material-blue"] .markdown-doc > h3 {
-  border-inline-start: 4px solid var(--fg-primary);
+  border-inline-start: 8px solid var(--fg-primary);
   color: var(--fg-primary);
   padding-inline-start: 0.55em;
 }

@@ -194,10 +194,8 @@ function headingSpec(ctx: DocxContext, level: number): HeadingSpec {
   if (level > 3) return base;
   switch (s.decor) {
     case 'blue':
-      if (level <= 2) {
-        return { run: { ...base.run, color: s.ink }, paragraph: { ...base.paragraph, shading: fill(s.primary), border: headingBorders(s.primary, 4) } };
-      }
-      return { run: base.run, paragraph: { ...base.paragraph, border: { left: line(s.primary, 24, BorderStyle.SINGLE, HEADING_PAD_PT) } } };
+      if (level === 1) return { run: base.run, paragraph: { ...base.paragraph, alignment: AlignmentType.CENTER } };
+      return { run: base.run, paragraph: { ...base.paragraph, border: { left: line(s.primary, 48, BorderStyle.SINGLE, HEADING_PAD_PT) } } };
     case 'indigo':
       if (level === 1) return { run: base.run, paragraph: { ...base.paragraph, border: { bottom: line(s.primary, 24, BorderStyle.SINGLE, HEADING_PAD_PT) } } };
       if (level === 2) return { run: base.run, paragraph: { ...base.paragraph, border: { bottom: line(s.primary, 12, BorderStyle.SINGLE, HEADING_PAD_PT) } } };
