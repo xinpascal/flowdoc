@@ -7,6 +7,7 @@ generatedAt: "2026-12-27T10:00:00+08:00"
 status: "needs-review"
 audience: "Engineering and operations"
 version: "v1"
+review: true
 ---
 
 :::status state="needs-review"

@@ -9,6 +9,7 @@ generatedAt: "2026-12-27T10:00:00+08:00"
 status: "needs-review"
 audience: "Project stakeholders"
 version: "v1"
+review: true
 confidence: "medium"
 sources:
   - title: "CI run"

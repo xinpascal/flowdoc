@@ -20,6 +20,7 @@ audience: 架构评审组
 version: v3
 confidence: medium
 generatedAt: 2026-12-27T10:00:00+08:00
+review: true
 sources:
   - title: Benchmark 原始结果
     href: ./benchmark.csv
@@ -45,6 +46,10 @@ flowdoc serve ./content --port 3000 --watch
 ```
 
 `flowdoc init` scaffolds front matter and example report blocks. `flowdoc serve` builds the documentation site or a single report file and reloads connected browsers when files change.
+
+## Review and approval
+
+Set `review: true` in report front matter to add an Approve / Request changes form to the report. When the report is previewed with `flowdoc serve`, the reviewer's decision and comment are written to `<report>.review.json` next to the Markdown file, with a hash of the reviewed source. Standalone HTML reports download the same JSON payload instead. Agents can read the saved decision with the MCP `read_review` tool.
 
 ## Report blocks
 

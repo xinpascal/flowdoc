@@ -24,6 +24,7 @@ export interface ReportMetadata {
   generatedAt?: string;
   agent?: ReportAgent;
   sources?: ReportSource[];
+  review?: boolean;
 }
 
 const text = (value: unknown): string | undefined => {
@@ -66,5 +67,6 @@ export function parseReportMetadata(data: Record<string, unknown>): ReportMetada
     generatedAt: text(data.generatedAt),
     agent,
     sources,
+    review: data.review === true ? true : undefined,
   };
 }

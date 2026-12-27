@@ -190,4 +190,67 @@
       });
     });
   });
+
+  const reviewForm = document.querySelector('[data-review-form]');
+  if (reviewForm) {
+    const statusEl = reviewForm.querySelector('[data-review-status]');
+    const commentEl = reviewForm.querySelector('[name="comment"]');
+    const reviewerEl = reviewForm.querySelector('[name="reviewer"]');
+    const buttons = [...reviewForm.querySelectorAll('[data-review-decision]')];
+    const reportName = reviewForm.dataset.report || 'report.md';
+    const downloadName = `${reportName.replace(/\.md$/i, '') || 'report'}.review.json`;
+    const setStatus = (message, state) => {
+      if (!(statusEl instanceof HTMLElement)) return;
+      statusEl.textContent = message;
+      if (state) statusEl.dataset.state = state;
+    };
+    const downloadReview = (payload) => {
+      const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = downloadName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    buttons.forEach((button) => {
+      button.addEventListener('click', async () => {
+        const decision = button.dataset.reviewDecision;
+        if (!decision) return;
+        const payload = {
+          decision,
+          comment: commentEl instanceof HTMLTextAreaElement ? commentEl.value.trim() : '',
+          reviewer: reviewerEl instanceof HTMLInputElement ? reviewerEl.value.trim() : '',
+          reviewedAt: new Date().toISOString(),
+          report: reportName,
+          title: reviewForm.dataset.title || '',
+          version: reviewForm.dataset.version || '',
+        };
+        buttons.forEach((item) => { item.disabled = true; });
+        setStatus('Submitting…', 'pending');
+        let saved = false;
+        if (location.protocol === 'http:' || location.protocol === 'https:') {
+          try {
+            const response = await fetch('/__flowdoc/review', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+            const data = await response.json().catch(() => null);
+            if (response.ok && data && data.ok) {
+              saved = true;
+              setStatus(`Review saved to ${data.path || downloadName}.`, decision);
+            }
+          } catch {}
+        }
+        if (!saved) {
+          downloadReview(payload);
+          setStatus(`Review downloaded as ${downloadName}.`, decision);
+        }
+        buttons.forEach((item) => { item.disabled = false; });
+      });
+    });
+  }
 })();

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -71,6 +71,53 @@ describe('flowdoc serve', () => {
         return response.ok && (await response.text()).includes('Second version.');
       });
       expect(updated).toBe(true);
+    } finally {
+      await handle.close();
+    }
+  });
+
+  it('saves and returns human review decisions for a report', async () => {
+    const report = join(root, 'reviewable.md');
+    writeFileSync(report, '---\ntitle: Reviewable Report\nversion: v3\nstatus: needs-review\nreview: true\n---\n\nBody.\n');
+    const handle = await serveProject({ input: report, out: join(root, 'review-preview'), port: 0, watch: false });
+    try {
+      const html = await (await fetch(handle.url)).text();
+      expect(html).toContain('<section class="report-review"');
+
+      const missing = await fetch(`${handle.url}__flowdoc/review`);
+      expect(missing.status).toBe(200);
+      expect(await missing.json()).toMatchObject({ ok: true, exists: false, review: null });
+
+      const response = await fetch(`${handle.url}__flowdoc/review`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'changes-requested', reviewer: 'Reviewer A', comment: 'Clarify risk section.', reviewedAt: '2026-12-27T12:00:00.000Z' }),
+      });
+      expect(response.status).toBe(200);
+      const saved = await response.json() as { ok: boolean; path: string; review: Record<string, unknown> };
+      expect(saved.ok).toBe(true);
+      expect(saved.review).toMatchObject({
+        report: 'reviewable.md',
+        title: 'Reviewable Report',
+        version: 'v3',
+        decision: 'changes-requested',
+        reviewer: 'Reviewer A',
+        comment: 'Clarify risk section.',
+        reviewedAt: '2026-12-27T12:00:00.000Z',
+      });
+      expect(typeof saved.review.reportHash).toBe('string');
+      expect(existsSync(saved.path)).toBe(true);
+      expect(readFileSync(saved.path, 'utf8')).toContain('Clarify risk section.');
+
+      const fetched = await fetch(`${handle.url}__flowdoc/review`);
+      expect(await fetched.json()).toMatchObject({ ok: true, exists: true, review: { decision: 'changes-requested' } });
+
+      const invalid = await fetch(`${handle.url}__flowdoc/review`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'maybe' }),
+      });
+      expect(invalid.status).toBe(400);
     } finally {
       await handle.close();
     }

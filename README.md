@@ -204,6 +204,7 @@ audience: Architecture review
 version: v3
 confidence: medium
 generatedAt: 2026-12-27T10:00:00+08:00
+review: true # include the Approve / Request changes form
 sources:
   - title: Benchmark results
     href: ./benchmark.csv
@@ -283,6 +284,14 @@ See [@fig:architecture] and [@tab:options].
 
 `figure` and `table` number captioned figures and tables automatically (`Figure 1`, `Table 1`, ...). Give them an `id` to reference them from anywhere in the report with `[@fig:id]` or `[@tab:id]`; without an `id`, the reference uses the number (`[@fig:2]`). `figure` accepts either a nested Markdown image or `src="..."` plus optional `alt="..."`. Tables can also use `caption="..."` directly; cross-references become clickable links in HTML and plain `Figure N` / `Table N` text in PDF/DOCX. `flowdoc check` reports `BROKEN_XREF` for unresolved references and `DUPLICATE_XREF` for repeated explicit ids.
 
+### Review and approval loop
+
+Add `review: true` to report front matter to include a review form at the end of the HTML report. A reviewer can enter their name and a comment, then choose **Approve** or **Request changes**:
+
+- under `flowdoc serve ./report.md`, submitting posts to `/__flowdoc/review` and saves `report.review.json` next to the Markdown source (with `reportHash`, `decision`, `reviewer`, `comment`, `reviewedAt`, and `savedAt`); `GET /__flowdoc/review` returns the latest saved review
+- for a standalone HTML file, submitting downloads the same JSON payload so it can be sent back to the agent
+- agents can read the saved decision through the MCP `read_review` tool or by reading the JSON file directly
+
 ### Report templates
 
 `flowdoc init` scaffolds a report with front matter and report blocks:
@@ -332,6 +341,7 @@ Available tools:
 - `check_report` — run `flowdoc check` diagnostics on a Markdown file or content directory
 - `render_report` — render a Markdown report to `html`, `pdf`, and/or `docx`
 - `list_templates` — list available report templates
+- `read_review` — read the saved human review decision JSON for a Markdown report
 
 ## Themes
 

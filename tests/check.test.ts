@@ -78,4 +78,12 @@ describe('flowdoc check', () => {
     const result = checkInput('fixtures/content');
     expect(result).toEqual({ ok: true, diagnostics: [] });
   });
+
+  it('warns on invalid report review metadata', () => {
+    const file = join(root, 'review.md');
+    writeFileSync(file, '---\ntitle: Review\nreview: maybe\n---\n\nBody.\n');
+    const result = checkInput(file);
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_REPORT_METADATA' && /review/i.test(diagnostic.message))).toBe(true);
+  });
 });

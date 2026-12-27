@@ -1,9 +1,12 @@
-import { existsSync, readFileSync, statSync, watch, type FSWatcher } from 'node:fs';
-import { createServer, type ServerResponse } from 'node:http';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { buildProject } from './build.js';
+import { splitFrontmatter } from './markdown.js';
 import { buildReport } from './report.js';
+import { parseReportMetadata } from './reportMeta.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -26,6 +29,43 @@ const MIME: Record<string, string> = {
 };
 
 const LIVE_RELOAD = `<script>(() => { const events = new EventSource('/__flowdoc/events'); events.addEventListener('refresh', () => location.reload()); })();</script>`;
+
+const MAX_REVIEW_BYTES = 64 * 1024;
+
+function sendJson(response: ServerResponse, status: number, value: unknown): void {
+  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+  response.end(JSON.stringify(value));
+}
+
+function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((resolveBody, rejectBody) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    request.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_REVIEW_BYTES) {
+        rejectBody(new Error('Request body too large.'));
+        request.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    request.on('end', () => {
+      try {
+        const parsed: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Request body must be a JSON object.');
+        resolveBody(parsed as Record<string, unknown>);
+      } catch (error) {
+        rejectBody(error instanceof Error ? error : new Error('Invalid JSON body.'));
+      }
+    });
+    request.on('error', rejectBody);
+  });
+}
+
+function reviewPathFor(inputPath: string): string {
+  return join(dirname(inputPath), `${basename(inputPath).replace(/\.md$/i, '')}.review.json`);
+}
 
 export interface ServeOptions {
   input: string;
@@ -120,6 +160,61 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
     if (url.pathname === '/__flowdoc/health') {
       response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
       response.end(JSON.stringify({ ok: true }));
+      return;
+    }
+    if (url.pathname === '/__flowdoc/review') {
+      if (!isReportFile) {
+        sendJson(response, 404, { ok: false, error: 'Review endpoint is only available for a single Markdown report.' });
+        return;
+      }
+      const reviewPath = reviewPathFor(inputPath);
+      if (request.method === 'GET') {
+        if (!existsSync(reviewPath)) {
+          sendJson(response, 200, { ok: true, exists: false, path: reviewPath, review: null });
+          return;
+        }
+        try {
+          sendJson(response, 200, { ok: true, exists: true, path: reviewPath, review: JSON.parse(readFileSync(reviewPath, 'utf8')) });
+        } catch {
+          sendJson(response, 500, { ok: false, error: 'Unable to read the saved review.' });
+        }
+        return;
+      }
+      if (request.method !== 'POST') {
+        response.setHeader('allow', 'GET, POST');
+        sendJson(response, 405, { ok: false, error: 'Method not allowed.' });
+        return;
+      }
+      void readJsonBody(request)
+        .then((body) => {
+          const decision = body.decision;
+          if (decision !== 'approved' && decision !== 'changes-requested') {
+            sendJson(response, 400, { ok: false, error: 'decision must be "approved" or "changes-requested".' });
+            return;
+          }
+          const raw = readFileSync(inputPath, 'utf8');
+          const { data } = splitFrontmatter(raw);
+          const meta = parseReportMetadata(data as Record<string, unknown>);
+          const reviewer = typeof body.reviewer === 'string' ? body.reviewer.trim().slice(0, 200) : '';
+          const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 10000) : '';
+          const reviewedAt = typeof body.reviewedAt === 'string' && !Number.isNaN(Date.parse(body.reviewedAt)) ? body.reviewedAt : new Date().toISOString();
+          const review = {
+            report: basename(inputPath),
+            reportHash: createHash('sha256').update(raw).digest('hex'),
+            title: meta.title,
+            version: meta.version,
+            decision,
+            reviewer,
+            comment,
+            reviewedAt,
+            savedAt: new Date().toISOString(),
+          };
+          writeFileSync(reviewPath, `${JSON.stringify(review, null, 2)}\n`);
+          sendJson(response, 200, { ok: true, path: reviewPath, review });
+        })
+        .catch((error: unknown) => {
+          sendJson(response, 400, { ok: false, error: error instanceof Error ? error.message : 'Invalid review request.' });
+        });
       return;
     }
     let pathname: string;

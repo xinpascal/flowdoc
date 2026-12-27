@@ -103,6 +103,16 @@ function checkFrontmatter(raw: string, file: string, diagnostics: Diagnostic[]):
         hint: 'Use an ISO 8601 timestamp such as 2026-12-27T10:00:00+08:00.',
       });
     }
+    if (data.review !== undefined && typeof data.review !== 'boolean') {
+      diagnostics.push({
+        severity: 'warning',
+        code: 'INVALID_REPORT_METADATA',
+        file,
+        line: 1,
+        message: 'Report review flag must be true or false.',
+        hint: 'Set review: true in front matter to include the review and approval form.',
+      });
+    }
     if (data.sources !== undefined && !Array.isArray(data.sources)) {
       diagnostics.push({
         severity: 'error',

@@ -92,6 +92,21 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
         })
         .join('')}</ul></section>`
     : '';
+  const review = meta.review
+    ? `
+  <section class="report-review" data-review-form data-report="${escapeHtml(basename(inputPath))}" data-title="${escapeHtml(title)}" data-version="${escapeHtml(meta.version ?? '')}">
+    <h2>Review</h2>
+    <p class="report-review-hint">Approve the report or request changes. Under <code>flowdoc serve</code> the review is saved next to the report; standalone files download a JSON review file.</p>
+    <div class="report-review-fields">
+      <label>Reviewer<input type="text" name="reviewer" autocomplete="name" placeholder="Your name" /></label>
+      <label>Comment<textarea name="comment" rows="3" placeholder="Decision, questions, or requested changes"></textarea></label>
+    </div>
+    <div class="report-review-actions">
+      <button type="button" class="report-review-button" data-review-decision="approved">Approve</button>
+      <button type="button" class="report-review-button report-review-button-secondary" data-review-decision="changes-requested">Request changes</button>
+      <span class="report-review-status" data-review-status role="status"></span>
+    </div>
+  </section>` : '';
   const presetIds = catalog.entries.map((item) => item.id).join(',');
   const css = `${asset('temml.css')}\n${asset('site.css')}\n${themeCss(entry.theme)}`;
   const js = asset('site.js').replace(/<\/script/gi, '<\\/script');
@@ -127,6 +142,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   <article class="markdown-doc report-body">
 ${body}
   </article>
+  ${review}
   ${sources}
 </main>
 <script>${js}</script>

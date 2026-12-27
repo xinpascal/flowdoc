@@ -1,6 +1,6 @@
 # Flowdoc Agent Report 设计方案（Draft）
 
-> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用初版已实现）
+> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用、审阅/审批回传初版已实现）
 > 目标：让 Agent 把 Markdown 变成专家可以直接阅读、审阅、决策和归档的报告；HTML、PDF、DOCX 共用同一份内容模型，并保持现有 `flowdoc build` 文档站能力兼容。
 
 ## 1. 愿景与边界
@@ -244,6 +244,7 @@ sources:
 | Chart | `:::chart` + CSV/JSON/表格 | 内联 SVG 图表 | SVG/PNG + 数据说明 |
 | Figure / Table | `:::figure` / `:::table` + `id` / `caption` | 编号图/表 + `<figcaption>` | 编号说明 + 内容 |
 | Cross-reference | `[@fig:id]` / `[@tab:id]` | 指向图表的链接 | `Figure N` / `Table N` |
+| Review | front matter `review: true` | Approve / Request changes 表单，`serve` 写入 review JSON | 打印隐藏 |
 
 首批建议只实现：
 

@@ -147,4 +147,21 @@ The dataset covers only one quarter.
     expect(result.output).toBe(join(root, 'bundle', 'report.html'));
     expect(readFileSync(result.output, 'utf8')).toContain('Hello report.');
   });
+
+  it('includes the review form only when front matter enables review', async () => {
+    const withReview = join(root, 'review.md');
+    writeFileSync(withReview, '---\ntitle: Review Me\nversion: v2\nreview: true\n---\n\nBody.\n');
+    const result = await buildReport({ input: withReview, out: join(root, 'review-out', 'report.html') });
+    const html = readFileSync(result.output, 'utf8');
+    expect(html).toContain('<section class="report-review"');
+    expect(html).toContain('data-report="review.md"');
+    expect(html).toContain('data-version="v2"');
+    expect(html).toContain('data-review-decision="approved"');
+    expect(html).toContain('data-review-decision="changes-requested"');
+
+    const withoutReview = join(root, 'plain.md');
+    writeFileSync(withoutReview, '---\ntitle: Plain\n---\n\nBody.\n');
+    const plain = await buildReport({ input: withoutReview, out: join(root, 'plain-out', 'report.html') });
+    expect(readFileSync(plain.output, 'utf8')).not.toContain('<section class="report-review"');
+  });
 });

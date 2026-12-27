@@ -1,5 +1,6 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { resolve } from 'node:path';
 import { checkInput } from './check.js';
 import { listTemplates } from './init.js';
 import { buildReport, type ReportFormat } from './report.js';
@@ -42,6 +43,17 @@ const TOOLS = [
     description: 'List available agent report templates.',
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'read_review',
+    description: 'Read the human review decision JSON saved for a Markdown report.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Path to the Markdown report file.' },
+      },
+      required: ['path'],
+    },
+  },
 ];
 
 function requireString(value: unknown, name: string): string {
@@ -66,6 +78,12 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   }
   if (name === 'list_templates') {
     return { templates: listTemplates() };
+  }
+  if (name === 'read_review') {
+    const path = resolve(requireString(args.path, 'path'));
+    const reviewPath = join(dirname(path), `${basename(path).replace(/\.md$/i, '')}.review.json`);
+    if (!existsSync(reviewPath)) return { ok: true, exists: false, path: reviewPath, review: null };
+    return { ok: true, exists: true, path: reviewPath, review: JSON.parse(readFileSync(reviewPath, 'utf8')) };
   }
   throw new Error(`Unknown tool: ${name}`);
 }

@@ -7,6 +7,7 @@ generatedAt: "2026-12-27T10:00:00+08:00"
 status: "needs-decision"
 audience: "Architecture review"
 version: "v1"
+review: true
 ---
 
 :::status state="needs-decision"

@@ -20,7 +20,7 @@ describe('flowdoc MCP server', () => {
 
     const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const names = (list as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
-    expect(names).toEqual(['check_report', 'render_report', 'list_templates']);
+    expect(names).toEqual(['check_report', 'render_report', 'list_templates', 'read_review']);
 
     const templates = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_templates', arguments: {} } }));
     expect(templates.isError).toBe(false);
@@ -37,6 +37,13 @@ describe('flowdoc MCP server', () => {
     expect(rendered.isError).toBe(false);
     expect(existsSync(out)).toBe(true);
     expect(JSON.parse(rendered.text).outputs[0].format).toBe('html');
+
+    const noReview = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'read_review', arguments: { path: report } } }));
+    expect(JSON.parse(noReview.text)).toMatchObject({ ok: true, exists: false, review: null });
+
+    writeFileSync(join(root, 'report.review.json'), JSON.stringify({ decision: 'approved', reviewer: 'Alice' }));
+    const review = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'read_review', arguments: { path: report } } }));
+    expect(JSON.parse(review.text)).toMatchObject({ ok: true, exists: true, review: { decision: 'approved', reviewer: 'Alice' } });
   });
 
   it('returns protocol errors and tool errors without crashing', async () => {
