@@ -35,7 +35,7 @@ flowdoc check ./report.md --json
 flowdoc mcp
 ```
 
-The report HTML inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files are required. PDF and DOCX versions can be generated from the same file and metadata.
+The report HTML inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files are required. It includes a Content Security Policy meta tag and defaults to sanitizing raw HTML. Use `--no-script` for a strict offline handoff with no scripts and a `script-src 'none'` policy, and `--allow-raw-html` only when the source is fully trusted. PDF and DOCX versions can be generated from the same file and metadata.
 
 ## Templates and preview
 

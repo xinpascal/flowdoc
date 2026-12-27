@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -37,6 +37,11 @@ describe('flowdoc MCP server', () => {
     expect(rendered.isError).toBe(false);
     expect(existsSync(out)).toBe(true);
     expect(JSON.parse(rendered.text).outputs[0].format).toBe('html');
+
+    const strictOut = join(root, 'out', 'strict.html');
+    const strict = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'render_report', arguments: { path: report, out: strictOut, noScript: true } } }));
+    expect(strict.isError).toBe(false);
+    expect(readFileSync(strictOut, 'utf8')).toContain("script-src 'none'");
 
     const noReview = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'read_review', arguments: { path: report } } }));
     expect(JSON.parse(noReview.text)).toMatchObject({ ok: true, exists: false, review: null });

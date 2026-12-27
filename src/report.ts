@@ -23,6 +23,7 @@ export interface ReportBuildOptions {
   title?: string;
   formats?: ReportFormat[];
   allowRawHtml?: boolean;
+  noScript?: boolean;
 }
 
 export interface ReportOutput {
@@ -93,7 +94,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
         })
         .join('')}</ul></section>`
     : '';
-  const review = meta.review
+  const review = meta.review && !options.noScript
     ? `
   <section class="report-review" data-review-form data-report="${escapeHtml(basename(inputPath))}" data-title="${escapeHtml(title)}" data-version="${escapeHtml(meta.version ?? '')}">
     <h2>Review</h2>
@@ -111,15 +112,12 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const presetIds = catalog.entries.map((item) => item.id).join(',');
   const css = `${asset('temml.css')}\n${asset('site.css')}\n${themeCss(entry.theme)}`;
   const js = asset('site.js').replace(/<\/script/gi, '<\\/script');
-  const html = `<!doctype html>
-<html lang="en" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="color-scheme" content="dark light" />
-<title>${escapeHtml(title)}</title>
-<style>${css}</style>
-<script>
+  const csp = options.noScript
+    ? "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob: https: http: 'self' file:; font-src data:; script-src 'none'; base-uri 'none'; form-action 'none'"
+    : "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob: https: http: 'self' file:; font-src data:; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+  const headScript = options.noScript
+    ? ''
+    : `<script>
 (() => {
   let pref = 'system';
   try {
@@ -131,8 +129,19 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   document.documentElement.dataset.themePreference = pref;
 })();
 </script>
-</head>
-<body class="report-page">
+`;
+  const bodyScript = options.noScript ? '' : `<script>${js}</script>\n`;
+  const html = `<!doctype html>
+<html lang="en" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="${csp}" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark light" />
+<title>${escapeHtml(title)}</title>
+<style>${css}</style>
+${headScript}</head>
+<body class="report-page${options.noScript ? ' no-script' : ''}">
 <main class="report-shell">
   <header class="report-cover">
     <div class="report-eyebrow-row">${statusPill}${meta.audience ? `<span class="report-eyebrow">${escapeHtml(meta.audience)}</span>` : ''}</div>
@@ -146,8 +155,7 @@ ${body}
   ${review}
   ${sources}
 </main>
-<script>${js}</script>
-</body>
+${bodyScript}</body>
 </html>
 `;
   return { inputPath, meta, doc, entry, title, html };

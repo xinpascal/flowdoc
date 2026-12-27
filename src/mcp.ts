@@ -37,6 +37,7 @@ const TOOLS = [
         theme: { type: 'string', description: 'Theme preset name or JSON theme file.' },
         title: { type: 'string', description: 'Override the report title.' },
         allowRawHtml: { type: 'boolean', description: 'Trust raw HTML and render it without sanitizing.' },
+        noScript: { type: 'boolean', description: 'Emit HTML without scripts and with a strict no-script CSP.' },
       },
       required: ['path'],
     },
@@ -89,6 +90,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       theme: typeof args.theme === 'string' ? args.theme : undefined,
       title: typeof args.title === 'string' ? args.title : undefined,
       allowRawHtml: args.allowRawHtml === true,
+      noScript: args.noScript === true,
     });
     return { ok: true, outputs: result.outputs };
   }

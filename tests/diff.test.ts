@@ -121,6 +121,7 @@ describe('flowdoc diff', () => {
     const diff = diffReports(dangerous, dangerousNew);
     const html = renderDiffHtml(diff, { theme: 'flexoki' });
     expect(html).toContain('<!doctype html>');
+    expect(html).toContain('http-equiv="Content-Security-Policy"');
     expect(html).toContain('<style>');
     expect(html).not.toContain('<link rel="stylesheet"');
     expect(html).not.toContain('<script src=');

@@ -203,6 +203,7 @@ Markdown can contain inline and block HTML such as `<kbd>Ctrl</kbd>`, `<br>`, `<
 flowdoc report ./report.md --out ./report.html
 flowdoc report ./report.md --out ./report-out --format html,pdf,docx --theme classic-serif --json
 flowdoc report ./report.md --out ./report.html --allow-raw-html
+flowdoc report ./report.md --out ./report.html --no-script
 ```
 
 Report front matter supports:

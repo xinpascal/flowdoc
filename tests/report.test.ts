@@ -164,4 +164,23 @@ The dataset covers only one quarter.
     const plain = await buildReport({ input: withoutReview, out: join(root, 'plain-out', 'report.html') });
     expect(readFileSync(plain.output, 'utf8')).not.toContain('<section class="report-review"');
   });
+
+  it('adds a CSP meta tag and supports a strict no-script mode', async () => {
+    const input = join(root, 'strict.md');
+    writeFileSync(input, '---\ntitle: Strict Report\nreview: true\n---\n\nBody.\n');
+    const normal = await buildReport({ input, out: join(root, 'strict-normal', 'report.html') });
+    const normalHtml = readFileSync(normal.output, 'utf8');
+    expect(normalHtml).toContain('http-equiv="Content-Security-Policy"');
+    expect(normalHtml).toContain("script-src 'unsafe-inline'");
+    expect(normalHtml).toContain("connect-src 'self'");
+    expect(normalHtml).toContain('<script>');
+
+    const strict = await buildReport({ input, out: join(root, 'strict-noscript', 'report.html'), noScript: true });
+    const strictHtml = readFileSync(strict.output, 'utf8');
+    expect(strictHtml).toContain("script-src 'none'");
+    expect(strictHtml).not.toContain('<script');
+    expect(strictHtml).not.toContain('data-review-form');
+    expect(strictHtml).toContain('class="report-page no-script"');
+    expect(strictHtml).toContain('Body.');
+  });
 });
