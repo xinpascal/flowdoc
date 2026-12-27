@@ -5,7 +5,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { checkInput } from './check.js';
 import { diffReports } from './diff.js';
-import { listTemplates } from './init.js';
+import { getTemplate, listTemplates } from './init.js';
 import { buildReport, type ReportFormat } from './report.js';
 import { serveProject, type ServeHandle } from './serve.js';
 import { buildSlides, type SlidesFormat } from './slides.js';
@@ -136,6 +136,17 @@ const TOOLS = [
     name: 'list_templates',
     description: 'List available agent report templates.',
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'get_template',
+    description: 'Read a report template by name, including its report.md, README, and sample data files.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Template name from list_templates.' },
+      },
+      required: ['name'],
+    },
   },
   {
     name: 'diff_reports',
@@ -291,6 +302,9 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   }
   if (name === 'list_templates') {
     return { templates: listTemplates() };
+  }
+  if (name === 'get_template') {
+    return getTemplate(requireString(args.name, 'name'));
   }
   if (name === 'diff_reports') {
     return diffReports(resolve(requireString(args.oldPath, 'oldPath')), resolve(requireString(args.newPath, 'newPath')));

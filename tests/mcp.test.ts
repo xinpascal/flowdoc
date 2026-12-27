@@ -20,11 +20,20 @@ describe('flowdoc MCP server', () => {
 
     const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const names = (list as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
-    expect(names).toEqual(['check_report', 'render_report', 'render_slides', 'preview_report', 'stop_preview', 'list_templates', 'diff_reports', 'read_review']);
+    expect(names).toEqual(['check_report', 'render_report', 'render_slides', 'preview_report', 'stop_preview', 'list_templates', 'get_template', 'diff_reports', 'read_review']);
 
     const templates = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_templates', arguments: {} } }));
     expect(templates.isError).toBe(false);
     expect(JSON.parse(templates.text).templates.map((template: { name: string }) => template.name)).toContain('status-report');
+
+    const details = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 40, method: 'tools/call', params: { name: 'get_template', arguments: { name: 'experiment-report' } } }));
+    expect(details.isError).toBe(false);
+    const template = JSON.parse(details.text) as { name: string; files: { path: string; content: string }[] };
+    expect(template.name).toBe('experiment-report');
+    expect(template.files.find((file) => file.path === 'report.md')?.content).toContain(':::chart type="bar"');
+    expect(template.files.find((file) => file.path === 'results.csv')?.content).toContain('Control');
+    const unknownTemplate = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 41, method: 'tools/call', params: { name: 'get_template', arguments: { name: 'missing' } } }));
+    expect(unknownTemplate.isError).toBe(true);
 
     const report = join(root, 'report.md');
     writeFileSync(report, '---\ntitle: MCP Report\nstatus: draft\n---\n\n:::summary\nReady.\n:::\n');

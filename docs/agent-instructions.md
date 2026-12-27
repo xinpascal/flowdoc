@@ -20,7 +20,7 @@ Copy the following into your project's `AGENTS.md` or agent skill when the agent
 
 ## MCP server
 
-Configure `flowdoc mcp` (stdio). Tools: `check_report`, `render_report`, `render_slides`, `preview_report`, `stop_preview`, `list_templates`, `diff_reports`, `read_review`. Report, slide, check, and preview tools accept either `path` or an inline `markdown` string.
+Configure `flowdoc mcp` (stdio). Tools: `check_report`, `render_report`, `render_slides`, `preview_report`, `stop_preview`, `list_templates`, `get_template`, `diff_reports`, `read_review`. Report, slide, check, and preview tools accept either `path` or an inline `markdown` string.
 
 ## Rules
 

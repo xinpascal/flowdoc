@@ -45,6 +45,7 @@ Available tools:
 - `preview_report` — start a local preview server for a report, content directory, or inline `markdown` and return its URL
 - `stop_preview` — stop one preview server by URL, or all previews
 - `list_templates` — list report templates
+- `get_template` — read a template's `report.md`, README, and sample data
 - `diff_reports` — compare two report versions structurally
 - `read_review` — read the saved human review JSON (including `sectionComments`)
 

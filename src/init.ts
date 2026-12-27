@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,6 +25,28 @@ export function listTemplates(): TemplateInfo[] {
     .map((entry) => entry.name)
     .sort()
     .map((name) => ({ name, description: DESCRIPTIONS[name] ?? `Template ${name}` }));
+}
+
+export interface TemplateFile {
+  path: string;
+  content: string;
+}
+
+export interface TemplateDetails extends TemplateInfo {
+  files: TemplateFile[];
+}
+
+export function getTemplate(name: string): TemplateDetails {
+  const template = listTemplates().find((item) => item.name === name);
+  if (!template) {
+    throw new Error(`Unknown template "${name}". Available templates: ${listTemplates().map((item) => item.name).join(', ')}`);
+  }
+  const dir = join(TEMPLATES_DIR, template.name);
+  const files = readdirSync(dir)
+    .filter((file) => statSync(join(dir, file)).isFile())
+    .sort((a, b) => a.localeCompare(b))
+    .map((file) => ({ path: file, content: readFileSync(join(dir, file), 'utf8') }));
+  return { ...template, files };
 }
 
 export interface InitOptions {

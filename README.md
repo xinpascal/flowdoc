@@ -63,7 +63,7 @@ const diagnostics = checkReport('./report.md');
 const diff = diffReports('./report.v1.md', './report.md');
 ```
 
-Exported helpers include the high-level aliases `renderReport`, `checkReport`, and `renderSlides`, the lower-level `buildReport`, `buildProject`, `buildSlides`, `diffReports`, `renderMarkdownHtml`, `parseDocFile`, `parseReportMetadata`, `sanitizeRawHtml`, `registerBlockPlugin` / `loadBlockPlugins`, along with their TypeScript option/result types.
+Exported helpers include the high-level aliases `renderReport`, `checkReport`, and `renderSlides`, the lower-level `buildReport`, `buildProject`, `buildSlides`, `diffReports`, `renderMarkdownHtml`, `parseDocFile`, `parseReportMetadata`, `sanitizeRawHtml`, `registerBlockPlugin` / `loadBlockPlugins`, `listTemplates` / `getTemplate` / `initProject`, along with their TypeScript option/result types.
 
 ### From source
 
@@ -533,6 +533,7 @@ Available tools:
 - `preview_report` — start a local live-reload preview server for a report, content directory, or inline `markdown` and return its URL
 - `stop_preview` — stop one preview server by URL, or all previews when `url` is omitted
 - `list_templates` — list available report templates
+- `get_template` — read a template by name, including `report.md`, `README.md`, and sample data files
 - `diff_reports` — compare two Markdown report versions and return structured changes
 - `read_review` — read the saved human review decision JSON for a Markdown report
 
