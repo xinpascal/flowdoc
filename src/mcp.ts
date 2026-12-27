@@ -1,0 +1,139 @@
+import { createInterface } from 'node:readline';
+import { resolve } from 'node:path';
+import { checkInput } from './check.js';
+import { listTemplates } from './init.js';
+import { buildReport, type ReportFormat } from './report.js';
+
+const VERSION = '0.2.0';
+
+const TOOLS = [
+  {
+    name: 'check_report',
+    description: 'Validate Markdown report links, images, footnotes, math, Mermaid, tables, containers, and report metadata.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Path to a Markdown file or content directory.' },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'render_report',
+    description: 'Render a Markdown report into a self-contained HTML report, PDF, and/or DOCX.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Path to the Markdown report file.' },
+        formats: {
+          type: 'array',
+          items: { type: 'string', enum: ['html', 'pdf', 'docx'] },
+          description: 'Output formats (default: html).',
+        },
+        out: { type: 'string', description: 'Output file or directory.' },
+        theme: { type: 'string', description: 'Theme preset name or JSON theme file.' },
+        title: { type: 'string', description: 'Override the report title.' },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'list_templates',
+    description: 'List available agent report templates.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+];
+
+function requireString(value: unknown, name: string): string {
+  if (typeof value !== 'string' || value.trim() === '') throw new Error(`Missing required string argument: ${name}`);
+  return value.trim();
+}
+
+async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
+  if (name === 'check_report') {
+    return checkInput(resolve(requireString(args.path, 'path')));
+  }
+  if (name === 'render_report') {
+    const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is ReportFormat => item === 'html' || item === 'pdf' || item === 'docx') : undefined;
+    const result = await buildReport({
+      input: resolve(requireString(args.path, 'path')),
+      formats,
+      out: typeof args.out === 'string' ? args.out : undefined,
+      theme: typeof args.theme === 'string' ? args.theme : undefined,
+      title: typeof args.title === 'string' ? args.title : undefined,
+    });
+    return { ok: true, outputs: result.outputs };
+  }
+  if (name === 'list_templates') {
+    return { templates: listTemplates() };
+  }
+  throw new Error(`Unknown tool: ${name}`);
+}
+
+export async function handleMcpMessage(message: unknown): Promise<unknown | undefined> {
+  if (!message || typeof message !== 'object') {
+    return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
+  }
+  const request = message as { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+  if (request.jsonrpc !== '2.0' || typeof request.method !== 'string') {
+    return { jsonrpc: '2.0', id: request.id ?? null, error: { code: -32600, message: 'Invalid Request' } };
+  }
+  if (request.id === undefined || request.id === null) return undefined;
+
+  if (request.method === 'initialize') {
+    const protocolVersion = typeof request.params?.protocolVersion === 'string' ? request.params.protocolVersion : '2024-11-05';
+    return {
+      jsonrpc: '2.0',
+      id: request.id,
+      result: {
+        protocolVersion,
+        capabilities: { tools: {} },
+        serverInfo: { name: 'flowdoc', version: VERSION },
+      },
+    };
+  }
+  if (request.method === 'ping') return { jsonrpc: '2.0', id: request.id, result: {} };
+  if (request.method === 'tools/list') return { jsonrpc: '2.0', id: request.id, result: { tools: TOOLS } };
+  if (request.method === 'tools/call') {
+    const params = request.params ?? {};
+    const name = typeof params.name === 'string' ? params.name : '';
+    const args = params.arguments && typeof params.arguments === 'object' && !Array.isArray(params.arguments) ? (params.arguments as Record<string, unknown>) : {};
+    try {
+      const result = await callTool(name, args);
+      return {
+        jsonrpc: '2.0',
+        id: request.id,
+        result: { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }], isError: false },
+      };
+    } catch (error) {
+      return {
+        jsonrpc: '2.0',
+        id: request.id,
+        result: { content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }], isError: true },
+      };
+    }
+  }
+  return { jsonrpc: '2.0', id: request.id, error: { code: -32601, message: `Method not found: ${request.method}` } };
+}
+
+export async function startMcpServer(input = process.stdin, output = process.stdout): Promise<void> {
+  const rl = createInterface({ input });
+  let chain = Promise.resolve();
+  rl.on('line', (line) => {
+    chain = chain.then(async () => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let message: unknown;
+      try {
+        message = JSON.parse(trimmed);
+      } catch {
+        output.write(`${JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } })}\n`);
+        return;
+      }
+      const response = await handleMcpMessage(message);
+      if (response !== undefined) output.write(`${JSON.stringify(response)}\n`);
+    });
+  });
+  await new Promise<void>((resolveClose) => rl.on('close', () => resolveClose()));
+  await chain;
+}

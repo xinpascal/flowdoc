@@ -29,10 +29,12 @@ sources:
 
 ```shell
 flowdoc report ./report.md --out ./report.html
+flowdoc report ./report.md --out ./report-out --format html,pdf,docx
 flowdoc check ./report.md --json
+flowdoc mcp
 ```
 
-The report HTML inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files are required.
+The report HTML inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files are required. PDF and DOCX versions can be generated from the same file and metadata.
 
 ## Templates and preview
 

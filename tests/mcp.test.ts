@@ -1,0 +1,49 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { handleMcpMessage } from '../src/mcp.js';
+
+const root = mkdtempSync(join(tmpdir(), 'flowdoc-mcp-'));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+function toolText(response: unknown): { text: string; isError: boolean } {
+  const result = (response as { result: { content: { text: string }[]; isError: boolean } }).result;
+  return { text: result.content[0].text, isError: result.isError };
+}
+
+describe('flowdoc MCP server', () => {
+  it('handles initialize, tools/list, check_report, render_report, and templates', async () => {
+    const init = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } });
+    expect((init as { result: { serverInfo: { name: string }; protocolVersion: string } }).result.serverInfo.name).toBe('flowdoc');
+    expect((init as { result: { protocolVersion: string } }).result.protocolVersion).toBe('2025-06-18');
+
+    const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const names = (list as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
+    expect(names).toEqual(['check_report', 'render_report', 'list_templates']);
+
+    const templates = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_templates', arguments: {} } }));
+    expect(templates.isError).toBe(false);
+    expect(JSON.parse(templates.text).templates.map((template: { name: string }) => template.name)).toContain('status-report');
+
+    const report = join(root, 'report.md');
+    writeFileSync(report, '---\ntitle: MCP Report\nstatus: draft\n---\n\n:::summary\nReady.\n:::\n');
+    const checked = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'check_report', arguments: { path: report } } }));
+    expect(checked.isError).toBe(false);
+    expect(JSON.parse(checked.text).ok).toBe(true);
+
+    const out = join(root, 'out', 'report.html');
+    const rendered = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'render_report', arguments: { path: report, out } } }));
+    expect(rendered.isError).toBe(false);
+    expect(existsSync(out)).toBe(true);
+    expect(JSON.parse(rendered.text).outputs[0].format).toBe('html');
+  });
+
+  it('returns protocol errors and tool errors without crashing', async () => {
+    const unknown = await handleMcpMessage({ jsonrpc: '2.0', id: 1, method: 'unknown/method' });
+    expect((unknown as { error: { code: number } }).error.code).toBe(-32601);
+    const failed = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'check_report', arguments: { path: join(root, 'missing.md') } } }));
+    expect(failed.isError).toBe(true);
+    expect(await handleMcpMessage({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBeUndefined();
+  });
+});

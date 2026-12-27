@@ -187,7 +187,7 @@ Diagnostics include file, line/column, severity, stable code, message, and fix h
 
 ```sh
 flowdoc report ./report.md --out ./report.html
-flowdoc report ./report.md --out ./report-out --theme classic-serif --json
+flowdoc report ./report.md --out ./report-out --format html,pdf,docx --theme classic-serif --json
 ```
 
 Report front matter supports:
@@ -263,6 +263,27 @@ flowdoc serve ./content --port 3000 --playground --theme material-blue
 - injects a live-reload client through `/__flowdoc/events`
 - provides `/__flowdoc/health` for readiness checks
 - use `--no-watch` to disable rebuilding
+
+### MCP server
+
+`flowdoc mcp` runs a stdio MCP server so agents can validate and render reports through tool calls:
+
+```json
+{
+  "mcpServers": {
+    "flowdoc": {
+      "command": "flowdoc",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Available tools:
+
+- `check_report` — run `flowdoc check` diagnostics on a Markdown file or content directory
+- `render_report` — render a Markdown report to `html`, `pdf`, and/or `docx`
+- `list_templates` — list available report templates
 
 ## Themes
 

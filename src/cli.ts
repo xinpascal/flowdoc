@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { buildProject } from './build.js';
 import { checkInput } from './check.js';
 import { initProject, listTemplates } from './init.js';
+import { startMcpServer } from './mcp.js';
 import { serveProject } from './serve.js';
 import { buildReport, type ReportFormat } from './report.js';
 
@@ -14,6 +15,7 @@ Usage:
   flowdoc check <input> [--json]
   flowdoc serve <input-dir> [options]
   flowdoc init <dir> --template <name>
+  flowdoc mcp
 
 Options:
   -o, --out <dir>        Output directory (default: ./dist)
@@ -80,6 +82,10 @@ async function main(): Promise<void> {
     return;
   }
   const command = args.shift()!;
+  if (command === 'mcp') {
+    await startMcpServer();
+    return;
+  }
   if (command === 'serve') {
     let input: string | undefined;
     let out: string | undefined;
