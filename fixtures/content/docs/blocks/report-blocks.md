@@ -137,5 +137,5 @@ Cite them in the body with `[@source:id]` or `[@src:id]` to render `[1]` links t
 
 ## Related
 
-- [Agent reporting](./agent-reporting.md) — workflow, front matter, review, and delivery options.
-- [Agent integration](./agent-integration.md) — MCP tools, templates, and output manifests.
+- [Agent reporting](../agents/agent-reporting.md) — workflow, front matter, review, and delivery options.
+- [Agent integration](../agents/agent-integration.md) — MCP tools, templates, and output manifests.

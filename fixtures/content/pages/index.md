@@ -34,7 +34,7 @@ flowdoc is designed to become the presentation layer for AI-native agents: an ag
 - **Review loop** — `flowdoc serve` saves reviewer decisions and section comments to JSON; `flowdoc diff` shows what changed between versions; MCP tools cover validate, render, preview, diff, templates, and review.
 - **Safety by default** — raw HTML sanitization, unsafe URL blocking, CSP, `--offline`, source redaction, local asset root restrictions, and deterministic manifests.
 
-See [Agent reporting](./agents/agent-reporting.md), [Report blocks](./agents/report-blocks.md), [Agent integration](./agents/agent-integration.md), and the copyable [`AGENTS.md` snippet](https://github.com/xinpascal/flowdoc/blob/master/docs/agent-instructions.md).
+See [Agent reporting](./agents/agent-reporting.md), [Report blocks](./blocks/report-blocks.md), [Agent integration](./agents/agent-integration.md), and the copyable [`AGENTS.md` snippet](https://github.com/xinpascal/flowdoc/blob/master/docs/agent-instructions.md).
 
 ## Explore the docs
 
@@ -46,8 +46,9 @@ See [Agent reporting](./agents/agent-reporting.md), [Report blocks](./agents/rep
 - [Markdown extensions](./markdown/extensions.md) — non-standard syntax added by flowdoc.
 - [Mermaid support](./mermaid/support.md) — examples for every supported Mermaid diagram type.
 - [Examples and workflows](./agents/overview.md) — embedding flowdoc in simple and complex agent loops.
+- [Blocks overview](./blocks/overview.md) — built-in report blocks and the custom block plugin SDK.
 - [Agent reporting](./agents/agent-reporting.md) — overall workflow, front matter, branding, slides, review, and safety options.
-- [Report blocks](./agents/report-blocks.md) — reference and rendered examples for blocks, charts, figures, and citations.
+- [Report blocks](./blocks/report-blocks.md) — reference and rendered examples for blocks, charts, figures, and citations.
 - [Agent integration](./agents/agent-integration.md) — end-to-end agent workflow, MCP tools, templates, and output manifests.
 
 > The site you are reading is generated from the `fixtures/content` directory by `flowdoc` itself.

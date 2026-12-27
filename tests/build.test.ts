@@ -10,7 +10,7 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 describe('buildProject web output', () => {
   it('writes the static site and assets from the fixture content', async () => {
     const result = await buildProject({ input: 'fixtures/content', out, formats: ['web'] });
-    expect(result.pages).toHaveLength(17);
+    expect(result.pages).toHaveLength(19);
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<title>Introduction · flowdoc</title>');
     expect(readFileSync(join(out, 'mermaid', 'support.html'), 'utf8')).toContain('class="pele pele-flowchart"');
     expect(readFileSync(join(out, 'guide/getting-started.html'), 'utf8')).toContain('<title>Getting started · flowdoc</title>');
@@ -24,9 +24,9 @@ describe('buildProject web output', () => {
     expect(extensions).toContain('class="markdown-toc"');
     const reporting = readFileSync(join(out, 'agents', 'agent-reporting.html'), 'utf8');
     expect(reporting).toContain('The overall idea');
-    expect(reporting).toContain('href="./report-blocks.html"');
+    expect(reporting).toContain('href="../blocks/report-blocks.html"');
     expect(reporting).toContain('href="./agent-integration.html"');
-    const reportBlocks = readFileSync(join(out, 'agents', 'report-blocks.html'), 'utf8');
+    const reportBlocks = readFileSync(join(out, 'blocks', 'report-blocks.html'), 'utf8');
     expect(reportBlocks).toContain('class="report-status"');
     expect(reportBlocks).toContain('class="report-summary"');
     expect(reportBlocks).toContain('class="report-metrics-grid"');
@@ -37,7 +37,7 @@ describe('buildProject web output', () => {
     expect(home).toContain('href="./agents/agent-reporting.html"');
     expect(readFileSync(join(out, 'agents', 'simple-web-app-loop.html'), 'utf8')).toContain('Feature');
     expect(home).toContain('>Agents<');
-    const sectionOrder = ['>Guide<', '>Markdown<', '>Mermaid<', '>Agents<'].map((label) => home.indexOf(label));
+    const sectionOrder = ['>Guide<', '>Markdown<', '>Mermaid<', '>Blocks<', '>Agents<'].map((label) => home.indexOf(label));
     expect(sectionOrder.every((position) => position >= 0)).toBe(true);
     expect([...sectionOrder].sort((a, b) => a - b)).toEqual(sectionOrder);
     const mermaid = readFileSync(join(out, 'mermaid', 'support.html'), 'utf8');

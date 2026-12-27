@@ -26,7 +26,7 @@ flowchart LR
 
 | Stage | What happens | Where to look |
 | --- | --- | --- |
-| Plan | Decide the conclusion, status, metrics, risks, and asks | [Report blocks](./report-blocks.md) |
+| Plan | Decide the conclusion, status, metrics, risks, and asks | [Report blocks](../blocks/report-blocks.md) |
 | Author | Add front matter and write the body | [Front matter](#front-matter) |
 | Validate | Catch broken links, data, Mermaid, math, or metadata | [Agent integration](./agent-integration.md) |
 | Render | Produce single-file HTML, PDF, DOCX, and optional manifest | [Quick start](#quick-start) |
@@ -91,7 +91,7 @@ sources:
 
 ## Writing the report body
 
-Use report blocks instead of free-form prose for key conclusions. Each block renders semantically in HTML, PDF, and DOCX; see [Report blocks](./report-blocks.md) for the full reference and rendered examples.
+Use report blocks instead of free-form prose for key conclusions. Each block renders semantically in HTML, PDF, and DOCX; see [Report blocks](../blocks/report-blocks.md) for the full reference and rendered examples.
 
 | Block | Use it for |
 | --- | --- |
@@ -135,17 +135,9 @@ flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme material-blu
 | Sources | Front matter `sources` add an automatic Sources slide; `[@source:id]` citations link to it |
 | Manifest | `--manifest` writes a JSON manifest with deck metadata, options, slide count, and output hashes |
 
-## Custom block plugins
+## Custom blocks
 
-Custom `:::kind` containers can be added with `--plugin ./plugins/callout.mjs` (available on `build`, `report`, `slides`, `serve`, `check`, and `mcp`):
-
-| Plugin API / behavior | Description |
-| --- | --- |
-| `name` | Container name, e.g. `callout` for `:::callout`; unique, must not conflict with built-ins |
-| `label` | Optional fallback label/heading used in DOCX |
-| `renderHtml(ctx)` | Returns trusted HTML for HTML/PDF/slides; receives `attrs`, `childrenHtml`, `doc`, `escapeHtml` |
-| Markdown body | Parsed normally, so links are checked and figures/xrefs/sources still work inside |
-| DOCX fallback | Renders `label` or `attrs.title` followed by the block body |
+For custom `:::kind` containers, plugin modules, and the Block SDK contract, see [Custom block plugins](../blocks/custom-blocks.md).
 
 ## Templates and preview
 
@@ -222,5 +214,5 @@ The HTML diff page bundles theme presets and the top-right theme controls like r
 
 ## Next steps
 
-- [Report blocks](./report-blocks.md) — full block reference, charts, data tables, figures, and source citations.
+- [Report blocks](../blocks/report-blocks.md) — full block reference, charts, data tables, figures, and source citations.
 - [Agent integration](./agent-integration.md) — end-to-end workflow, MCP tools, outputs, and templates.
