@@ -22,12 +22,16 @@ describe('buildProject web output', () => {
     expect(extensions).toContain('class="admonition');
     expect(extensions).toContain('data-tabs');
     expect(extensions).toContain('class="markdown-toc"');
-    const reporting = readFileSync(join(out, 'guide', 'agent-reporting.html'), 'utf8');
+    const reporting = readFileSync(join(out, 'agents', 'agent-reporting.html'), 'utf8');
     expect(reporting).toContain('class="report-status"');
     expect(reporting).toContain('class="report-summary"');
     expect(reporting).toContain('class="report-metrics-grid"');
     expect(reporting).toContain('class="report-actions"');
     expect(reporting).toContain('class="report-decision"');
+    expect(reporting).toContain('href="./agent-integration.html"');
+    const home = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(home).toContain('href="./agents/agent-reporting.html"');
+    expect(home).toContain('>Agents<');
     const mermaid = readFileSync(join(out, 'mermaid', 'support.html'), 'utf8');
     expect(mermaid.match(/class="diagram"/g)?.length).toBe(32);
     const llms = readFileSync(join(out, 'llms.txt'), 'utf8');

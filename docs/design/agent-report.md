@@ -1,6 +1,6 @@
 # Flowdoc Agent Report 设计方案（Draft）
 
-> 状态：v0.1 设计稿；Phase 0–3 规划的 Agent 报告能力均已落地（HTML/PDF/DOCX 报告、Slides、check、serve、init、MCP、diff、review、插件、manifest、安全默认值、主题/内嵌字体、库 API、模板与文档）。实现细节见 README 以及 Guide / Agent reporting、Agent integration。
+> 状态：v0.1 设计稿；Phase 0–3 规划的 Agent 报告能力均已落地（HTML/PDF/DOCX 报告、Slides、check、serve、init、MCP、diff、review、插件、manifest、安全默认值、主题/内嵌字体、库 API、模板与文档）。实现细节见 README 以及 Agents / Agent reporting、Agent integration。
 > 目标：让 Agent 把 Markdown 变成专家可以直接阅读、审阅、决策和归档的报告；HTML、PDF、DOCX 共用同一份内容模型，并保持现有 `flowdoc build` 文档站能力兼容。
 
 ## 1. 愿景与边界

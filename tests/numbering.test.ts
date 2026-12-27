@@ -109,7 +109,7 @@ describe('heading numbering', () => {
     expect(plain.docs.every((doc) => doc.titleNumber === undefined)).toBe(true);
     const numbered = loadSite('fixtures/content', undefined, undefined, true);
     const guide = numbered.docs.find((doc) => doc.slug === 'guide/getting-started')!;
-    expect(guide.titleNumber).toBe('2');
-    expect(renderMarkdownHtml(guide)).toContain('2.1 Requirements');
+    expect(guide.titleNumber).toBe('4');
+    expect(renderMarkdownHtml(guide)).toContain('4.1 Requirements');
   });
 });

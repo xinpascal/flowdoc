@@ -1,7 +1,7 @@
 ---
 title: Agent integration
 description: End-to-end workflow for agents that author, validate, render, and revise flowdoc reports.
-order: 7
+order: 2
 ---
 
 This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, and compare revisions.

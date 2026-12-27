@@ -34,7 +34,7 @@ flowdoc is designed to become the presentation layer for AI-native agents: an ag
 - **Review loop** — `flowdoc serve` saves reviewer decisions and section comments to JSON; `flowdoc diff` shows what changed between versions; MCP tools cover validate, render, preview, diff, templates, and review.
 - **Safety by default** — raw HTML sanitization, unsafe URL blocking, CSP, `--offline`, source redaction, local asset root restrictions, and deterministic manifests.
 
-See [Agent reporting](./guide/agent-reporting.md), [Agent integration](./guide/agent-integration.md), and the copyable [`AGENTS.md` snippet](https://github.com/xinpascal/flowdoc/blob/master/docs/agent-instructions.md).
+See [Agent reporting](./agents/agent-reporting.md), [Agent integration](./agents/agent-integration.md), and the copyable [`AGENTS.md` snippet](https://github.com/xinpascal/flowdoc/blob/master/docs/agent-instructions.md).
 
 ## Explore the docs
 
@@ -45,7 +45,7 @@ See [Agent reporting](./guide/agent-reporting.md), [Agent integration](./guide/a
 - [Markdown syntax](./markdown/syntax.md) — standard Markdown, GFM, code blocks, images, and math.
 - [Markdown extensions](./markdown/extensions.md) — non-standard syntax added by flowdoc.
 - [Mermaid support](./mermaid/support.md) — examples for every supported Mermaid diagram type.
-- [Agent reporting](./guide/agent-reporting.md) — single-file reports, blocks, branding, review, slides, and safety options.
-- [Agent integration](./guide/agent-integration.md) — end-to-end agent workflow, MCP tools, templates, and output manifests.
+- [Agent reporting](./agents/agent-reporting.md) — single-file reports, blocks, branding, review, slides, and safety options.
+- [Agent integration](./agents/agent-integration.md) — end-to-end agent workflow, MCP tools, templates, and output manifests.
 
 > The site you are reading is generated from the `fixtures/content` directory by `flowdoc` itself.

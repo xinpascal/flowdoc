@@ -1,7 +1,7 @@
 ---
 title: Agent reporting
 description: Turn an agent-authored Markdown report into a self-contained HTML deliverable.
-order: 6
+order: 1
 ---
 
 flowdoc can render a single Markdown file into a self-contained report that an expert can open offline, forward, or print.
