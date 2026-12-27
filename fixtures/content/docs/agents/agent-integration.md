@@ -4,15 +4,34 @@ description: End-to-end workflow for agents that author, validate, render, and r
 order: 2
 ---
 
-This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, and compare revisions.
+This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, present results, and compare revisions.
+
+```mermaid
+flowchart LR
+  A[Author report.md] --> B{flowdoc check --json}
+  B -- errors --> A
+  B -- ok --> C[flowdoc report / slides]
+  C --> D[HTML PDF DOCX manifest]
+  C --> E[flowdoc serve]
+  E --> F[Reviewer submits decision and section comments]
+  F --> G[report.review.json]
+  G --> H[Agent reads via read_review]
+  H --> I{stale?}
+  I -- yes --> E
+  I -- no --> A
+  A --> J[flowdoc diff old new]
+```
 
 ## Workflow
 
-1. **Author** a Markdown report with YAML front matter (`title`, `status`, `agent`, `version`, `sources`, optional `lang`, `review: true`, branding fields).
-2. **Validate** with `flowdoc check report.md --json` and fix every error; warnings point to missing alt text, remote images, unsafe raw HTML, or metadata issues, and `--strict` treats warnings as failures.
-3. **Render** a self-contained HTML report plus optional PDF/DOCX and manifest with `flowdoc report`.
-4. **Collect feedback** with `flowdoc serve report.md` (review JSON saved next to the source; stale reviews are flagged after edits) or by reading the downloaded review JSON.
-5. **Revise and compare** with `flowdoc diff previous.md current.md --out changes.html`, then present with `flowdoc slides`.
+| Step | Command / action | Result |
+| --- | --- | --- |
+| 1. Author | Write `report.md` with YAML front matter (`title`, `status`, `agent`, `version`, `sources`, optional `lang`, `review: true`, branding fields) | Structured report source |
+| 2. Validate | `flowdoc check ./report.md --json` (add `--strict` to fail on warnings) | Diagnostics JSON with file, line, stable code, and hint |
+| 3. Render | `flowdoc report ./report.md --out ./report-out --format html,pdf,docx --manifest --json` | Self-contained report HTML/PDF/DOCX plus manifest and output hashes |
+| 4. Present | `flowdoc slides ./deck.md --out ./deck --format html,pdf --manifest` | Self-contained slide deck and 16:9 PDF |
+| 5. Preview / review | `flowdoc serve ./report.md --port 3000 --watch` | Live preview; reviews saved to `report.review.json` with stale detection |
+| 6. Revise | Address `comment` and `sectionComments`, then `flowdoc diff ./report.v1.md ./report.md --out ./changes.html` | Human-readable diff page and structured diff data |
 
 ```shell
 flowdoc check ./report.md --json
@@ -37,47 +56,58 @@ Run `flowdoc mcp` as a stdio MCP server:
 }
 ```
 
-Available tools:
+| Tool | Purpose | Key inputs / behavior |
+| --- | --- | --- |
+| `check_report` | Validate a Markdown file, content directory, or inline `markdown` string | `path` or `markdown`, `allowRawHtml`, `strict`, `assetRoot` |
+| `render_report` | Render HTML/PDF/DOCX report | `path` or `markdown`, `formats`, `out`, `theme`, `title`, `manifest`, `redact`, `offline`, `noScript`, `assetRoot`, `lang` |
+| `render_slides` | Render a slide deck to HTML and/or landscape PDF | `path` or `markdown`, `formats`, `out`, `theme`, `title`, `manifest`, `offline`, `noScript`, `assetRoot`, `lang` |
+| `preview_report` | Start a local live-reload preview server | `path` or `markdown`, `port`, `watch`, `theme`, `allowRawHtml`, `headingNumbers`, `playground` |
+| `stop_preview` | Stop one preview or all previews | `url` (omit to stop all) |
+| `list_templates` | List report templates | none |
+| `get_template` | Read a template's `report.md`, README, and sample data | `name` |
+| `diff_reports` | Compare two report versions structurally | `oldPath`, `newPath` |
+| `read_review` | Read the saved human review JSON | `path`; returns `review`, `currentHash`, `stale` |
 
-- `check_report` — validate a Markdown file, content directory, or inline `markdown` string
-- `render_report` — render HTML/PDF/DOCX from `path` or inline `markdown`, with optional theme, title, `allowRawHtml`, `noScript`, `manifest`, `redact`, and `offline`
-- `render_slides` — render a Markdown deck from `path` or inline `markdown` to self-contained HTML and/or landscape PDF
-- `preview_report` — start a local preview server for a report, content directory, or inline `markdown` and return its URL
-- `stop_preview` — stop one preview server by URL, or all previews
-- `list_templates` — list report templates
-- `get_template` — read a template's `report.md`, README, and sample data
-- `diff_reports` — compare two report versions structurally
-- `read_review` — read the saved human review JSON (including `sectionComments`, `currentHash`, and `stale`)
+All render tools return outputs with `bytes` and `sha256`; report and slide tools return manifests when requested.
 
 ## Copyable agent instructions
 
 The repository includes [`docs/agent-instructions.md`](https://github.com/xinpascal/flowdoc/blob/master/docs/agent-instructions.md) as a ready-to-paste `AGENTS.md` / skill snippet. Recommended rules for any agent:
 
-- Prefer report blocks (`:::summary`, `:::status`, `:::metrics`, `:::actions`, `:::decision`, `:::risk`, `:::assumption`, `:::limitation`, `:::evidence`, `:::details`) over free-form prose for key conclusions.
-- Give figures, tables, and front matter sources stable `id`s and reference them with `[@fig:id]`, `[@tab:id]`, and `[@source:id]`.
-- Keep raw HTML to safe formatting tags or rely on default sanitization; avoid `<script>` and event handlers.
-- Run `flowdoc check --json` after every edit and do not render with unresolved errors.
-- Include `review: true` when human approval is needed, then read `report.review.json` or use `read_review` and address each `sectionComments` item; re-request review if `stale` is true.
-- For sensitive reports, use `--redact`, `--offline`, and `--asset-root`; use `--no-script` for strict offline handoff.
+| Rule | How to apply |
+| --- | --- |
+| Lead with conclusions | Prefer report blocks (`:::status`, `:::summary`, `:::metrics`, `:::actions`, `:::decision`, `:::risk`, `:::assumption`, `:::limitation`, `:::evidence`, `:::details`) over free-form prose |
+| Make exhibits referenceable | Give figures, tables, and sources stable `id`s; cite with `[@fig:id]`, `[@tab:id]`, and `[@source:id]` |
+| Keep HTML safe | Use safe formatting tags or rely on default sanitization; never include `<script>` or event handlers |
+| Validate before render | Run `flowdoc check --json` after every edit; do not render with unresolved errors |
+| Close the review loop | Use `review: true` when human approval is needed; read `report.review.json` / `read_review` and address every `sectionComments` item; re-request review if `stale` is true |
+| Protect sensitive output | Use `--redact`, `--offline`, and `--asset-root`; use `--no-script` for strict offline handoff |
 
 ## Outputs
 
-`flowdoc report` produces:
+| Output | Produced by | Contents / notes |
+| --- | --- | --- |
+| `report.html` | `flowdoc report` | Single-file HTML with inlined CSS/JS/assets, Contents navigation, theme presets/toggle, CSP meta, and optional review form |
+| `report.pdf` | `flowdoc report --format pdf` | Print layout generated from the same HTML; headers/footers and bookmarks |
+| `report.docx` | `flowdoc report --format docx` | Word document with styled headings, Word TOC, embedded diagrams/images, and footer provenance |
+| `report.manifest.json` | `flowdoc report --manifest` | Deterministic manifest with input/output SHA-256 hashes, metadata, and resolved options |
+| `slides.html` / `slides.pdf` | `flowdoc slides` | Self-contained themed deck and 16:9 landscape PDF |
+| `slides.manifest.json` | `flowdoc slides --manifest` | Deck metadata, options, slide count, and output hashes |
+| `manifest.json` | `flowdoc build --manifest` | All input/output files under the content/output directories with bytes and SHA-256 |
+| `<report>.review.json` | `flowdoc serve` review form | Human decision, reviewer, overall comment, `sectionComments`, source hash, timestamps, and stale detection |
+| `changes.html` / `.json` | `flowdoc diff` | Version comparison as a self-contained themed page or structured JSON |
 
-- `report.html` — single-file HTML with inlined CSS/JS/assets, table of contents, theme presets/toggle, CSP meta, and optional review form
-- `report.pdf` — print layout generated from the same HTML
-- `report.docx` — Word document with styled headings, TOC, embedded diagrams/images, and footer provenance
-- `report.manifest.json` — optional deterministic manifest when `--manifest` is passed, with input/output SHA-256 hashes and resolved options
-
-`flowdoc slides` produces `slides.html` and/or landscape `slides.pdf` (with `slides.manifest.json` when `--manifest` is passed). `flowdoc build --manifest` writes `manifest.json` for the docs site, and `flowdoc report --json` / `render_report` MCP calls return outputs with `bytes` and `sha256`.
+`flowdoc report --json` and MCP render tools also return outputs with `bytes` and `sha256`.
 
 ## Templates
 
-`flowdoc init ./my-report --template <name>` scaffolds a working report:
+`flowdoc init ./my-report --template <name>` scaffolds `report.md`, `README.md`, and any sample data (for example `results.csv` for the experiment template):
 
-- `status-report` — progress updates and stakeholder asks
-- `decision-memo` — options, trade-offs, and a required decision
-- `research-report` — research question, evidence, findings, and next steps
-- `experiment-report` — hypothesis, method, chart/table results, limitations, and rollout decision
-- `code-review-report` — findings, verification, risks, and required fixes
-- `incident-postmortem` — timeline, root cause, and owned follow-up actions
+| Template | Best for | Highlights |
+| --- | --- | --- |
+| `status-report` | Periodic progress updates and stakeholder asks | Status, metrics, actions, decisions |
+| `decision-memo` | Choosing between options with a named owner | Options, trade-offs, recommendation, decision |
+| `research-report` | Research findings and evidence review | Question, findings, footnotes, evidence, next steps |
+| `experiment-report` | Controlled experiments / A/B tests | Sample `results.csv`, bar chart, captioned table with xref |
+| `code-review-report` | Agent-authored code reviews | Findings, verification, risks, required fixes |
+| `incident-postmortem` | Post-incident review | Timeline, root cause, impact, owned follow-up actions |
