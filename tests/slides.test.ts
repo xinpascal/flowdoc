@@ -1,0 +1,82 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { buildSlides, renderSlidesHtml } from '../src/slides.js';
+
+const root = mkdtempSync(join(tmpdir(), 'flowdoc-slides-'));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+const deck = `---
+title: Migration Plan Review
+description: Moving the billing service
+organization: Acme Research
+agent:
+  name: coding-agent
+  runId: run-42
+---
+
+## Recommendation
+
+Move to **Region B**.
+
+---
+
+## Metrics
+
+| Metric | Before |
+| --- | ---: |
+| p95 | 420ms |
+
+---
+
+## Risky HTML
+
+Safe <kbd>K</kbd> <script>alert(1)</script>
+`;
+
+describe('flowdoc slides', () => {
+  it('splits slides on --- and renders a self-contained deck with cover and navigation', () => {
+    const input = join(root, 'deck.md');
+    writeFileSync(input, deck);
+    const rendered = renderSlidesHtml(input, deck, { theme: 'flexoki' });
+    expect(rendered.slides).toBe(4);
+    expect(rendered.title).toBe('Migration Plan Review');
+    expect(rendered.html).toContain('<!doctype html>');
+    expect(rendered.html).toContain('<section class="slide slide-cover is-active"');
+    expect(rendered.html).toContain('Acme Research');
+    expect(rendered.html).toContain('Moving the billing service');
+    expect((rendered.html.match(/<section class="slide"/g) ?? []).length).toBe(3);
+    expect(rendered.html).toContain('Move to <strong>Region B</strong>.');
+    expect(rendered.html).toContain('data-slide-counter');
+    expect(rendered.html).toContain('ArrowRight');
+    expect(rendered.html).toContain('http-equiv="Content-Security-Policy"');
+    expect(rendered.html).toContain("script-src 'unsafe-inline'");
+    expect(rendered.html).not.toContain('<link rel="stylesheet"');
+    expect(rendered.html).not.toContain('<script src=');
+    expect(rendered.html).toContain('<kbd>K</kbd>');
+    expect(rendered.html).not.toContain('<script>alert(1)</script>');
+  });
+
+  it('supports allowRawHtml and strict no-script mode', () => {
+    const input = join(root, 'trusted.md');
+    writeFileSync(input, '---\ntitle: Trusted\n---\n\nSlide <script>alert(1)</script>\n');
+    const trusted = renderSlidesHtml(input, readFileSync(input, 'utf8'), { allowRawHtml: true });
+    expect(trusted.html).toContain('<script>alert(1)</script>');
+    const strict = renderSlidesHtml(input, readFileSync(input, 'utf8'), { noScript: true });
+    expect(strict.html).toContain("script-src 'none'");
+    expect(strict.html).not.toContain('<script');
+    expect(strict.html).toContain('class="slides-page no-script"');
+    expect(strict.html).not.toContain('<nav class="slides-nav"');
+  });
+
+  it('builds output files and reports hashes', async () => {
+    const input = join(root, 'build.md');
+    writeFileSync(input, '---\ntitle: Build Deck\n---\n\n# One\n\ntext\n\n---\n\n# Two\n\nmore\n');
+    const result = await buildSlides({ input, out: join(root, 'out', 'deck.html') });
+    expect(result.output).toBe(join(root, 'out', 'deck.html'));
+    expect(result.slides).toBe(3);
+    expect(result.outputs[0]).toMatchObject({ format: 'html', bytes: readFileSync(result.output).length });
+    expect(result.outputs[0].sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+});

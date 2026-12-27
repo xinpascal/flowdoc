@@ -5,6 +5,7 @@ import { checkInput } from './check.js';
 import { diffReports } from './diff.js';
 import { listTemplates } from './init.js';
 import { buildReport, type ReportFormat } from './report.js';
+import { buildSlides, type SlidesFormat } from './slides.js';
 
 const VERSION = '0.2.0';
 
@@ -39,6 +40,27 @@ const TOOLS = [
         allowRawHtml: { type: 'boolean', description: 'Trust raw HTML and render it without sanitizing.' },
         noScript: { type: 'boolean', description: 'Emit HTML without scripts and with a strict no-script CSP.' },
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs with input/output hashes and options.' },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'render_slides',
+    description: 'Render a Markdown file split on --- into a self-contained HTML slide deck and/or landscape PDF.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Path to the Markdown file.' },
+        formats: {
+          type: 'array',
+          items: { type: 'string', enum: ['html', 'pdf'] },
+          description: 'Output formats (default: html).',
+        },
+        out: { type: 'string', description: 'Output file or directory.' },
+        theme: { type: 'string', description: 'Theme preset name or JSON theme file.' },
+        title: { type: 'string', description: 'Override the deck title.' },
+        allowRawHtml: { type: 'boolean', description: 'Trust raw HTML and render it without sanitizing.' },
+        noScript: { type: 'boolean', description: 'Omit navigation scripts and use a strict no-script CSP.' },
       },
       required: ['path'],
     },
@@ -95,6 +117,19 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       manifest: args.manifest === true,
     });
     return { ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
+  }
+  if (name === 'render_slides') {
+    const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is SlidesFormat => item === 'html' || item === 'pdf') : undefined;
+    const result = await buildSlides({
+      input: resolve(requireString(args.path, 'path')),
+      formats,
+      out: typeof args.out === 'string' ? args.out : undefined,
+      theme: typeof args.theme === 'string' ? args.theme : undefined,
+      title: typeof args.title === 'string' ? args.title : undefined,
+      allowRawHtml: args.allowRawHtml === true,
+      noScript: args.noScript === true,
+    });
+    return { ok: true, slides: result.slides, outputs: result.outputs };
   }
   if (name === 'list_templates') {
     return { templates: listTemplates() };

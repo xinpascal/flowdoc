@@ -18,6 +18,7 @@ Planned capabilities around that vision include:
 - **Report metadata** (agent, run ID, status, audience, version, sources) and a report cover
 - **Report building blocks** such as status, summary, metrics, decisions, evidence, risks, action items, numbered figures/tables, and cross-references
 - **Machine-readable checks, diffs, and manifests** (`flowdoc check --json`, `flowdoc diff --json`) so agents can validate, compare, and fix their own output
+- **Self-contained slide decks** (`flowdoc slides`) for presenting results to a live audience, with optional landscape PDF
 - **Live preview and agent integration** (`flowdoc serve --watch`, MCP tools, structured render APIs)
 - **Security and trust defaults** for agent-generated HTML, links, and assets
 
@@ -328,6 +329,41 @@ flowdoc diff report.v1.md report.v2.md --json
 - `--out changes.html` writes a self-contained, theme-aware HTML diff page
 - `--out changes.json` (or `--json`) returns structured metadata changes, stats, report-block changes, and numbered hunks
 - unchanged reports report `No changes.` and `"identical": true`
+
+### Slides
+
+`flowdoc slides` turns a Markdown file into a self-contained presentation deck. Separate slides with `---` horizontal rules and set `title` (and optional `description`, `organization`, `agent`) in front matter to get a cover slide:
+
+```markdown
+---
+title: Migration Plan Review
+description: Moving the billing service to Region B
+organization: Acme Research
+---
+
+## Recommendation
+
+- Lower latency
+- No downtime
+
+---
+
+## Metrics
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| p95 | 420ms | 180ms |
+```
+
+```sh
+flowdoc slides ./deck.md --out ./deck.html
+flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme classic-serif
+```
+
+- HTML: arrow keys / Space / PageUp / PageDown / Home / End navigate, `F` toggles fullscreen, swipe-free nav buttons and a progress bar are included, and the current slide is kept in the URL hash
+- PDF: one 16:9 landscape page per slide, ready to present or print
+- Inline CSS/JS, theme variables, local images, Mermaid SVGs, math, and report blocks are supported; raw HTML is sanitized by default and `--allow-raw-html` / `--no-script` behave like `flowdoc report`
+- `render_slides` is available as an MCP tool
 
 ### Report templates
 

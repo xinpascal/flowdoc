@@ -20,7 +20,7 @@ describe('flowdoc MCP server', () => {
 
     const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const names = (list as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
-    expect(names).toEqual(['check_report', 'render_report', 'list_templates', 'diff_reports', 'read_review']);
+    expect(names).toEqual(['check_report', 'render_report', 'render_slides', 'list_templates', 'diff_reports', 'read_review']);
 
     const templates = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_templates', arguments: {} } }));
     expect(templates.isError).toBe(false);
@@ -48,6 +48,14 @@ describe('flowdoc MCP server', () => {
     const strict = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'render_report', arguments: { path: report, out: strictOut, noScript: true } } }));
     expect(strict.isError).toBe(false);
     expect(readFileSync(strictOut, 'utf8')).toContain("script-src 'none'");
+
+    const deck = join(root, 'deck.md');
+    writeFileSync(deck, '---\ntitle: MCP Deck\n---\n\n# Slide One\n\nHello.\n\n---\n\n# Slide Two\n\nBye.\n');
+    const deckOut = join(root, 'out', 'deck.html');
+    const slides = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'render_slides', arguments: { path: deck, out: deckOut } } }));
+    expect(slides.isError).toBe(false);
+    expect(JSON.parse(slides.text)).toMatchObject({ ok: true, slides: 3, outputs: [{ format: 'html' }] });
+    expect(readFileSync(deckOut, 'utf8')).toContain('slide-cover');
 
     const noReview = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'read_review', arguments: { path: report } } }));
     expect(JSON.parse(noReview.text)).toMatchObject({ ok: true, exists: false, review: null });

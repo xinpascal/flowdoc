@@ -8,12 +8,14 @@ import { initProject, listTemplates } from './init.js';
 import { startMcpServer } from './mcp.js';
 import { serveProject } from './serve.js';
 import { buildReport, type ReportFormat } from './report.js';
+import { buildSlides, type SlidesFormat } from './slides.js';
 
 const HELP = `flowdoc — convert a Markdown docs directory to a static site, PDF, and DOCX
 
 Usage:
   flowdoc build <input> [options]
   flowdoc report <input.md> [options]
+  flowdoc slides <input.md> [options]
   flowdoc check <input> [--json]
   flowdoc diff <old.md> <new.md> [options]
   flowdoc serve <input-dir> [options]
@@ -39,6 +41,15 @@ Report options:
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   --no-script            Omit scripts and use a strict no-script CSP (HTML)
   --manifest             Write a .manifest.json next to outputs with hashes and options
+  --json                 Print a machine-readable output manifest
+
+Slides options:
+  -o, --out <path>       Output file or directory (default: slides.html)
+  -f, --format <list>    Comma-separated formats: html,pdf (default: html)
+  --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
+  --title <title>        Override the deck title
+  --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
+  --no-script            Omit navigation scripts and use a strict no-script CSP
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -81,6 +92,16 @@ function parseReportFormats(value: string): ReportFormat[] {
   }
   if (list.length === 0) throw new Error('At least one format is required.');
   return list as ReportFormat[];
+}
+
+function parseSlidesFormats(value: string): SlidesFormat[] {
+  const allowed = new Set(['html', 'pdf']);
+  const list = value.split(',').map((part) => part.trim().toLowerCase()).filter(Boolean);
+  for (const item of list) {
+    if (!allowed.has(item)) throw new Error(`Unknown slides format "${item}". Use html and/or pdf.`);
+  }
+  if (list.length === 0) throw new Error('At least one format is required.');
+  return list as SlidesFormat[];
 }
 
 function parseFormats(value: string): Array<'web' | 'pdf' | 'docx'> {
@@ -266,6 +287,52 @@ async function main(): Promise<void> {
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = 1;
+    }
+    return;
+  }
+  if (command === 'slides') {
+    let input: string | undefined;
+    let out: string | undefined;
+    let formats: SlidesFormat[] = ['html'];
+    let theme: string | undefined;
+    let title: string | undefined;
+    let allowRawHtml = false;
+    let noScript = false;
+    let json = false;
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i];
+      const take = (): string => {
+        const value = args[++i];
+        if (value === undefined) throw new Error(`Missing value for ${arg}`);
+        return value;
+      };
+      try {
+        if (arg === '-o' || arg === '--out') out = take();
+        else if (arg === '-f' || arg === '--format') formats = parseSlidesFormats(take());
+        else if (arg === '--theme') theme = take();
+        else if (arg === '--title') title = take();
+        else if (arg === '--allow-raw-html') allowRawHtml = true;
+        else if (arg === '--no-script') noScript = true;
+        else if (arg === '--json') json = true;
+        else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
+        else if (input === undefined) input = arg;
+        else throw new Error(`Unexpected argument ${arg}`);
+      } catch (error) {
+        console.error((error as Error).message);
+        process.exitCode = 1;
+        return;
+      }
+    }
+    if (!input) {
+      console.error('Missing Markdown input file.');
+      process.exitCode = 1;
+      return;
+    }
+    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript });
+    if (json) {
+      console.log(JSON.stringify({ ok: true, slides: result.slides, outputs: result.outputs }, null, 2));
+    } else {
+      for (const output of result.outputs) console.log(`${output.format.toUpperCase()}: ${output.path}`);
     }
     return;
   }

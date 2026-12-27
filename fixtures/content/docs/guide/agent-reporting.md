@@ -40,6 +40,17 @@ flowdoc mcp
 
 The report HTML inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files are required. Use `--manifest` to write a deterministic `<output-base>.manifest.json` containing the input and output SHA-256 hashes, report metadata, and resolved options. Reports with at least two H2/H3 headings get an automatic Contents navigation. The HTML includes a Content Security Policy meta tag and defaults to sanitizing raw HTML. Use `--no-script` for a strict offline handoff with no scripts and a `script-src 'none'` policy, and `--allow-raw-html` only when the source is fully trusted. PDF and DOCX versions can be generated from the same file and metadata.
 
+## Slides
+
+The same report Markdown can become a presentation deck. `flowdoc slides` splits content on `---` horizontal rules; a front matter `title` adds a cover slide:
+
+```shell
+flowdoc slides ./deck.md --out ./deck.html
+flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme material-blue
+```
+
+The HTML deck is self-contained and theme-aware with keyboard navigation, a progress bar, slide counter, and `F` fullscreen toggle. PDF output produces one 16:9 landscape page per slide. Report blocks, Mermaid diagrams, math, and local images work in slides too.
+
 ## Templates and preview
 
 ```shell
