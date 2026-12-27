@@ -151,15 +151,13 @@ flowdoc serve ./report.md --port 3000 --open
 Set `review: true` in report front matter to add an Approve / Request changes form and section-level **Comment** buttons to the report.
 
 ```mermaid
-flowchart LR
-  A[Agent writes report] --> B[flowdoc serve --open]
-  B --> C[Reviewer submits decision and section comments]
-  C --> D[report.review.json]
-  D --> E[Agent reads read_review]
-  E --> F{stale?}
-  F -- yes --> B
-  F -- no --> G[Revise report]
-  G --> A
+flowchart TD
+  A["Write report"] --> B["Serve and review"]
+  B --> C["Reviewer submits form"]
+  C --> D["report.review.json"]
+  D --> E["Agent reads review"]
+  E --> F["Revise report"]
+  F --> A
 ```
 
 | Review field / endpoint | Meaning |

@@ -7,19 +7,13 @@ order: 2
 This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, present results, and compare revisions.
 
 ```mermaid
-flowchart LR
-  A[Author report.md] --> B{flowdoc check --json}
+flowchart TD
+  A["Write report.md"] --> B{"check --json"}
   B -- errors --> A
-  B -- ok --> C[flowdoc report / slides]
-  C --> D[HTML PDF DOCX manifest]
-  C --> E[flowdoc serve]
-  E --> F[Reviewer submits decision and section comments]
-  F --> G[report.review.json]
-  G --> H[Agent reads via read_review]
-  H --> I{stale?}
-  I -- yes --> E
-  I -- no --> A
-  A --> J[flowdoc diff old new]
+  B -- ok --> C["Render and present"]
+  C --> D["Serve and review"]
+  D --> E["Read review and revise"]
+  E --> A
 ```
 
 ## Workflow
