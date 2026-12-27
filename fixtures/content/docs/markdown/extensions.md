@@ -151,7 +151,7 @@ Image-link cards for overview pages and scenario galleries:
   Feature report and review gate in a small web app loop.
 - [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](../agents/ai-native-sdlc.md)
   Stage reports and approval gates across a software lifecycle.
-- [![Chip and hardware development](../images/scenarios/chip-development.svg)](../agents/frontier-scenarios.md#chip-development)
+- [![Chip and hardware development](../images/scenarios/chip-development.svg)](../agents/ai-native-scenarios.md#chip-development)
   Verification summaries and sign-off evidence for hardware flows.
 :::
 

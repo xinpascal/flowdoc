@@ -41,6 +41,14 @@ describe('buildProject web output', () => {
     expect(home).toContain('href="./agents/overview.html"');
     expect(home).toContain('href="./agents/agent-reporting.html"');
     expect(readFileSync(join(out, 'agents', 'simple-web-app-loop.html'), 'utf8')).toContain('Feature');
+    const scenarios = readFileSync(join(out, 'agents', 'ai-native-scenarios.html'), 'utf8');
+    expect(scenarios).toContain('class="gallery"');
+    const galleryCards = scenarios.match(/class="gallery-card"/g) ?? [];
+    expect(galleryCards).toHaveLength(6);
+    expect(scenarios).not.toContain('flowdoc-self-loop.svg');
+    expect(scenarios).not.toContain('simple-web-app-loop.svg');
+    const overview = readFileSync(join(out, 'agents', 'overview.html'), 'utf8');
+    expect(overview).not.toContain('class="gallery"');
     expect(home).toContain('>Agents<');
     const sectionOrder = ['>Guide<', '>Markdown<', '>Mermaid<', '>Blocks<', '>Agents<'].map((label) => home.indexOf(label));
     expect(sectionOrder.every((position) => position >= 0)).toBe(true);

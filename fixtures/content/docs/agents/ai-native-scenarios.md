@@ -1,10 +1,27 @@
 ---
-title: Frontier AI-native scenarios
+title: AI-native scenarios
 description: Placeholder survey of emerging agent workflows where flowdoc's report and review layer can help.
 order: 8
 ---
 
 **Placeholder survey.** The scenarios below describe frontier AI-native loops where flowdoc can act as the human-facing report and approval layer. They are prompts for future worked examples, not complete implementations.
+
+## Scenario gallery
+
+:::gallery
+- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](./ai-native-sdlc.md)
+  Stage reports and approval gates across requirements, design, verification, and release.
+- [![Deep research agents](../images/scenarios/deep-research.svg)](#deep-research)
+  Sources, citations, assumptions, and limitations for research briefs.
+- [![Coding and SWE agents](../images/scenarios/coding-swe.svg)](#coding-swe)
+  Feature and code review reports attached to PRs with approval gates.
+- [![Data and experiment agents](../images/scenarios/data-experiment.svg)](#data-experiment)
+  Metrics, charts, limitations, and rollout or stop decisions.
+- [![Chip and hardware development](../images/scenarios/chip-development.svg)](#chip-development)
+  Verification summaries, coverage metrics, waiver risks, and sign-off evidence.
+- [![Multi-agent orchestration](../images/scenarios/multi-agent.svg)](#multi-agent)
+  Consolidated decision memos linking specialist findings and evidence.
+:::
 
 | Scenario | Agent loop trigger | flowdoc deliverable | Human gate |
 | --- | --- | --- | --- |
