@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -43,11 +43,11 @@ const TOOLS = [
       type: 'object',
       properties: {
         path: { type: 'string', description: 'Path to a Markdown file or content directory.' },
+        markdown: { type: 'string', description: 'Markdown content to check instead of path.' },
         allowRawHtml: { type: 'boolean', description: 'Treat raw HTML as trusted and skip raw-HTML warnings.' },
         strict: { type: 'boolean', description: 'Treat warnings as failures.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: input directory).' },
       },
-      required: ['path'],
     },
   },
   {
@@ -57,6 +57,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         path: { type: 'string', description: 'Path to the Markdown report file.' },
+        markdown: { type: 'string', description: 'Markdown content to render instead of path.' },
         formats: {
           type: 'array',
           items: { type: 'string', enum: ['html', 'pdf', 'docx'] },
@@ -73,7 +74,6 @@ const TOOLS = [
         redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
         offline: { type: 'boolean', description: 'Block remote images and tighten CSP for offline handoff.' },
       },
-      required: ['path'],
     },
   },
   {
@@ -83,6 +83,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         path: { type: 'string', description: 'Path to the Markdown file.' },
+        markdown: { type: 'string', description: 'Markdown content to render instead of path.' },
         formats: {
           type: 'array',
           items: { type: 'string', enum: ['html', 'pdf'] },
@@ -99,7 +100,6 @@ const TOOLS = [
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: deck directory).' },
       },
-      required: ['path'],
     },
   },
   {
@@ -109,6 +109,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         path: { type: 'string', description: 'Path to a Markdown report file or content directory.' },
+        markdown: { type: 'string', description: 'Markdown content to preview instead of path.' },
         port: { type: 'number', description: 'Port to listen on (default: 0, an available port).' },
         watch: { type: 'boolean', description: 'Rebuild on file changes (default: true).' },
         theme: { type: 'string', description: 'Theme preset name or JSON theme file.' },
@@ -116,7 +117,6 @@ const TOOLS = [
         headingNumbers: { type: 'boolean', description: 'Number headings for site builds.' },
         playground: { type: 'boolean', description: 'Include the Mermaid playground for site builds.' },
       },
-      required: ['path'],
     },
   },
   {
@@ -164,51 +164,97 @@ function requireString(value: unknown, name: string): string {
   return value.trim();
 }
 
+function markdownInput(args: Record<string, unknown>, tempDirs: string[]): string {
+  if (typeof args.path === 'string' && args.path.trim() !== '') return resolve(args.path.trim());
+  if (typeof args.markdown !== 'string') throw new Error('Provide either path or markdown.');
+  const dir = mkdtempSync(join(tmpdir(), 'flowdoc-mcp-md-'));
+  tempDirs.push(dir);
+  const path = join(dir, 'report.md');
+  writeFileSync(path, args.markdown);
+  return path;
+}
+
+function cleanupTempDirs(dirs: string[]): void {
+  for (const dir of dirs) {
+    try {
+      rmSync(dir, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   if (name === 'check_report') {
-    return checkInput(resolve(requireString(args.path, 'path')), { allowRawHtml: args.allowRawHtml === true, strict: args.strict === true, assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined });
+    const tempDirs: string[] = [];
+    try {
+      const input = markdownInput(args, tempDirs);
+      if (!existsSync(input)) throw new Error(`Input not found: ${input}`);
+      return checkInput(input, { allowRawHtml: args.allowRawHtml === true, strict: args.strict === true, assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined });
+    } finally {
+      cleanupTempDirs(tempDirs);
+    }
   }
   if (name === 'render_report') {
-    const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is ReportFormat => item === 'html' || item === 'pdf' || item === 'docx') : undefined;
-    const result = await buildReport({
-      input: resolve(requireString(args.path, 'path')),
-      formats,
-      out: typeof args.out === 'string' ? args.out : undefined,
-      theme: typeof args.theme === 'string' ? args.theme : undefined,
-      title: typeof args.title === 'string' ? args.title : undefined,
-      allowRawHtml: args.allowRawHtml === true,
-      noScript: args.noScript === true,
-      manifest: args.manifest === true,
-      assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined,
-      redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
-      redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
-      offline: args.offline === true,
-    });
-    return { ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
+    const tempDirs: string[] = [];
+    try {
+      const input = markdownInput(args, tempDirs);
+      const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is ReportFormat => item === 'html' || item === 'pdf' || item === 'docx') : undefined;
+      const result = await buildReport({
+        input,
+        formats,
+        out: typeof args.out === 'string' ? args.out : undefined,
+        theme: typeof args.theme === 'string' ? args.theme : undefined,
+        title: typeof args.title === 'string' ? args.title : undefined,
+        allowRawHtml: args.allowRawHtml === true,
+        noScript: args.noScript === true,
+        manifest: args.manifest === true,
+        assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined,
+        redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
+        redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
+        offline: args.offline === true,
+      });
+      return { ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
+    } finally {
+      cleanupTempDirs(tempDirs);
+    }
   }
   if (name === 'render_slides') {
-    const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is SlidesFormat => item === 'html' || item === 'pdf') : undefined;
-    const result = await buildSlides({
-      input: resolve(requireString(args.path, 'path')),
-      formats,
-      out: typeof args.out === 'string' ? args.out : undefined,
-      theme: typeof args.theme === 'string' ? args.theme : undefined,
-      title: typeof args.title === 'string' ? args.title : undefined,
-      allowRawHtml: args.allowRawHtml === true,
-      noScript: args.noScript === true,
-      redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
-      redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
-      offline: args.offline === true,
-      manifest: args.manifest === true,
-      assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined,
-    });
-    return { ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
+    const tempDirs: string[] = [];
+    try {
+      const input = markdownInput(args, tempDirs);
+      const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is SlidesFormat => item === 'html' || item === 'pdf') : undefined;
+      const result = await buildSlides({
+        input,
+        formats,
+        out: typeof args.out === 'string' ? args.out : undefined,
+        theme: typeof args.theme === 'string' ? args.theme : undefined,
+        title: typeof args.title === 'string' ? args.title : undefined,
+        allowRawHtml: args.allowRawHtml === true,
+        noScript: args.noScript === true,
+        redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
+        redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
+        offline: args.offline === true,
+        manifest: args.manifest === true,
+        assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined,
+      });
+      return { ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
+    } finally {
+      cleanupTempDirs(tempDirs);
+    }
   }
   if (name === 'preview_report') {
-    const input = resolve(requireString(args.path, 'path'));
-    if (!existsSync(input)) throw new Error(`Preview input not found: ${args.path}`);
     const port = typeof args.port === 'number' && Number.isInteger(args.port) && args.port >= 0 && args.port <= 65535 ? args.port : 0;
-    const dir = mkdtempSync(join(tmpdir(), 'flowdoc-preview-'));
+    const fromMarkdown = typeof args.markdown === 'string' && !(typeof args.path === 'string' && args.path.trim() !== '');
+    let input: string;
+    let dir: string;
+    if (fromMarkdown) {
+      dir = mkdtempSync(join(tmpdir(), 'flowdoc-preview-'));
+      input = join(dir, 'report.md');
+      writeFileSync(input, args.markdown as string);
+    } else {
+      input = resolve(requireString(args.path, 'path'));
+      if (!existsSync(input)) throw new Error(`Preview input not found: ${args.path}`);
+      dir = mkdtempSync(join(tmpdir(), 'flowdoc-preview-'));
+    }
     try {
       const handle = await serveProject({
         input,
@@ -221,7 +267,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
         playground: args.playground === true,
       });
       PREVIEWS.set(handle.url, { handle, dir, input });
-      return { ok: true, url: handle.url, port: handle.port, input, kind: statSync(input).isFile() ? 'report' : 'site' };
+      return { ok: true, url: handle.url, port: handle.port, input: fromMarkdown ? 'markdown' : input, kind: fromMarkdown || statSync(input).isFile() ? 'report' : 'site' };
     } catch (error) {
       rmSync(dir, { recursive: true, force: true });
       throw error;

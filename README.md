@@ -523,10 +523,10 @@ flowdoc serve ./report.md --port 3000 --open
 
 Available tools:
 
-- `check_report` — run `flowdoc check` diagnostics on a Markdown file or content directory
-- `render_report` — render a Markdown report to `html`, `pdf`, and/or `docx`
-- `render_slides` — render a Markdown deck to self-contained HTML and/or landscape PDF
-- `preview_report` — start a local live-reload preview server for a report or content directory and return its URL
+- `check_report` — run `flowdoc check` diagnostics on a Markdown file, content directory, or inline `markdown` string
+- `render_report` — render a Markdown report to `html`, `pdf`, and/or `docx` (from `path` or inline `markdown`)
+- `render_slides` — render a Markdown deck to self-contained HTML and/or landscape PDF (from `path` or inline `markdown`)
+- `preview_report` — start a local live-reload preview server for a report, content directory, or inline `markdown` and return its URL
 - `stop_preview` — stop one preview server by URL, or all previews when `url` is omitted
 - `list_templates` — list available report templates
 - `diff_reports` — compare two Markdown report versions and return structured changes

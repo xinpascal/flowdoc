@@ -39,10 +39,10 @@ Run `flowdoc mcp` as a stdio MCP server:
 
 Available tools:
 
-- `check_report` — validate a Markdown file or content directory
-- `render_report` — render HTML/PDF/DOCX with optional theme, title, `allowRawHtml`, `noScript`, and `manifest`
-- `render_slides` — render a Markdown deck to self-contained HTML and/or landscape PDF
-- `preview_report` — start a local preview server for a report or content directory and return its URL
+- `check_report` — validate a Markdown file, content directory, or inline `markdown` string
+- `render_report` — render HTML/PDF/DOCX from `path` or inline `markdown`, with optional theme, title, `allowRawHtml`, `noScript`, `manifest`, `redact`, and `offline`
+- `render_slides` — render a Markdown deck from `path` or inline `markdown` to self-contained HTML and/or landscape PDF
+- `preview_report` — start a local preview server for a report, content directory, or inline `markdown` and return its URL
 - `stop_preview` — stop one preview server by URL, or all previews
 - `list_templates` — list report templates
 - `diff_reports` — compare two report versions structurally

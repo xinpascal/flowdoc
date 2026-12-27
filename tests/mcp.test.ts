@@ -99,4 +99,51 @@ describe('flowdoc MCP server', () => {
     const again = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 22, method: 'tools/call', params: { name: 'stop_preview', arguments: { url: info.url } } }));
     expect(again.isError).toBe(true);
   });
+
+  it('accepts markdown content instead of a file path', async () => {
+    const checked = toolText(await handleMcpMessage({
+      jsonrpc: '2.0', id: 30, method: 'tools/call',
+      params: { name: 'check_report', arguments: { markdown: '---\ntitle: Inline\n---\n\n## Summary\n\nHello.\n' } },
+    }));
+    expect(checked.isError).toBe(false);
+    expect(JSON.parse(checked.text).ok).toBe(true);
+
+    const broken = toolText(await handleMcpMessage({
+      jsonrpc: '2.0', id: 31, method: 'tools/call',
+      params: { name: 'check_report', arguments: { markdown: '[bad](./missing.md)\n' } },
+    }));
+    expect(broken.isError).toBe(false);
+    expect(JSON.parse(broken.text).diagnostics.some((diagnostic: { code: string }) => diagnostic.code === 'BROKEN_LINK')).toBe(true);
+
+    const reportOut = join(root, 'inline-report', 'report.html');
+    const rendered = toolText(await handleMcpMessage({
+      jsonrpc: '2.0', id: 32, method: 'tools/call',
+      params: { name: 'render_report', arguments: { markdown: '---\ntitle: From Markdown\n---\n\nHello inline.\n', out: reportOut } },
+    }));
+    expect(rendered.isError).toBe(false);
+    expect(readFileSync(reportOut, 'utf8')).toContain('Hello inline.');
+
+    const slideOut = join(root, 'inline-slides', 'deck.html');
+    const slides = toolText(await handleMcpMessage({
+      jsonrpc: '2.0', id: 33, method: 'tools/call',
+      params: { name: 'render_slides', arguments: { markdown: '---\ntitle: Inline Deck\n---\n\n# One\n\nHi\n', out: slideOut } },
+    }));
+    expect(slides.isError).toBe(false);
+    expect(readFileSync(slideOut, 'utf8')).toContain('Inline Deck');
+
+    const started = toolText(await handleMcpMessage({
+      jsonrpc: '2.0', id: 34, method: 'tools/call',
+      params: { name: 'preview_report', arguments: { markdown: '---\ntitle: Inline Preview\n---\n\nPreview body.\n', watch: false } },
+    }));
+    expect(started.isError).toBe(false);
+    const info = JSON.parse(started.text) as { url: string; kind: string; input: string };
+    expect(info).toMatchObject({ kind: 'report', input: 'markdown' });
+    expect(await (await fetch(info.url)).text()).toContain('Preview body.');
+    const stopped = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 35, method: 'tools/call', params: { name: 'stop_preview', arguments: { url: info.url } } }));
+    expect(stopped.isError).toBe(false);
+
+    const neither = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 36, method: 'tools/call', params: { name: 'render_report', arguments: {} } }));
+    expect(neither.isError).toBe(true);
+    expect(neither.text).toMatch(/path or markdown/);
+  });
 });
