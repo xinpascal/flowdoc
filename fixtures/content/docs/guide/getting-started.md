@@ -4,7 +4,7 @@ description: Create your first documentation site.
 order: 1
 ---
 
-`docs-cli` is a Node.js command-line tool that reads a directory of Markdown files and generates a website, PDF, and DOCX from the same source.
+`flowdoc` is a Node.js command-line tool that reads a directory of Markdown files and generates a website, PDF, and DOCX from the same source.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ npm run dev -- build fixtures/content --out fixtures/out
 Or use the built CLI:
 
 ```shell
-docs-cli build ./content --out ./dist
+flowdoc build ./content --out ./dist
 ```
 
 ## Content layout
@@ -76,7 +76,7 @@ order: 1
 
 ## Build pipeline
 
-Running `docs-cli build` performs these steps:
+Running `flowdoc build` performs these steps:
 
 1. Parse Markdown, front matter, math, and extension syntax.
 2. Render Mermaid diagrams with Pele.
@@ -88,7 +88,7 @@ sequenceDiagram
   participant User
   participant CLI
   participant Pele
-  User->>CLI: docs-cli build content
+  User->>CLI: flowdoc build content
   CLI->>Pele: render Mermaid source
   Pele-->>CLI: SVG
   CLI-->>User: web, PDF, DOCX

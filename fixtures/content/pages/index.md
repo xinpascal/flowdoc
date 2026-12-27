@@ -3,7 +3,7 @@ title: Introduction
 description: Turn a Markdown content directory into a static website, PDF, and DOCX.
 ---
 
-`docs-cli` converts a directory of Markdown files into a static documentation website, a print-ready PDF, and a styled Word document. Diagrams are rendered with [Pele](https://github.com/obsidianmd/pele), and the same source can be published to all three formats.
+`flowdoc` converts a directory of Markdown files into a static documentation website, a print-ready PDF, and a styled Word document. Diagrams are rendered with [Pele](https://github.com/obsidianmd/pele), and the same source can be published to all three formats.
 
 ## What you get
 
@@ -17,13 +17,13 @@ description: Turn a Markdown content directory into a static website, PDF, and D
 ```shell
 npm install
 npm run build
-docs-cli build ./content --out ./dist
+flowdoc build ./content --out ./dist
 ```
 
 Enable the interactive Playground and automatic heading numbering when needed:
 
 ```shell
-docs-cli build ./content --out ./dist --playground --heading-numbers
+flowdoc build ./content --out ./dist --playground --heading-numbers
 ```
 
 ## Explore the docs
@@ -33,7 +33,7 @@ docs-cli build ./content --out ./dist --playground --heading-numbers
 - [Outputs](./guide/outputs.md) — what each output format supports.
 - [Themes](./guide/themes.md) — built-in themes and custom theme files.
 - [Markdown syntax](./markdown/syntax.md) — standard Markdown, GFM, code blocks, images, and math.
-- [Markdown extensions](./markdown/extensions.md) — non-standard syntax added by docs-cli.
+- [Markdown extensions](./markdown/extensions.md) — non-standard syntax added by flowdoc.
 - [Mermaid support](./mermaid/support.md) — examples for every supported Mermaid diagram type.
 
-> The site you are reading is generated from the `fixtures/content` directory by `docs-cli` itself.
+> The site you are reading is generated from the `fixtures/content` directory by `flowdoc` itself.

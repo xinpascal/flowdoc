@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Configure docs-cli with docs.config.json, CLI options, and front matter.
+description: Configure flowdoc with docs.config.json, CLI options, and front matter.
 order: 2
 ---
 
@@ -31,7 +31,7 @@ Add `docs.config.json` at the root of the content directory:
 ## CLI options
 
 ```text
-docs-cli build <input> [options]
+flowdoc build <input> [options]
 
   -o, --out <dir>        Output directory (default: ./dist)
   -f, --format <list>    Comma-separated formats: web,pdf,docx (default: all)
@@ -46,9 +46,9 @@ docs-cli build <input> [options]
 Examples:
 
 ```shell
-docs-cli build ./content --out ./dist
-docs-cli build ./content --out ./dist --format web --theme classic-serif
-docs-cli build ./content --out ./dist --format pdf,docx --name handbook --heading-numbers --playground
+flowdoc build ./content --out ./dist
+flowdoc build ./content --out ./dist --format web --theme classic-serif
+flowdoc build ./content --out ./dist --format pdf,docx --name handbook --heading-numbers --playground
 ```
 
 - `--format` accepts any combination of `web`, `pdf`, and `docx`.
@@ -62,7 +62,7 @@ Every Markdown document can override its title, description, and order:
 ```yaml
 ---
 title: Configuration
-description: Configure docs-cli with docs.config.json, CLI options, and front matter.
+description: Configure flowdoc with docs.config.json, CLI options, and front matter.
 order: 2
 ---
 ```

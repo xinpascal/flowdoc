@@ -2,10 +2,10 @@
 import { resolve } from 'node:path';
 import { buildProject } from './build.js';
 
-const HELP = `docs-cli — convert a Markdown docs directory to a static site, PDF, and DOCX
+const HELP = `flowdoc — convert a Markdown docs directory to a static site, PDF, and DOCX
 
 Usage:
-  docs-cli build <input> [options]
+  flowdoc build <input> [options]
 
 Options:
   -o, --out <dir>        Output directory (default: ./dist)

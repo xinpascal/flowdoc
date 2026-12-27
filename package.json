@@ -1,11 +1,11 @@
 {
-  "name": "docs-cli",
+  "name": "flowdoc",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "Convert a Markdown documentation directory into a static site, PDF, and DOCX.",
   "bin": {
-    "docs-cli": "./dist/cli.js"
+    "flowdoc": "./dist/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

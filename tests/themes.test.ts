@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { buildProject } from '../src/build.js';
 import { PRESET_NAMES, resolveSiteThemes, resolveTheme, themeCatalogCss, themeCss } from '../src/themes.js';
 
-const temp = mkdtempSync(join(tmpdir(), 'docs-cli-theme-'));
+const temp = mkdtempSync(join(tmpdir(), 'flowdoc-theme-'));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
 describe('themes', () => {

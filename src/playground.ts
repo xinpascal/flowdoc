@@ -95,7 +95,7 @@ export function renderPlaygroundHtml(site: SiteModel): string {
 (() => {
   let pref = 'system';
   try {
-    const saved = localStorage.getItem('docs-cli:theme');
+    const saved = localStorage.getItem('flowdoc:theme');
     if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
   } catch {}
   const light = pref === 'system' ? matchMedia('(prefers-color-scheme: light)').matches : pref === 'light';
@@ -105,7 +105,7 @@ export function renderPlaygroundHtml(site: SiteModel): string {
   const presets = (root.dataset.themePresets || '').split(',').filter(Boolean);
   let preset = root.dataset.themeDefault || presets[0] || '';
   try {
-    const savedPreset = localStorage.getItem('docs-cli:theme-preset');
+    const savedPreset = localStorage.getItem('flowdoc:theme-preset');
     if (savedPreset && presets.includes(savedPreset)) preset = savedPreset;
   } catch {}
   root.dataset.themePreset = preset;

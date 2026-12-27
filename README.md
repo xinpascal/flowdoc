@@ -1,4 +1,4 @@
-# docs-cli
+# flowdoc
 
 Convert a directory of Markdown documentation into:
 
@@ -84,7 +84,7 @@ Select a preset in `docs.config.json`:
 Or override it on the command line:
 
 ```sh
-docs-cli build ./content --out ./dist --theme material-teal
+flowdoc build ./content --out ./dist --theme material-teal
 ```
 
 ### Custom themes
@@ -144,7 +144,7 @@ Enable the static Mermaid playground with `--playground` or `"playground": true`
 
 ## Markdown extensions
 
-In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, docs-cli supports several popular Markdown extensions across HTML, PDF, and DOCX:
+In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, flowdoc supports several popular Markdown extensions across HTML, PDF, and DOCX:
 
 - **Admonitions**: container blocks (GitHub Alerts `> [!NOTE]` are also supported for compatibility):
   ```markdown
@@ -247,7 +247,7 @@ Local non-Markdown files (images, etc.) in the content directory are copied to t
 ## CLI options
 
 ```text
-docs-cli build <input> [options]
+flowdoc build <input> [options]
 
   -o, --out <dir>        Output directory (default: ./dist)
   -f, --format <list>    Comma-separated formats: web,pdf,docx (default: all)

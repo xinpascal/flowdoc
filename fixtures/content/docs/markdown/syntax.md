@@ -1,12 +1,12 @@
 ---
 title: Markdown syntax
-description: A tour of the standard Markdown, code, table, image, and LaTeX features supported by docs-cli.
+description: A tour of the standard Markdown, code, table, image, and LaTeX features supported by flowdoc.
 order: 4
 ---
 
 This page is a comprehensive Markdown example. It exercises headings, inline formatting, links, images, lists, tables, block quotes, code blocks, and LaTeX math. Each section shows the rendered result followed by its **Markdown** source.
 
-See [Markdown extensions](./extensions.md) for the non-standard extensions supported by docs-cli.
+See [Markdown extensions](./extensions.md) for the non-standard extensions supported by flowdoc.
 
 ## Text formatting
 
@@ -63,12 +63,12 @@ Unordered list:
 Ordered list:
 
 1. Write the Markdown source
-2. Run `docs-cli build`
+2. Run `flowdoc build`
 3. Open the generated website, PDF, or DOCX
 
 ```markdown title="Markdown"
 1. Write the Markdown source
-2. Run `docs-cli build`
+2. Run `flowdoc build`
 3. Open the generated website, PDF, or DOCX
 ```
 
@@ -155,12 +155,12 @@ export function greet(user: User): string {
 Shell:
 
 ```shell
-docs-cli build ./content --out ./dist --format web,pdf,docx
+flowdoc build ./content --out ./dist --format web,pdf,docx
 ```
 
 ````markdown title="Markdown"
 ```shell
-docs-cli build ./content --out ./dist --format web,pdf,docx
+flowdoc build ./content --out ./dist --format web,pdf,docx
 ```
 ````
 

@@ -85,7 +85,7 @@
       const result = window.pele.render(text, { idPrefix: 'playground-', maxWidth: width });
       canvas.innerHTML = result.svg;
       currentSvg = result.svg;
-      document.dispatchEvent(new Event('docs-cli:mark-nested'));
+      document.dispatchEvent(new Event('flowdoc:mark-nested'));
       setStatus(`${Math.round(result.width)} × ${Math.round(result.height)} px`);
     } catch (error) {
       canvas.innerHTML = '';

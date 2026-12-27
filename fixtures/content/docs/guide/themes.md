@@ -46,7 +46,7 @@ Set the default in `docs.config.json`:
 Or override it on the command line:
 
 ```shell
-docs-cli build ./content --out ./dist --theme classic-serif
+flowdoc build ./content --out ./dist --theme classic-serif
 ```
 
 ## Custom themes

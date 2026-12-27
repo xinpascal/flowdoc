@@ -295,8 +295,8 @@ export function preprocessExtensions(
       } as unknown as Nodes;
     }
     const id = `ext-${sequence++}`;
-    blocks.set(`<!--docs-cli-${id}-->`, node);
-    out.push('', `<!--docs-cli-${id}-->`, '');
+    blocks.set(`<!--flowdoc-${id}-->`, node);
+    out.push('', `<!--flowdoc-${id}-->`, '');
   }
   return { source: out.join('\n'), blocks, inline };
 }

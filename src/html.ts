@@ -383,7 +383,7 @@ ${doc.description ? `<meta name="description" content="${escapeHtml(doc.descript
 (() => {
   let pref = 'system';
   try {
-    const saved = localStorage.getItem('docs-cli:theme');
+    const saved = localStorage.getItem('flowdoc:theme');
     if (saved === 'light' || saved === 'dark' || saved === 'system') pref = saved;
   } catch {}
   const light = pref === 'system' ? matchMedia('(prefers-color-scheme: light)').matches : pref === 'light';
@@ -393,7 +393,7 @@ ${doc.description ? `<meta name="description" content="${escapeHtml(doc.descript
   const presets = (root.dataset.themePresets || '').split(',').filter(Boolean);
   let preset = root.dataset.themeDefault || presets[0] || '';
   try {
-    const savedPreset = localStorage.getItem('docs-cli:theme-preset');
+    const savedPreset = localStorage.getItem('flowdoc:theme-preset');
     if (savedPreset && presets.includes(savedPreset)) preset = savedPreset;
   } catch {}
   root.dataset.themePreset = preset;

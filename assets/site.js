@@ -1,8 +1,8 @@
 (() => {
-  const STORAGE_KEY = 'docs-cli:theme';
+  const STORAGE_KEY = 'flowdoc:theme';
   const ORDER = ['system', 'light', 'dark'];
   const LABELS = { system: 'System', light: 'Light', dark: 'Dark' };
-  const PRESET_KEY = 'docs-cli:theme-preset';
+  const PRESET_KEY = 'flowdoc:theme-preset';
   const media = window.matchMedia('(prefers-color-scheme: light)');
   let preference = 'system';
   try {
@@ -108,7 +108,7 @@
   const markAll = () => { for (const svg of document.querySelectorAll('svg.pele')) markNested(svg); };
   markAll();
   requestAnimationFrame(markAll);
-  document.addEventListener('docs-cli:mark-nested', markAll);
+  document.addEventListener('flowdoc:mark-nested', markAll);
 
   const syncTabs = (tabs) => {
     const inputs = [...tabs.querySelectorAll(':scope > .tab-input')];

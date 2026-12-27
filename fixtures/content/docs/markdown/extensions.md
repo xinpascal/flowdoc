@@ -1,10 +1,10 @@
 ---
 title: Markdown extensions
-description: Non-standard Markdown extensions supported by docs-cli.
+description: Non-standard Markdown extensions supported by flowdoc.
 order: 5
 ---
 
-This page documents the non-standard Markdown extensions supported by docs-cli. Each section shows the rendered result followed by its **Markdown** source. Extension sections are marked with the :badge[ext] badge.
+This page documents the non-standard Markdown extensions supported by flowdoc. Each section shows the rendered result followed by its **Markdown** source. Extension sections are marked with the :badge[ext] badge.
 
 ## Badges :badge[ext]
 
@@ -93,17 +93,17 @@ Be careful with destructive operations.
 :::tabs
 === npm
 ```shell
-npm install docs-cli
+npm install flowdoc
 ```
 
 === pnpm
 ```shell
-pnpm add docs-cli
+pnpm add flowdoc
 ```
 
 === yarn
 ```shell
-yarn add docs-cli
+yarn add flowdoc
 ```
 :::
 
@@ -111,17 +111,17 @@ yarn add docs-cli
 :::tabs
 === npm
 ```shell
-npm install docs-cli
+npm install flowdoc
 ```
 
 === pnpm
 ```shell
-pnpm add docs-cli
+pnpm add flowdoc
 ```
 
 === yarn
 ```shell
-yarn add docs-cli
+yarn add flowdoc
 ```
 :::
 ````

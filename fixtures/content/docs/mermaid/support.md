@@ -1,10 +1,10 @@
 ---
 title: Mermaid support
-description: Examples of the diagram types supported by Pele and rendered by docs-cli.
+description: Examples of the diagram types supported by Pele and rendered by flowdoc.
 order: 6
 ---
 
-docs-cli renders fenced `mermaid` blocks with [Pele](https://github.com/obsidianmd/pele).
+flowdoc renders fenced `mermaid` blocks with [Pele](https://github.com/obsidianmd/pele).
 The website and PDF embed the generated SVG, while DOCX embeds a high-resolution PNG.
 
 ## Flowchart

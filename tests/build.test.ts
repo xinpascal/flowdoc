@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildProject } from '../src/build.js';
 
-const out = mkdtempSync(join(tmpdir(), 'docs-cli-test-'));
+const out = mkdtempSync(join(tmpdir(), 'flowdoc-test-'));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 describe('buildProject web output', () => {
@@ -30,7 +30,7 @@ describe('buildProject web output', () => {
   });
 
   it('writes a playground page, assets, and diagram links when enabled', async () => {
-    const playgroundOut = mkdtempSync(join(tmpdir(), 'docs-cli-playground-'));
+    const playgroundOut = mkdtempSync(join(tmpdir(), 'flowdoc-playground-'));
     try {
       await buildProject({ input: 'fixtures/content', out: playgroundOut, formats: ['web'], playground: true });
       expect(existsSync(join(playgroundOut, 'playground.html'))).toBe(true);

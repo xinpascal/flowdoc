@@ -7,7 +7,7 @@ import { applyHeadingNumbers, headingLabel, parseDocFile } from '../src/markdown
 import { printDocumentHtml } from '../src/pdf.js';
 import { loadSite } from '../src/site.js';
 
-const root = mkdtempSync(join(tmpdir(), 'docs-cli-numbering-'));
+const root = mkdtempSync(join(tmpdir(), 'flowdoc-numbering-'));
 const input = join(root, 'content');
 mkdirSync(join(input, 'docs'), { recursive: true });
 writeFileSync(join(input, 'docs.config.json'), JSON.stringify({ title: 'Numbered', headingNumbers: true }));
