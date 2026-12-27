@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Healthcare and life sciences illustration">
+  <rect width="640" height="400" fill="#f3efe6"/>
+  <rect x="52" y="68" width="244" height="264" rx="16" fill="#ffffff" stroke="#d8d2c6" stroke-width="2"/>
+  <rect x="84" y="98" width="78" height="78" rx="18" fill="#205ea6" opacity="0.14" stroke="#205ea6" stroke-width="2"/>
+  <path d="M110 115h26v24h24v18h-24v20h-26v-20H86v-18h24z" fill="#205ea6" opacity="0.72"/>
+  <rect x="182" y="104" width="76" height="12" rx="6" fill="#1c1b1a" opacity="0.76"/>
+  <rect x="182" y="128" width="66" height="8" rx="4" fill="#d8d2c6"/>
+  <rect x="182" y="146" width="82" height="8" rx="4" fill="#d8d2c6"/>
+  <rect x="182" y="164" width="56" height="8" rx="4" fill="#d8d2c6"/>
+  <rect x="84" y="204" width="186" height="86" rx="12" fill="#bc5215" opacity="0.08"/>
+  <path d="M96 252h24l14-30 20 44 16-28 14 16h80" fill="none" stroke="#bc5215" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M324 200h42" stroke="#1c1b1a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M354 186l18 14-18 14" fill="none" stroke="#1c1b1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="386" y="72" width="204" height="256" rx="16" fill="#ffffff" stroke="#24837b" stroke-width="2.5"/>
+  <rect x="410" y="96" width="112" height="13" rx="6.5" fill="#1c1b1a" opacity="0.78"/>
+  <rect x="410" y="126" width="154" height="34" rx="9" fill="#24837b" opacity="0.14"/>
+  <rect x="424" y="138" width="70" height="8" rx="4" fill="#24837b" opacity="0.75"/>
+  <rect x="410" y="176" width="154" height="1" fill="#e4dfd4"/>
+  <rect x="410" y="196" width="146" height="9" rx="4.5" fill="#d8d2c6"/>
+  <rect x="410" y="216" width="120" height="9" rx="4.5" fill="#d8d2c6"/>
+  <rect x="410" y="236" width="136" height="9" rx="4.5" fill="#e4dfd4"/>
+  <circle cx="432" cy="282" r="17" fill="#2f7d4f" opacity="0.16"/>
+  <path d="M424 282l6 6 11-12" fill="none" stroke="#2f7d4f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="460" y="270" width="90" height="9" rx="4.5" fill="#1c1b1a" opacity="0.68"/>
+  <rect x="460" y="286" width="66" height="7" rx="3.5" fill="#d8d2c6"/>
+</svg>

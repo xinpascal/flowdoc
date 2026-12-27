@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Business and market strategy illustration">
+  <rect width="640" height="400" fill="#f3efe6"/>
+  <rect x="52" y="68" width="252" height="264" rx="16" fill="#ffffff" stroke="#d8d2c6" stroke-width="2"/>
+  <path d="M92 252l52-54 36 25 70-86 62 58" fill="none" stroke="#205ea6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="144" cy="198" r="6" fill="#205ea6"/><circle cx="250" cy="137" r="6" fill="#205ea6"/><circle cx="312" cy="195" r="6" fill="#205ea6"/>
+  <rect x="84" y="96" width="104" height="13" rx="6.5" fill="#1c1b1a" opacity="0.78"/>
+  <rect x="84" y="292" width="58" height="12" rx="6" fill="#d8d2c6"/>
+  <rect x="154" y="292" width="58" height="12" rx="6" fill="#e2ddd2"/>
+  <rect x="224" y="292" width="46" height="12" rx="6" fill="#d8d2c6"/>
+  <path d="M332 200h48" stroke="#1c1b1a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M368 186l18 14-18 14" fill="none" stroke="#1c1b1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="402" y="74" width="188" height="252" rx="16" fill="#ffffff" stroke="#ad8301" stroke-width="2.5"/>
+  <rect x="424" y="98" width="94" height="13" rx="6.5" fill="#1c1b1a" opacity="0.78"/>
+  <rect x="424" y="126" width="140" height="38" rx="9" fill="#ad8301" opacity="0.14"/>
+  <rect x="438" y="138" width="62" height="8" rx="4" fill="#ad8301" opacity="0.75"/>
+  <rect x="438" y="152" width="92" height="6" rx="3" fill="#ad8301" opacity="0.4"/>
+  <rect x="424" y="178" width="64" height="46" rx="9" fill="#24837b" opacity="0.14"/>
+  <rect x="436" y="190" width="34" height="8" rx="4" fill="#24837b" opacity="0.78"/>
+  <rect x="436" y="204" width="40" height="6" rx="3" fill="#24837b" opacity="0.4"/>
+  <rect x="500" y="178" width="64" height="46" rx="9" fill="#bc5215" opacity="0.14"/>
+  <rect x="512" y="190" width="34" height="8" rx="4" fill="#bc5215" opacity="0.78"/>
+  <rect x="512" y="204" width="40" height="6" rx="3" fill="#bc5215" opacity="0.4"/>
+  <circle cx="448" cy="272" r="18" fill="#2f7d4f" opacity="0.16"/>
+  <path d="M439 272l7 7 12-14" fill="none" stroke="#2f7d4f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="476" y="260" width="88" height="9" rx="4.5" fill="#1c1b1a" opacity="0.68"/>
+  <rect x="476" y="276" width="64" height="7" rx="3.5" fill="#d8d2c6"/>
+</svg>

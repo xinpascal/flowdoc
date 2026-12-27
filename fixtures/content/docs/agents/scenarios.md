@@ -1,10 +1,10 @@
 ---
-title: AI-native scenarios
-description: Placeholder survey of emerging agent workflows where flowdoc's report and review layer can help.
+title: Scenarios
+description: Scenario gallery and survey of agent workflows where flowdoc's report and review layer fits.
 order: 8
 ---
 
-**Placeholder survey.** The scenarios below describe frontier AI-native loops where flowdoc can act as the human-facing report and approval layer. They are prompts for future worked examples, not complete implementations.
+**Placeholder survey.** The scenarios below describe agent loops across engineering, business, and professional work where flowdoc can act as the human-facing report, review, and approval layer. They are prompts for future worked examples, not complete implementations.
 
 ## Scenario gallery
 
@@ -21,7 +21,17 @@ order: 8
   Verification summaries, coverage metrics, waiver risks, and sign-off evidence.
 - [![Multi-agent orchestration](../images/scenarios/multi-agent.svg)](#multi-agent)
   Consolidated decision memos linking specialist findings and evidence.
+- [![Business and market strategy](../images/scenarios/business-strategy.svg)](#business-strategy)
+  Market signals, options, risks, and investment decisions.
+- [![Legal and compliance review](../images/scenarios/legal-compliance.svg)](#legal-compliance)
+  Structured review memos with obligations, risks, evidence, and sign-off.
+- [![Healthcare and life sciences](../images/scenarios/healthcare-life-sciences.svg)](#healthcare-life-sciences)
+  Literature and clinical review summaries with explicit limitations and expert gates.
+- [![Education and training](../images/scenarios/education-training.svg)](#education-training)
+  Curriculum, assessment, and learner-progress reports for educators.
 :::
+
+## Engineering and technical scenarios
 
 | Scenario | Agent loop trigger | flowdoc deliverable | Human gate |
 | --- | --- | --- | --- |
@@ -33,7 +43,33 @@ order: 8
 | Robotics / simulation agent | Simulation batch → metrics → failure analysis | Evaluation report with charts, risks, limitations | Release or field-test gate |
 | [Chip and hardware development](#chip-development) | RTL/software changes → simulation and verification runs → readiness review | Verification/sign-off report with metrics, coverage charts, waivers, and evidence | Sign-off decision for next phase or tapeout |
 | Scientific / lab automation | Experiment plan → instrument runs → analysis | Research/experiment report with sources and diffs | Next experiment or safety approval |
-| Finance / compliance review | Policy analysis → risk checks → recommendation | Decision memo with limitations and evidence trail | Human approver sign-off |
+
+## Business, society, and professional scenarios
+
+| Scenario | Agent loop trigger | flowdoc deliverable | Human gate |
+| --- | --- | --- | --- |
+| [Business and market strategy](#business-strategy) | Market signals → competitive analysis → recommendation | Strategy/decision memo with metrics, options, risks | Executive / investment approval |
+| [Legal and compliance review](#legal-compliance) | Contract or policy review → obligations and risks → recommendation | Review memo with evidence, assumptions, limitations | Licensed reviewer / compliance sign-off |
+| [Healthcare and life sciences](#healthcare-life-sciences) | Literature or clinical data synthesis → safety review → recommendation | Review report with sources, metrics, limitations | Qualified clinician / safety board approval |
+| [Education and training](#education-training) | Curriculum or assessment data → analysis → plan | Curriculum/assessment report with metrics and actions | Educator / academic board approval |
+| Financial analysis and compliance | Portfolio or audit analysis → risk checks → recommendation | Decision memo with limitations and evidence trail | Human approver sign-off |
+| Sales and account planning | Account history → opportunity analysis → plan | Account plan / QBR report with actions and risks | Account owner approval |
+| Marketing and campaign review | Campaign results → channel analysis → recommendation | Campaign report with charts, metrics, next actions | Marketing lead approval |
+| Product and user research | Interviews and usage data → synthesis → opportunity | Research report with evidence, assumptions, decision | Product owner prioritization |
+| Public sector and grant review | Applications or policy evidence → evaluation → recommendation | Review brief with scoring, conflicts, limitations | Review panel / grant officer |
+| Supply chain and procurement | Vendor and risk data → comparison → recommendation | Evaluation memo with scorecard, risks, terms | Procurement sign-off |
+| ESG and sustainability reporting | Metrics collection → analysis → disclosure draft | Sustainability report with metrics, evidence, limitations | Sustainability / legal review |
+| HR and workforce planning | Team and hiring data → evaluation → plan | Debrief or workforce plan with limitations and actions | Hiring manager / HR review |
+
+## Shared report pattern
+
+| Building block | Why it matters for high-stakes and non-engineering scenarios |
+| --- | --- |
+| `summary` + `decision` | Lead with the conclusion and the exact action or approval requested |
+| `metrics` + `table` / `chart` | Quantify the analysis consistently across HTML/PDF/DOCX |
+| `evidence` + `sources` with `id` | Preserve traceability and citations |
+| `risk` / `assumption` / `limitation` | Make uncertainty, missing data, and scope boundaries explicit |
+| `review: true` + section comments | Capture expert feedback and tie approval to the reviewed source hash |
 
 ## Deep research agents {#deep-research}
 
@@ -74,6 +110,22 @@ Chip, hardware, and software co-verification flows are an extended version of th
 
 Use `--offline`, `--redact`, and `--asset-root` when reports contain proprietary data or must stay inside a secure environment. Keep large raw logs outside the report and link them through `sources` and `evidence`; compare verification runs with `flowdoc diff`, and treat approved review JSON plus the manifest hash as the sign-off record for that exact revision.
 
+## Business and market strategy {#business-strategy}
+
+Strategy work benefits from an explicit option comparison rather than a prose recommendation. A strategy report typically combines `summary` (recommendation), `metrics` (market size, growth, unit economics), `table` (options/trade-offs), `risk` and `assumption` callouts, and a `decision` block naming the approver. Keep assumptions about market data visible and attach sources for every external number.
+
+## Legal and compliance review {#legal-compliance}
+
+A legal or compliance agent can prepare a review memo, but it must not present generated analysis as legal advice. Use `sources` for contract clauses and policies, `evidence` for cited excerpts, and `risk` / `limitation` blocks for jurisdiction, ambiguity, and missing information. Route the report through `review: true` and require a qualified human reviewer; use `--redact` and `--asset-root` for confidential material.
+
+## Healthcare and life sciences {#healthcare-life-sciences}
+
+Healthcare and life-science workflows are safety-critical: an agent can synthesize literature, summarize trial data, or prepare a review packet, while qualified clinicians or review boards keep the decision. Reports should lead with `status` and `summary`, separate evidence quality from recommendations, and use `limitation` blocks for study size, population, and data gaps. Do not include identifiable patient data in Markdown; use aggregated metrics and redaction.
+
+## Education and training {#education-training}
+
+Education agents can synthesize curriculum standards, analyze assessment results, and propose learning plans. Use `metrics` and `chart`s for aggregate outcomes, `actions` for next teaching steps, and `limitation` for sample size or missing student data. Student-level data should stay out of shared reports unless the deployment environment and policy allow it; educators remain the decision makers.
+
 ## How to pick a scenario
 
 | If your loop has... | Start with... |
@@ -82,5 +134,6 @@ Use `--offline`, `--redact`, and `--asset-root` when reports contain proprietary
 | Multiple stages with approvals between them | [AI-native SDLC](./ai-native-sdlc.md) |
 | High-stakes domain tools and long runs | This page's chip/hardware pattern + `--offline`, `--manifest`, `diff` |
 | Many agents producing partial findings | A parent report whose blocks summarize decisions and `evidence` links to specialist reports |
+| A non-engineering domain with expert reviewers | The shared report pattern above + a human approval gate |
 
-For high-stakes domains, keep a human decision gate, preserve report hashes/manifests, and avoid placing secrets in Markdown. Worked examples for research and multi-agent loops are planned.
+For high-stakes domains, keep a human decision gate, preserve report hashes/manifests, and avoid placing secrets in Markdown. Worked examples for research, business, legal, healthcare, education, and multi-agent loops are planned.

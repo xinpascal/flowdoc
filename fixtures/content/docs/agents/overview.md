@@ -31,7 +31,7 @@ flowchart LR
 | Pilot (runnable) | Ready | [Simple web app loop](./simple-web-app-loop.md) | Feature report in a small web tool development loop |
 | Pilot (runnable) | Ready | [Flowdoc self-loop](./flowdoc-self-loop.md) | Using flowdoc to report and review its own feature changes |
 | Pattern guide | Outline | [AI-native SDLC](./ai-native-sdlc.md) | Stage gates across requirements, design, implementation, verification, and release |
-| AI-native scenarios | Placeholder | [AI-native scenarios](./ai-native-scenarios.md) | Where report/review artifacts fit in research, coding, data, chip/hardware development, multi-agent, and other loops |
+| Scenarios | Placeholder | [Scenarios](./scenarios.md) | Where report/review artifacts fit in research, engineering, business, legal, healthcare, education, and other loops |
 
 ## What flowdoc owns — and what it does not
 

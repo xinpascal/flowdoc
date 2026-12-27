@@ -41,10 +41,10 @@ describe('buildProject web output', () => {
     expect(home).toContain('href="./agents/overview.html"');
     expect(home).toContain('href="./agents/agent-reporting.html"');
     expect(readFileSync(join(out, 'agents', 'simple-web-app-loop.html'), 'utf8')).toContain('Feature');
-    const scenarios = readFileSync(join(out, 'agents', 'ai-native-scenarios.html'), 'utf8');
+    const scenarios = readFileSync(join(out, 'agents', 'scenarios.html'), 'utf8');
     expect(scenarios).toContain('class="gallery"');
     const galleryCards = scenarios.match(/class="gallery-card"/g) ?? [];
-    expect(galleryCards).toHaveLength(6);
+    expect(galleryCards).toHaveLength(10);
     expect(scenarios).not.toContain('flowdoc-self-loop.svg');
     expect(scenarios).not.toContain('simple-web-app-loop.svg');
     const overview = readFileSync(join(out, 'agents', 'overview.html'), 'utf8');
