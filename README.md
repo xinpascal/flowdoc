@@ -256,7 +256,7 @@ flowdoc report ./report.md --out ./report.html --redact 'sk-[A-Za-z0-9]+' --reda
 flowdoc report ./report.md --out ./report.html --offline
 ```
 
-Report HTML inlines CSS/JS/local images and includes a Content Security Policy meta tag; `--offline` replaces remote images with their alt text and removes HTTP(S) sources from CSP for a fully offline deliverable; reports with at least two H2/H3 headings get automatic Contents navigation in HTML, a Word TOC field in DOCX, and PDF bookmarks from headings.
+Report HTML inlines CSS/JS/local images and includes a Content Security Policy meta tag plus a light/dark/system theme toggle in the top-right corner; `--offline` replaces remote images with their alt text and removes HTTP(S) sources from CSP for a fully offline deliverable; reports with at least two H2/H3 headings get automatic Contents navigation in HTML, a Word TOC field in DOCX, and PDF bookmarks from headings.
 
 Report front matter supports:
 
@@ -468,7 +468,7 @@ flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme classic-seri
 flowdoc slides ./deck.md --out ./deck-out --format html,pdf --manifest
 ```
 
-- HTML: arrow keys / Space / PageUp / PageDown / Home / End navigate, `F` toggles fullscreen, swipe-free nav buttons and a progress bar are included, and the current slide is kept in the URL hash
+- HTML: arrow keys / Space / PageUp / PageDown / Home / End navigate, `F` toggles fullscreen, swipe-free nav buttons and a progress bar are included, the current slide is kept in the URL hash, and a light/dark/system theme toggle sits in the top-right corner
 - PDF: one 16:9 landscape page per slide, ready to present or print
 - Inline CSS/JS, theme variables, local images, Mermaid SVGs, math, and report blocks are supported; raw HTML is sanitized by default and `--allow-raw-html` / `--no-script` / `--offline` behave like `flowdoc report`
 - `--manifest` writes `<output-base>.manifest.json` next to the deck with input/output SHA-256 hashes, deck metadata, resolved options, and slide count

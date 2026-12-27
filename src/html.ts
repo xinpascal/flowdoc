@@ -581,7 +581,7 @@ function themePicker(site: SiteModel): string {
   return `<div class="theme-dots" role="group" aria-label="Color theme preset">${dots}</div>`;
 }
 
-function themeButton(): string {
+export function themeToggleButton(): string {
   return `<button class="theme-toggle" type="button" data-theme-toggle title="Color theme: System" aria-label="Color theme: System">${THEME_ICONS}<span class="theme-label"><span class="theme-label-system">System</span><span class="theme-label-light">Light</span><span class="theme-label-dark">Dark</span></span></button>`;
 }
 
@@ -684,7 +684,7 @@ ${doc.description ? `<meta name="description" content="${escapeHtml(doc.descript
     <nav class="docs-nav" aria-label="Documentation">
 ${nav}
     </nav>
-    <div class="sidebar-foot">${themePicker(site)}${themeButton()}</div>
+    <div class="sidebar-foot">${themePicker(site)}${themeToggleButton()}</div>
   </aside>
   <div class="nav-scrim" data-nav-toggle></div>
   <div class="main-column">
@@ -692,7 +692,7 @@ ${nav}
       <button class="icon-button" type="button" data-nav-toggle aria-label="Open navigation">☰</button>
       <a class="brand" href="${escapeHtml(brandHref)}">${escapeHtml(site.title)}</a>
       <span class="topbar-spacer"></span>
-      ${themePicker(site)}${themeButton()}
+      ${themePicker(site)}${themeToggleButton()}
     </header>
     <main class="content" id="top">
       <article class="doc">

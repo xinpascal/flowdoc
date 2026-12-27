@@ -6,7 +6,7 @@ import type { Root } from 'mdast';
 import type { Browser } from 'playwright-core';
 import { dataUrlFor } from './assets.js';
 import { launchBrowser } from './browser.js';
-import { escapeHtml, renderMarkdownHtml } from './html.js';
+import { escapeHtml, renderMarkdownHtml, themeToggleButton } from './html.js';
 import { collectHeadings, parseDocFile, splitFrontmatter } from './markdown.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata } from './reportMeta.js';
@@ -227,6 +227,25 @@ ${slide.body}
   document.querySelectorAll('[data-slide-prev]').forEach((button) => button.addEventListener('click', () => show(index - 1)));
   document.querySelectorAll('[data-slide-next]').forEach((button) => button.addEventListener('click', () => show(index + 1)));
   window.addEventListener('hashchange', () => { fromHash(); show(index, false); });
+  const themeToggle = document.querySelector('[data-theme-toggle]');
+  if (themeToggle) {
+    const order = ['system', 'light', 'dark'];
+    const labels = { system: 'System', light: 'Light', dark: 'Dark' };
+    const applyTheme = (pref, persist) => {
+      if (persist) { try { localStorage.setItem('flowdoc:theme', pref); } catch {} }
+      const light = pref === 'system' ? matchMedia('(prefers-color-scheme: light)').matches : pref === 'light';
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      document.documentElement.dataset.themePreference = pref;
+      const label = 'Color theme: ' + labels[pref];
+      themeToggle.title = label;
+      themeToggle.setAttribute('aria-label', label);
+    };
+    applyTheme(document.documentElement.dataset.themePreference || 'system', false);
+    themeToggle.addEventListener('click', () => {
+      const current = document.documentElement.dataset.themePreference || 'system';
+      applyTheme(order[(order.indexOf(current) + 1) % order.length], true);
+    });
+  }
 })();
 </script>`;
 
@@ -250,6 +269,7 @@ ${slide.body}
 <style>${css}</style>
 ${headScript}</head>
 <body class="slides-page${options.noScript ? ' no-script' : ''}">
+${options.noScript ? '' : `<div class="slides-tools">${themeToggleButton()}</div>`}
 <main class="slides-deck">
 ${cover}
 ${contentSlides}

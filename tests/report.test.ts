@@ -175,6 +175,7 @@ The dataset covers only one quarter.
     expect(normalHtml).toContain("script-src 'unsafe-inline'");
     expect(normalHtml).toContain("connect-src 'self'");
     expect(normalHtml).toContain('<script>');
+    expect(normalHtml).toContain('data-theme-toggle');
 
     const strict = await buildReport({ input, out: join(root, 'strict-noscript', 'report.html'), noScript: true });
     const strictHtml = readFileSync(strict.output, 'utf8');
@@ -182,6 +183,7 @@ The dataset covers only one quarter.
     expect(strictHtml).not.toContain('<script');
     expect(strictHtml).not.toContain('data-review-form');
     expect(strictHtml).toContain('class="report-page no-script"');
+    expect(strictHtml).not.toContain('data-theme-toggle');
     expect(strictHtml).toContain('Body.');
   });
 

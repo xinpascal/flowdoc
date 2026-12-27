@@ -126,6 +126,7 @@ describe('flowdoc diff', () => {
     expect(html).not.toContain('<link rel="stylesheet"');
     expect(html).not.toContain('<script src=');
     expect(html).toContain('Report changes');
+    expect(html).toContain('data-theme-toggle');
     expect(html).toContain('diff-meta-table');
     expect(html).toContain('diff-line-add');
     expect(html).toContain('diff-line-remove');

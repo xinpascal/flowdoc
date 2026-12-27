@@ -49,6 +49,7 @@ describe('flowdoc slides', () => {
     expect((rendered.html.match(/<section class="slide"/g) ?? []).length).toBe(3);
     expect(rendered.html).toContain('Move to <strong>Region B</strong>.');
     expect(rendered.html).toContain('data-slide-counter');
+    expect(rendered.html).toContain('data-theme-toggle');
     expect(rendered.html).toContain('ArrowRight');
     expect(rendered.html).toContain('http-equiv="Content-Security-Policy"');
     expect(rendered.html).toContain("script-src 'unsafe-inline'");
@@ -68,6 +69,7 @@ describe('flowdoc slides', () => {
     expect(strict.html).not.toContain('<script');
     expect(strict.html).toContain('class="slides-page no-script"');
     expect(strict.html).not.toContain('<nav class="slides-nav"');
+    expect(strict.html).not.toContain('data-theme-toggle');
   });
 
   it('builds output files and reports hashes', async () => {

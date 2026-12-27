@@ -6,7 +6,7 @@ import type { Browser } from 'playwright-core';
 import { dataUrlFor } from './assets.js';
 import { launchBrowser } from './browser.js';
 import { buildReportDocx } from './docx.js';
-import { escapeHtml, renderMarkdownHtml, reportStatusLabel } from './html.js';
+import { escapeHtml, renderMarkdownHtml, reportStatusLabel, themeToggleButton } from './html.js';
 import { parseDocFile, splitFrontmatter } from './markdown.js';
 import { Rasterizer } from './raster.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
@@ -220,6 +220,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
 <style>${css}</style>
 ${headScript}</head>
 <body class="report-page${options.noScript ? ' no-script' : ''}">
+${options.noScript ? '' : `<div class="report-tools">${themeToggleButton()}</div>`}
 <main class="report-shell">
   <header class="report-cover">
     ${logoHtml}

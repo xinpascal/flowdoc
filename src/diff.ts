@@ -1,6 +1,7 @@
 import { basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { themeToggleButton } from './html.js';
 import { splitFrontmatter } from './markdown.js';
 import { resolveSiteThemes, themeCss } from './themes.js';
 
@@ -371,6 +372,7 @@ export function renderDiffHtml(diff: ReportDiff, options: DiffHtmlOptions = {}):
 </script>
 </head>
 <body class="report-page diff-page">
+<div class="report-tools">${themeToggleButton()}</div>
 <main class="report-shell">
   <header class="report-cover">
     <div class="report-eyebrow-row"><span class="badge">${diff.identical ? 'no changes' : 'diff'}</span><span class="report-eyebrow">${escapeHtml(oldName)} → ${escapeHtml(newName)}</span></div>
