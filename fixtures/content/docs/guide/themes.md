@@ -59,6 +59,9 @@ Create a JSON theme file and reference it from `docs.config.json` or `--theme`. 
   "name": "my-brand",
   "fontSans": "Georgia, serif",
   "fontMono": "Courier New, monospace",
+  "fontFiles": [
+    { "family": "Inter", "src": "./fonts/Inter-Regular.woff2", "weight": 400, "style": "normal" }
+  ],
   "light": {
     "ink": "#ffffff",
     "panel": "#f5f5f5",
@@ -85,7 +88,7 @@ Reference the file:
 { "theme": "./my-theme.json" }
 ```
 
-You can also pass the object directly as `theme` in `docs.config.json`, or use `--theme ./my-theme.json`. Invalid theme names and unknown palette tokens report errors.
+You can also pass the object directly as `theme` in `docs.config.json`, or use `--theme ./my-theme.json`. `fontFiles` embeds local `.woff2`/`.woff`/`.ttf`/`.otf` files (resolved relative to the theme file) as `@font-face` data URLs so reports, slides, and offline sites carry custom fonts without extra requests. Invalid theme names, unknown palette tokens, and missing/unsupported font files report errors.
 
 ## Palette keys
 
@@ -93,7 +96,7 @@ You can also pass the object directly as `theme` in `docs.config.json`, or use `
 - **Legacy aliases**: `paper` maps to `foreground`, `body` maps to `foregroundSecondary`
 - **Syntax**: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `magenta`, `muted`, `comment`
 - **Diagram**: `bg`, `fg`, `fgOnLight`, `fgOnDark`, `muted`, `line`, `surface`, `surfaceAlt`, `border`, `accent`, `critical`, `series` (array of 8 colors), `divider`, `cardBorder`
-- **Typography**: `fontSans`, `fontMono`
+- **Typography**: `fontSans`, `fontMono`, `fontFiles` (array of `{ family, src, weight?, style? }`)
 
 ## Theme CSS variables
 

@@ -590,6 +590,9 @@ Create a JSON theme file (or pass the object directly as `theme` in `docs.config
   "name": "my-brand",
   "fontSans": "Georgia, serif",
   "fontMono": "Courier New, monospace",
+  "fontFiles": [
+    { "family": "Inter", "src": "./fonts/Inter-Regular.woff2", "weight": 400, "style": "normal" }
+  ],
   "light": {
     "ink": "#ffffff",
     "panel": "#f5f5f5",
@@ -616,7 +619,7 @@ Reference the file from `docs.config.json`:
 { "theme": "./my-theme.json" }
 ```
 
-or with `flowdoc build ... --theme ./my-theme.json`. Invalid theme names, unknown tokens, and malformed diagram series report errors.
+or with `flowdoc build ... --theme ./my-theme.json`. `fontFiles` embeds local `.woff2`/`.woff`/`.ttf`/`.otf` files (resolved relative to the theme file) directly into the generated CSS as `@font-face` data URLs, so single-file reports, slides, and offline sites carry their custom fonts without extra requests. Invalid theme names, unknown tokens, malformed diagram series, and missing/unsupported font files report errors.
 
 Supported palette keys:
 

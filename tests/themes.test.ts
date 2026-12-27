@@ -184,4 +184,31 @@ describe('themes', () => {
     expect(html.match(/data-theme-option=/g)?.length).toBe(18);
     expect(readFileSync(join(out, 'assets', 'theme.css'), 'utf8')).toContain('--accent: #abcdef;');
   });
+
+  it('embeds custom theme font files as data URLs', () => {
+    const dir = join(temp, 'font-theme');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'Test.woff2'), Buffer.from('wOF2test'));
+    const theme = resolveTheme({
+      extends: 'flexoki',
+      fontSans: '"TestFont", sans-serif',
+      fontFiles: [{ family: 'TestFont', src: './Test.woff2', weight: 400, style: 'normal' }],
+    }, dir);
+    expect(theme.fontFiles?.[0].src).toMatch(/^data:font\/woff2;base64,/);
+    const css = themeCss(theme);
+    expect(css).toContain('@font-face {');
+    expect(css).toContain('font-family: "TestFont";');
+    expect(css).toContain('data:font/woff2;base64,');
+    expect(css).toContain('font-weight: 400;');
+    expect(css).toContain('font-style: normal;');
+
+    const themeFile = join(dir, 'theme.json');
+    writeFileSync(themeFile, JSON.stringify({ extends: 'flexoki', fontSans: '"TestFont", sans-serif', fontFiles: [{ family: 'TestFont', src: './Test.woff2' }] }));
+    const loaded = resolveTheme(themeFile);
+    expect(loaded.fontFiles?.[0].family).toBe('TestFont');
+
+    expect(() => resolveTheme({ fontFiles: [{ family: 'X', src: './missing.woff2' }] }, dir)).toThrow(/not found/);
+    writeFileSync(join(dir, 'bad.txt'), 'not a font');
+    expect(() => resolveTheme({ fontFiles: [{ family: 'X', src: './bad.txt' }] }, dir)).toThrow(/Unsupported theme font format/);
+  });
 });

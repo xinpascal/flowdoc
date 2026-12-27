@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { isAbsolute, resolve } from 'node:path';
+import { dirname, extname, isAbsolute, resolve } from 'node:path';
 
 export interface ThemeSyntax {
   red: string;
@@ -49,10 +49,19 @@ export interface ThemePalette {
   diagram: ThemeDiagram;
 }
 
+export interface ThemeFontFile {
+  family: string;
+  /** Original file path or data URL; local files are inlined as data URLs when the theme is loaded. */
+  src: string;
+  weight?: string;
+  style?: string;
+}
+
 export interface Theme {
   name: string;
   fontSans?: string;
   fontMono?: string;
+  fontFiles?: ThemeFontFile[];
   light: ThemePalette;
   dark: ThemePalette;
 }
@@ -301,6 +310,13 @@ export const PRESET_NAMES = Object.keys(PRESETS);
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
+const FONT_MIME: Record<string, string> = {
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+  '.otf': 'font/otf',
+};
+
 const PALETTE_KEYS = ['ink', 'panel', 'line', 'lineHover', 'lineActive', 'faint', 'muted', 'foreground', 'foregroundSecondary', 'accent', 'selection'] as const;
 const PALETTE_ALIASES: Record<string, string> = { body: 'foregroundSecondary', paper: 'foreground' };
 const SYNTAX_KEYS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'magenta', 'muted', 'comment'] as const;
@@ -309,6 +325,33 @@ const DIAGRAM_KEYS = ['bg', 'fg', 'fgOnLight', 'fgOnDark', 'muted', 'line', 'sur
 function stringField(value: unknown, label: string): string {
   if (typeof value !== 'string' || value.trim() === '') throw new Error(`Theme ${label} must be a non-empty string.`);
   return value.trim();
+}
+
+function parseFontFiles(value: unknown, baseDir: string): ThemeFontFile[] {
+  if (!Array.isArray(value)) throw new Error('Theme fontFiles must be an array.');
+  return value.map((item, index) => {
+    const label = `fontFiles[${index}]`;
+    if (!isRecord(item)) throw new Error(`Theme ${label} must be an object.`);
+    for (const key of Object.keys(item)) {
+      if (!['family', 'src', 'weight', 'style'].includes(key)) throw new Error(`Unknown theme option "${label}.${key}".`);
+    }
+    const family = stringField(item.family, `${label}.family`);
+    const rawSrc = stringField(item.src, `${label}.src`);
+    let src: string;
+    if (rawSrc.startsWith('data:')) {
+      src = rawSrc;
+    } else {
+      const path = isAbsolute(rawSrc) ? rawSrc : resolve(baseDir, rawSrc);
+      if (!existsSync(path)) throw new Error(`Theme font file not found: ${rawSrc}`);
+      const extension = extname(path).toLowerCase();
+      const mime = FONT_MIME[extension];
+      if (!mime) throw new Error(`Unsupported theme font format "${extension || rawSrc}". Use .woff2, .woff, .ttf, or .otf.`);
+      src = `data:${mime};base64,${readFileSync(path).toString('base64')}`;
+    }
+    const weight = item.weight === undefined ? undefined : typeof item.weight === 'number' ? String(item.weight) : stringField(item.weight, `${label}.weight`);
+    const style = item.style === undefined ? undefined : stringField(item.style, `${label}.style`);
+    return { family, src, ...(weight ? { weight } : {}), ...(style ? { style } : {}) };
+  });
 }
 
 function applyPaletteOverrides(base: ThemePalette, override: unknown, label: string): ThemePalette {
@@ -362,7 +405,7 @@ function readThemeObject(spec: unknown, baseDir: string, seen: Set<string>): The
     if (!isRecord(parsed)) throw new Error(`Theme file "${path}" must contain a JSON object.`);
     const next = new Set(seen);
     next.add(path);
-    return mergeThemeObject(parsed, baseDir, next);
+    return mergeThemeObject(parsed, dirname(path), next);
   }
   if (!isRecord(spec)) throw new Error('Theme must be a preset name, a theme file path, or an object.');
   return mergeThemeObject(spec, baseDir, seen);
@@ -370,12 +413,13 @@ function readThemeObject(spec: unknown, baseDir: string, seen: Set<string>): The
 
 function mergeThemeObject(obj: Record<string, unknown>, baseDir: string, seen: Set<string>): Theme {
   for (const key of Object.keys(obj)) {
-    if (!['extends', 'name', 'fontSans', 'fontMono', 'light', 'dark'].includes(key)) throw new Error(`Unknown theme option "${key}".`);
+    if (!['extends', 'name', 'fontSans', 'fontMono', 'fontFiles', 'light', 'dark'].includes(key)) throw new Error(`Unknown theme option "${key}".`);
   }
   const base = typeof obj.extends === 'string' ? readThemeObject(obj.extends, baseDir, seen) : clone(PRESETS.flexoki);
   base.name = obj.name !== undefined ? stringField(obj.name, 'name') : 'custom';
   if (obj.fontSans !== undefined) base.fontSans = stringField(obj.fontSans, 'fontSans');
   if (obj.fontMono !== undefined) base.fontMono = stringField(obj.fontMono, 'fontMono');
+  if (obj.fontFiles !== undefined) base.fontFiles = parseFontFiles(obj.fontFiles, baseDir);
   base.light = applyPaletteOverrides(base.light, obj.light, 'theme.light');
   base.dark = applyPaletteOverrides(base.dark, obj.dark, 'theme.dark');
   return base;
@@ -437,12 +481,27 @@ const diagramCss = (palette: ThemePalette, indent = '  '): string => {
   return lines.map((line) => `${indent}${line}`).join('\n');
 };
 
+function cssString(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function fontFaceCss(theme: Theme): string {
+  if (!theme.fontFiles || theme.fontFiles.length === 0) return '';
+  return theme.fontFiles
+    .map((font) => {
+      const weight = font.weight ? `  font-weight: ${font.weight};\n` : '';
+      const style = font.style ? `  font-style: ${font.style};\n` : '';
+      return `@font-face {\n  font-family: "${cssString(font.family)}";\n  src: url("${font.src}");\n${weight}${style}  font-display: swap;\n}\n`;
+    })
+    .join('');
+}
+
 export function themeCss(theme: Theme): string {
   const fonts = [
     theme.fontSans ? `  --font-sans: ${theme.fontSans};` : '',
     theme.fontMono ? `  --font-mono: ${theme.fontMono};` : '',
   ].filter(Boolean);
-  return `${fonts.length > 0 ? `:root {\n${fonts.join('\n')}\n}\n` : ''}html[data-theme="light"] {
+  return `${fontFaceCss(theme)}${fonts.length > 0 ? `:root {\n${fonts.join('\n')}\n}\n` : ''}html[data-theme="light"] {
   color-scheme: light;
 ${paletteCss(theme.light)}
 }
@@ -538,7 +597,7 @@ function themeBlockCss(entry: ThemeEntry): string {
     theme.fontSans ? `  --font-sans: ${theme.fontSans};` : '',
     theme.fontMono ? `  --font-mono: ${theme.fontMono};` : '',
   ].filter(Boolean);
-  return `${fonts.length > 0 ? `html[data-theme-preset="${id}"] {\n${fonts.join('\n')}\n}\n` : ''}html[data-theme-preset="${id}"][data-theme="light"] {\n  color-scheme: light;\n${scopedPaletteCss(theme.light)}\n}
+  return `${fontFaceCss(theme)}${fonts.length > 0 ? `html[data-theme-preset="${id}"] {\n${fonts.join('\n')}\n}\n` : ''}html[data-theme-preset="${id}"][data-theme="light"] {\n  color-scheme: light;\n${scopedPaletteCss(theme.light)}\n}
 html[data-theme-preset="${id}"][data-theme="dark"] {\n  color-scheme: dark;\n${scopedPaletteCss(theme.dark)}\n}
 html[data-theme-preset="${id}"][data-theme="light"] [data-pele-theme="auto"],
 html[data-theme-preset="${id}"] [data-pele-theme="light"] {\n${diagramCss(theme.light)}\n}
