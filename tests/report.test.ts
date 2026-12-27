@@ -183,4 +183,17 @@ The dataset covers only one quarter.
     expect(strictHtml).toContain('class="report-page no-script"');
     expect(strictHtml).toContain('Body.');
   });
+
+  it('builds a linked table of contents for multi-section reports', async () => {
+    const input = join(root, 'toc.md');
+    writeFileSync(input, '---\ntitle: TOC Report\n---\n\n## Summary\n\nText.\n\n### Details\n\nMore.\n\n## Next steps\n\nEnd.\n');
+    const result = await buildReport({ input, out: join(root, 'toc-out', 'report.html') });
+    const html = readFileSync(result.output, 'utf8');
+    expect(html).toContain('<nav class="report-toc" aria-label="Contents">');
+    expect(html).toContain('<a href="#summary">Summary</a>');
+    expect(html).toContain('<a href="#details">Details</a>');
+    expect(html).toContain('<a href="#next-steps">Next steps</a>');
+    expect(html).toContain('id="summary"');
+    expect(html).toContain('id="next-steps"');
+  });
 });

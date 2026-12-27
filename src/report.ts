@@ -64,6 +64,41 @@ function resolveOutputPaths(out: string | undefined, formats: ReportFormat[]): R
   return Object.fromEntries(formats.map((format) => [format, `${base}.${format}`])) as Record<ReportFormat, string>;
 }
 
+function reportTocHtml(doc: ParsedDoc): string {
+  const entries = doc.headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+  if (entries.length < 2) return '';
+  const link = (heading: ParsedDoc['headings'][number]): string => {
+    const id = doc.headingIds.get(heading.node);
+    if (!id) return '';
+    return `<a href="#${escapeHtml(id)}">${escapeHtml(heading.text)}</a>`;
+  };
+  const items: string[] = [];
+  let index = 0;
+  while (index < entries.length) {
+    const heading = entries[index];
+    if (heading.depth === 3) {
+      const content = link(heading);
+      if (content) items.push(`<li class="report-toc-h3">${content}</li>`);
+      index++;
+      continue;
+    }
+    const sub: string[] = [];
+    let next = index + 1;
+    while (next < entries.length && entries[next].depth === 3) {
+      const content = link(entries[next]);
+      if (content) sub.push(`<li>${content}</li>`);
+      next++;
+    }
+    const content = link(heading);
+    if (content || sub.length > 0) {
+      items.push(`<li class="report-toc-h2">${content}${sub.length > 0 ? `<ul class="report-toc-sub">${sub.join('')}</ul>` : ''}</li>`);
+    }
+    index = next;
+  }
+  if (items.length < 2) return '';
+  return `<nav class="report-toc" aria-label="Contents"><h2>Contents</h2><ul>${items.join('')}</ul></nav>`;
+}
+
 function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuildOptions, 'input'> = {}): PreparedReport {
   const { data } = splitFrontmatter(raw);
   const meta = parseReportMetadata(data as Record<string, unknown>);
@@ -73,6 +108,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const title = options.title?.trim() || meta.title || doc.title;
   const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false, allowRawHtml: options.allowRawHtml });
+  const toc = reportTocHtml(doc);
 
   const metaRows: [string, string][] = [];
   if (meta.agent) {
@@ -149,6 +185,7 @@ ${headScript}</head>
     ${meta.description ? `<p class="report-description">${escapeHtml(meta.description)}</p>` : ''}
     ${metaHtml ? `<dl class="report-meta">${metaHtml}</dl>` : ''}
   </header>
+  ${toc}
   <article class="markdown-doc report-body">
 ${body}
   </article>
