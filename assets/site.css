@@ -361,9 +361,13 @@ html[data-theme-preset="material-purple"] .markdown-doc > h4 { color: var(--fg-p
 .markdown-doc .doc-code pre { background: transparent; }
 
 .table-wrap { margin: 24px 0; overflow-x: auto; }
-.table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.table-wrap th, .table-wrap td { border-bottom: 1px solid var(--line-active); padding: 11px 12px; text-align: start; vertical-align: top; }
-.table-wrap th { color: var(--muted); font-weight: 500; }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 0.92rem; line-height: 1.5; }
+.table-wrap th, .table-wrap td { border-bottom: 1px solid color-mix(in srgb, var(--fg-secondary) 14%, transparent); padding: 8px 20px; text-align: start; vertical-align: middle; }
+.table-wrap thead th { background: transparent; color: var(--fg-secondary); font-weight: 600; border-top: 1px solid color-mix(in srgb, var(--fg-secondary) 8%, transparent); white-space: nowrap; }
+.table-wrap thead th:not(:last-child) { border-right: 1px solid color-mix(in srgb, var(--fg-secondary) 12%, transparent); }
+.table-wrap tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--accent) 3%, var(--ink)); }
+.table-wrap tbody tr td { transition: background 120ms ease; }
+.table-wrap tbody tr td:hover { background: color-mix(in srgb, var(--accent) 7%, var(--ink)); }
 .table-wrap td:first-child { color: var(--fg-secondary); }
 
 .doc-code {
