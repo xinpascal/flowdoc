@@ -102,5 +102,4 @@ order: 2
 ## Related pages
 
 - [Themes](./themes.md) — presets, custom theme JSON, and palette tokens.
-- [Heading numbering](./heading-numbers.md) — automatic numbering and exclusion markers.
-- [Outputs](./outputs.md) — format-specific behavior and limitations.
+- [Outputs](./outputs.md) — format-specific behavior, heading numbering, and limitations.

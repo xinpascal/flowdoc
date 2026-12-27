@@ -10,7 +10,7 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 describe('buildProject web output', () => {
   it('writes the static site and assets from the fixture content', async () => {
     const result = await buildProject({ input: 'fixtures/content', out, formats: ['web'] });
-    expect(result.pages).toHaveLength(21);
+    expect(result.pages).toHaveLength(20);
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<title>Introduction · flowdoc</title>');
     expect(readFileSync(join(out, 'mermaid', 'support.html'), 'utf8')).toContain('class="pele pele-flowchart"');
     expect(readFileSync(join(out, 'guide/getting-started.html'), 'utf8')).toContain('<title>Getting started · flowdoc</title>');

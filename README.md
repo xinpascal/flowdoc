@@ -765,7 +765,7 @@ flowdoc/
 The `fixtures/content` directory is a complete example documentation site:
 
 - `pages/index.md` — home page and overview
-- `docs/guide/` — getting started, configuration, outputs, themes, and heading numbering
+- `docs/guide/` — getting started, configuration, outputs (including heading numbering), and themes
 - `docs/markdown/syntax.md` — standard Markdown syntax with rendered examples and source
 - `docs/markdown/extensions.md` — flowdoc extensions with rendered examples and source
 - `docs/mermaid/support.md` — examples for every Mermaid diagram type supported by Pele
