@@ -9,7 +9,7 @@ import { buildReportDocx } from './docx.js';
 import { escapeHtml, renderMarkdownHtml, reportStatusLabel } from './html.js';
 import { parseDocFile, splitFrontmatter } from './markdown.js';
 import { Rasterizer } from './raster.js';
-import { parseReportMetadata, type ReportMetadata } from './reportMeta.js';
+import { parseReportMetadata, reportFooterText, type ReportMetadata } from './reportMeta.js';
 import { resolveSiteThemes, themeCss, type Theme, type ThemeEntry } from './themes.js';
 import type { ParsedDoc } from './types.js';
 
@@ -142,6 +142,10 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   if (meta.version) metaRows.push(['Version', meta.version]);
   if (meta.confidence) metaRows.push(['Confidence', meta.confidence]);
   const metaHtml = metaRows.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
+  const footerText = reportFooterText(meta);
+  const logoSrc = meta.logo ? dataUrlFor(meta.logo, doc) : undefined;
+  const logoHtml = logoSrc ? `<img class="report-logo" src="${escapeHtml(logoSrc)}" alt="${escapeHtml(meta.organization || 'Logo')}" />` : '';
+  const organizationHtml = meta.organization ? `<span class="report-eyebrow report-organization">${escapeHtml(meta.organization)}</span>` : '';
   const status = meta.status;
   const statusPill = status ? `<span class="report-status-pill" data-state="${escapeHtml(status)}">${escapeHtml(reportStatusLabel(status))}</span>` : '';
   const sources = meta.sources?.length
@@ -202,7 +206,8 @@ ${headScript}</head>
 <body class="report-page${options.noScript ? ' no-script' : ''}">
 <main class="report-shell">
   <header class="report-cover">
-    <div class="report-eyebrow-row">${statusPill}${meta.audience ? `<span class="report-eyebrow">${escapeHtml(meta.audience)}</span>` : ''}</div>
+    ${logoHtml}
+    <div class="report-eyebrow-row">${statusPill}${organizationHtml}${meta.audience ? `<span class="report-eyebrow">${escapeHtml(meta.audience)}</span>` : ''}</div>
     <h1>${escapeHtml(title)}</h1>
     ${meta.description ? `<p class="report-description">${escapeHtml(meta.description)}</p>` : ''}
     ${metaHtml ? `<dl class="report-meta">${metaHtml}</dl>` : ''}
@@ -213,6 +218,7 @@ ${body}
   </article>
   ${review}
   ${sources}
+  <footer class="report-footer">${escapeHtml(footerText)}</footer>
 </main>
 ${bodyScript}</body>
 </html>
@@ -225,7 +231,7 @@ export function printReportHtml(inputPath: string, raw: string, options: Omit<Re
   return { html: prepared.html, title: prepared.title };
 }
 
-async function writeReportPdf(html: string, outPath: string, browser: Browser, theme: Theme): Promise<void> {
+async function writeReportPdf(html: string, outPath: string, browser: Browser, theme: Theme, footerText?: string): Promise<void> {
   const page = await browser.newPage();
   try {
     await page.setContent(html, { waitUntil: 'load' });
@@ -236,6 +242,10 @@ async function writeReportPdf(html: string, outPath: string, browser: Browser, t
         image.addEventListener('error', () => resolveLoad(), { once: true });
       }))));
     });
+    const pageNumbers = '<span class="pageNumber"></span> / <span class="totalPages"></span>';
+    const footerTemplate = footerText
+      ? `<div style="width:100%;font-family:Arial,sans-serif;font-size:8px;color:${theme.light.muted};padding:0 18mm;display:flex;justify-content:space-between;align-items:center"><span>${escapeHtml(footerText)}</span><span>${pageNumbers}</span></div>`
+      : `<div style="width:100%;font-size:8px;color:${theme.light.muted};padding:0 18mm;text-align:center">${pageNumbers}</div>`;
     const pdf = await page.pdf({
       format: 'A4',
       printBackground: true,
@@ -243,7 +253,7 @@ async function writeReportPdf(html: string, outPath: string, browser: Browser, t
       outline: true,
       displayHeaderFooter: true,
       headerTemplate: '<span></span>',
-      footerTemplate: `<div style="width:100%;font-size:8px;color:${theme.light.muted};padding:0 18mm;text-align:center"><span class="pageNumber"></span> / <span class="totalPages"></span></div>`,
+      footerTemplate,
       margin: { top: '18mm', bottom: '18mm', left: '18mm', right: '18mm' },
     });
     writeFileSync(outPath, pdf);
@@ -286,7 +296,7 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
         const data = Buffer.from(prepared.html);
         outputs.push({ format, path, bytes: data.length, sha256: sha256(data) });
       } else if (format === 'pdf') {
-        await writeReportPdf(prepared.html, path, browser!, prepared.entry.theme);
+        await writeReportPdf(prepared.html, path, browser!, prepared.entry.theme, reportFooterText(prepared.meta));
         const data = readFileSync(path);
         outputs.push({ format, path, bytes: data.length, sha256: sha256(data) });
       } else {

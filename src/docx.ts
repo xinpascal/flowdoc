@@ -32,7 +32,7 @@ import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
-import type { ReportMetadata } from './reportMeta.js';
+import { reportFooterText, type ReportMetadata } from './reportMeta.js';
 import { indexXrefs, type XrefState } from './xrefs.js';
 import { headingLabel } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
@@ -961,6 +961,24 @@ export async function buildReportDocx(
   const children: (Paragraph | Table)[] = [];
   const title = titleOverride?.trim() || meta.title || reportDoc.title;
   const description = meta.description || reportDoc.description;
+  if (meta.logo) {
+    const logoPath = localAssetPath(meta.logo, reportDoc);
+    if (logoPath) {
+      try {
+        const logo = await rasterizer.imageFile(logoPath);
+        children.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [imageRun(logo, meta.organization || 'Logo', 180)] }));
+      } catch {
+        // Missing or unreadable logo is non-fatal for DOCX output.
+      }
+    }
+  }
+  if (meta.organization) {
+    children.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: meta.status ? 0 : 1400, after: 120 },
+      children: [new TextRun({ text: meta.organization, bold: true, size: 20, font: style.font, color: style.muted })],
+    }));
+  }
   const statusLabels: Record<string, string> = {
     draft: 'Draft',
     'needs-review': 'Needs review',
@@ -1087,14 +1105,21 @@ export async function buildReportDocx(
       },
       footers: {
         default: new Footer({
-          children: [new Paragraph({
-            alignment: AlignmentType.CENTER,
-            children: [
-              new TextRun({ children: [PageNumber.CURRENT], size: 16, font: style.font, color: style.muted }),
-              new TextRun({ text: ' / ', size: 16, font: style.font, color: style.muted }),
-              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: style.font, color: style.muted }),
-            ],
-          })],
+          children: [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              spacing: { after: 30 },
+              children: [new TextRun({ text: reportFooterText(meta), size: 14, font: style.font, color: style.muted })],
+            }),
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [
+                new TextRun({ children: [PageNumber.CURRENT], size: 16, font: style.font, color: style.muted }),
+                new TextRun({ text: ' / ', size: 16, font: style.font, color: style.muted }),
+                new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: style.font, color: style.muted }),
+              ],
+            }),
+          ],
         }),
       },
       children,
