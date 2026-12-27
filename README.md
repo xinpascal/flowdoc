@@ -61,9 +61,12 @@ const result = await renderReport('./report.md', {
 
 const diagnostics = checkReport('./report.md');
 const diff = diffReports('./report.v1.md', './report.md');
+
+// Or pass Markdown content directly (no temporary file needed by the caller):
+const inline = await renderReport({ markdown: '---\ntitle: Draft\n---\n\nHello.' }, { out: './draft.html' });
 ```
 
-Exported helpers include the high-level aliases `renderReport`, `checkReport`, and `renderSlides`, the lower-level `buildReport`, `buildProject`, `buildSlides`, `diffReports`, `renderMarkdownHtml`, `parseDocFile`, `parseReportMetadata`, `sanitizeRawHtml`, `registerBlockPlugin` / `loadBlockPlugins`, `listTemplates` / `getTemplate` / `initProject`, along with their TypeScript option/result types.
+Exported helpers include the high-level aliases `renderReport`, `checkReport`, and `renderSlides` (accepting a file/directory path or `{ markdown }`), the lower-level `buildReport`, `buildProject`, `buildSlides`, `diffReports`, `renderMarkdownHtml`, `parseDocFile`, `parseReportMetadata`, `sanitizeRawHtml`, `registerBlockPlugin` / `loadBlockPlugins`, `listTemplates` / `getTemplate` / `initProject`, along with their TypeScript option/result types.
 
 ### From source
 

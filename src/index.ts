@@ -36,6 +36,9 @@ export {
 export type { BuildOptions, HeadingInfo, ParsedDoc, SiteModel } from './types.js';
 export { resolveSiteThemes, themeCss, type ResolvedSiteThemes, type Theme, type ThemeEntry } from './themes.js';
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { checkInput as checkInputImpl } from './check.js';
 import type { CheckResult as CheckResultType } from './check.js';
 import { buildReport as buildReportImpl, type ReportBuildOptions as ReportOptions } from './report.js';
@@ -43,14 +46,41 @@ import type { ReportBuildResult as ReportResult } from './report.js';
 import { buildSlides as buildSlidesImpl, type SlidesBuildOptions as SlidesOptions } from './slides.js';
 import type { SlidesBuildResult as SlidesResult } from './slides.js';
 
-export async function renderReport(input: string, options: Omit<ReportOptions, 'input'> = {}): Promise<ReportResult> {
-  return buildReportImpl({ input, ...options });
+export type MarkdownInput = string | { markdown: string };
+
+function createTempMarkdown(markdown: string): { dir: string; path: string } {
+  const dir = mkdtempSync(join(tmpdir(), 'flowdoc-api-'));
+  const path = join(dir, 'report.md');
+  writeFileSync(path, markdown);
+  return { dir, path };
 }
 
-export function checkReport(input: string, options: { allowRawHtml?: boolean } = {}): CheckResultType {
-  return checkInputImpl(input, options);
+export async function renderReport(input: MarkdownInput, options: Omit<ReportOptions, 'input'> = {}): Promise<ReportResult> {
+  if (typeof input === 'string') return buildReportImpl({ input, ...options });
+  const temp = createTempMarkdown(input.markdown);
+  try {
+    return await buildReportImpl({ input: temp.path, ...options });
+  } finally {
+    rmSync(temp.dir, { recursive: true, force: true });
+  }
 }
 
-export async function renderSlides(input: string, options: Omit<SlidesOptions, 'input'> = {}): Promise<SlidesResult> {
-  return buildSlidesImpl({ input, ...options });
+export function checkReport(input: MarkdownInput, options: { allowRawHtml?: boolean; assetRoot?: string; strict?: boolean } = {}): CheckResultType {
+  if (typeof input === 'string') return checkInputImpl(input, options);
+  const temp = createTempMarkdown(input.markdown);
+  try {
+    return checkInputImpl(temp.path, options);
+  } finally {
+    rmSync(temp.dir, { recursive: true, force: true });
+  }
+}
+
+export async function renderSlides(input: MarkdownInput, options: Omit<SlidesOptions, 'input'> = {}): Promise<SlidesResult> {
+  if (typeof input === 'string') return buildSlidesImpl({ input, ...options });
+  const temp = createTempMarkdown(input.markdown);
+  try {
+    return await buildSlidesImpl({ input: temp.path, ...options });
+  } finally {
+    rmSync(temp.dir, { recursive: true, force: true });
+  }
 }

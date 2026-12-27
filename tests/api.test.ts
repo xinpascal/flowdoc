@@ -25,4 +25,15 @@ describe('public library API', () => {
     expect(readFileSync(slides.output, 'utf8')).toContain('API Deck');
     expect(sanitizeRawHtml('<script>x</script>ok')).toBe('ok');
   });
+
+  it('accepts inline markdown objects in library helpers', async () => {
+    expect(checkReport({ markdown: '---\ntitle: Inline\n---\n\nBody.\n' }).ok).toBe(true);
+    const reportOut = join(root, 'inline-api', 'report.html');
+    const rendered = await renderReport({ markdown: '---\ntitle: API Inline\n---\n\nHello from object.\n' }, { out: reportOut });
+    expect(readFileSync(rendered.output, 'utf8')).toContain('Hello from object.');
+    const deckOut = join(root, 'inline-api', 'deck.html');
+    const slides = await renderSlides({ markdown: '---\ntitle: Inline Deck\n---\n\n# One\n\nHi\n' }, { out: deckOut });
+    expect(slides.slides).toBe(2);
+    expect(readFileSync(deckOut, 'utf8')).toContain('Inline Deck');
+  });
 });
