@@ -61,7 +61,7 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
       cpSync(join(toolAssets, 'playground.css'), join(assetsDir, 'playground.css'));
       cpSync(join(toolAssets, 'playground.js'), join(assetsDir, 'playground.js'));
       const require = createRequire(import.meta.url);
-      cpSync(require.resolve('pele/global'), join(assetsDir, 'pele.global.js'));
+      cpSync(require.resolve('@flowdoc/pele/global'), join(assetsDir, 'pele.global.js'));
       writeFileSync(join(out, 'playground.html'), renderPlaygroundHtml(site));
     }
     const { docsDir, homeDir } = docsRoot(options.input);

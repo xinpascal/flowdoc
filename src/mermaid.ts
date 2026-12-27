@@ -1,4 +1,4 @@
-import { render } from 'pele';
+import { render } from '@flowdoc/pele';
 import type { MermaidResult } from './types.js';
 
 let counter = 0;

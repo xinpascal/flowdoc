@@ -13,8 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@flowdoc/pele": "^1.13.0",
     "docx": "^9.5.1",
-    "pele": "file:../pele",
     "playwright-core": "^1.56.1",
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
