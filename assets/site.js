@@ -215,10 +215,61 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
+    const reportBody = document.querySelector('.report-body');
+    if (reportBody) {
+      reportBody.querySelectorAll('h2[id], h3[id]').forEach((heading) => {
+        if (!(heading instanceof HTMLElement)) return;
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'review-comment-toggle';
+        toggle.textContent = 'Comment';
+        toggle.setAttribute('aria-expanded', 'false');
+        let note = null;
+        toggle.addEventListener('click', () => {
+          if (note) {
+            note.remove();
+            note = null;
+            toggle.setAttribute('aria-expanded', 'false');
+            return;
+          }
+          note = document.createElement('div');
+          note.className = 'review-comment-note';
+          const input = document.createElement('textarea');
+          input.rows = 2;
+          input.placeholder = 'Comment on this section';
+          input.dataset.reviewSectionInput = '';
+          input.dataset.reviewSectionId = heading.id;
+          input.dataset.reviewSectionTitle = (heading.textContent || '').replace(/Comment\s*$/, '').trim();
+          const actions = document.createElement('div');
+          actions.className = 'review-comment-note-actions';
+          const close = document.createElement('button');
+          close.type = 'button';
+          close.textContent = 'Remove';
+          close.addEventListener('click', () => {
+            note?.remove();
+            note = null;
+            toggle.setAttribute('aria-expanded', 'false');
+          });
+          actions.appendChild(close);
+          note.append(input, actions);
+          heading.insertAdjacentElement('afterend', note);
+          toggle.setAttribute('aria-expanded', 'true');
+          input.focus();
+        });
+        heading.appendChild(toggle);
+      });
+    }
     buttons.forEach((button) => {
       button.addEventListener('click', async () => {
         const decision = button.dataset.reviewDecision;
         if (!decision) return;
+        const sectionComments = [...document.querySelectorAll('[data-review-section-input]')]
+          .map((input) => ({
+            section: input.dataset.reviewSectionTitle || '',
+            headingId: input.dataset.reviewSectionId || '',
+            comment: input instanceof HTMLTextAreaElement ? input.value.trim() : '',
+          }))
+          .filter((item) => item.comment !== '');
         const payload = {
           decision,
           comment: commentEl instanceof HTMLTextAreaElement ? commentEl.value.trim() : '',
@@ -227,6 +278,7 @@
           report: reportName,
           title: reviewForm.dataset.title || '',
           version: reviewForm.dataset.version || '',
+          sectionComments,
         };
         buttons.forEach((item) => { item.disabled = true; });
         setStatus('Submitting…', 'pending');

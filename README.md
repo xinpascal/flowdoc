@@ -310,9 +310,9 @@ Organizations can brand a report with `organization`, `logo` (local path or HTTP
 
 ### Review and approval loop
 
-Add `review: true` to report front matter to include a review form at the end of the HTML report. A reviewer can enter their name and a comment, then choose **Approve** or **Request changes**:
+Add `review: true` to report front matter to include a review form at the end of the HTML report. Each H2/H3 heading gets a **Comment** button for attaching section-specific annotations. A reviewer can enter their name, overall comment, and section comments, then choose **Approve** or **Request changes**:
 
-- under `flowdoc serve ./report.md`, submitting posts to `/__flowdoc/review` and saves `report.review.json` next to the Markdown source (with `reportHash`, `decision`, `reviewer`, `comment`, `reviewedAt`, and `savedAt`); `GET /__flowdoc/review` returns the latest saved review
+- under `flowdoc serve ./report.md`, submitting posts to `/__flowdoc/review` and saves `report.review.json` next to the Markdown source (with `reportHash`, `decision`, `reviewer`, `comment`, `sectionComments: [{ section, headingId, comment }]`, `reviewedAt`, and `savedAt`); `GET /__flowdoc/review` returns the latest saved review
 - for a standalone HTML file, submitting downloads the same JSON payload so it can be sent back to the agent
 - agents can read the saved decision through the MCP `read_review` tool or by reading the JSON file directly
 

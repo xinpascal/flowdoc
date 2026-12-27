@@ -91,7 +91,13 @@ describe('flowdoc serve', () => {
       const response = await fetch(`${handle.url}__flowdoc/review`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ decision: 'changes-requested', reviewer: 'Reviewer A', comment: 'Clarify risk section.', reviewedAt: '2026-12-27T12:00:00.000Z' }),
+        body: JSON.stringify({
+          decision: 'changes-requested',
+          reviewer: 'Reviewer A',
+          comment: 'Clarify risk section.',
+          reviewedAt: '2026-12-27T12:00:00.000Z',
+          sectionComments: [{ section: 'Summary', headingId: 'summary', comment: 'Add latency numbers.' }, { section: 'Empty', comment: '   ' }],
+        }),
       });
       expect(response.status).toBe(200);
       const saved = await response.json() as { ok: boolean; path: string; review: Record<string, unknown> };
@@ -103,6 +109,7 @@ describe('flowdoc serve', () => {
         decision: 'changes-requested',
         reviewer: 'Reviewer A',
         comment: 'Clarify risk section.',
+        sectionComments: [{ section: 'Summary', headingId: 'summary', comment: 'Add latency numbers.' }],
         reviewedAt: '2026-12-27T12:00:00.000Z',
       });
       expect(typeof saved.review.reportHash).toBe('string');
@@ -118,6 +125,12 @@ describe('flowdoc serve', () => {
         body: JSON.stringify({ decision: 'maybe' }),
       });
       expect(invalid.status).toBe(400);
+      const badSections = await fetch(`${handle.url}__flowdoc/review`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ decision: 'approved', sectionComments: 'nope' }),
+      });
+      expect(badSections.status).toBe(400);
     } finally {
       await handle.close();
     }

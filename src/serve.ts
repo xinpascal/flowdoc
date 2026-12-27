@@ -198,8 +198,25 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
           const raw = readFileSync(inputPath, 'utf8');
           const { data } = splitFrontmatter(raw);
           const meta = parseReportMetadata(data as Record<string, unknown>);
+          if (body.sectionComments !== undefined && !Array.isArray(body.sectionComments)) {
+            sendJson(response, 400, { ok: false, error: 'sectionComments must be an array.' });
+            return;
+          }
           const reviewer = typeof body.reviewer === 'string' ? body.reviewer.trim().slice(0, 200) : '';
           const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 10000) : '';
+          const sectionComments = Array.isArray(body.sectionComments)
+            ? body.sectionComments.slice(0, 50).flatMap((item) => {
+                if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+                const record = item as Record<string, unknown>;
+                const text = typeof record.comment === 'string' ? record.comment.trim().slice(0, 5000) : '';
+                if (!text) return [];
+                return [{
+                  section: typeof record.section === 'string' ? record.section.trim().slice(0, 300) : '',
+                  headingId: typeof record.headingId === 'string' ? record.headingId.trim().slice(0, 120) : '',
+                  comment: text,
+                }];
+              })
+            : [];
           const reviewedAt = typeof body.reviewedAt === 'string' && !Number.isNaN(Date.parse(body.reviewedAt)) ? body.reviewedAt : new Date().toISOString();
           const review = {
             report: basename(inputPath),
@@ -209,6 +226,7 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
             decision,
             reviewer,
             comment,
+            sectionComments,
             reviewedAt,
             savedAt: new Date().toISOString(),
           };
