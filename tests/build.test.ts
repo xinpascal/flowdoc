@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -97,6 +97,24 @@ describe('buildProject web output', () => {
     } finally {
       rmSync(dirA, { recursive: true, force: true });
       rmSync(dirB, { recursive: true, force: true });
+    }
+  });
+
+  it('supports offline mode for site builds and records it in the manifest', async () => {
+    const inputDir = mkdtempSync(join(tmpdir(), 'flowdoc-offline-site-'));
+    const out = mkdtempSync(join(tmpdir(), 'flowdoc-offline-out-'));
+    try {
+      mkdirSync(join(inputDir, 'docs'), { recursive: true });
+      writeFileSync(join(inputDir, 'docs', 'index.md'), '# Offline\n\n![Remote](https://example.com/image.png)\n');
+      const result = await buildProject({ input: inputDir, out, formats: ['web'], offline: true, manifest: true });
+      const html = readFileSync(join(out, 'index.html'), 'utf8');
+      expect(html).not.toContain('https://example.com/image.png');
+      expect(html).toContain('Remote');
+      const manifest = JSON.parse(readFileSync(result.manifest!, 'utf8'));
+      expect(manifest.options.offline).toBe(true);
+    } finally {
+      rmSync(inputDir, { recursive: true, force: true });
+      rmSync(out, { recursive: true, force: true });
     }
   });
 });

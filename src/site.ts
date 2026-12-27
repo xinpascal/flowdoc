@@ -33,7 +33,7 @@ function slugFor(docsDir: string, file: string): { slug: string; outFile: string
   return { slug: rel, outFile: `${rel}.html` };
 }
 
-function readSiteConfig(input: string): { title?: string; theme?: unknown; headingNumbers?: unknown; playground?: unknown; allowRawHtml?: unknown } {
+function readSiteConfig(input: string): { title?: string; theme?: unknown; headingNumbers?: unknown; playground?: unknown; allowRawHtml?: unknown; offline?: unknown } {
   const path = join(input, 'docs.config.json');
   if (!existsSync(path)) return {};
   try {
@@ -52,7 +52,7 @@ export function formatDirName(name: string): string {
     .join(' ');
 }
 
-export function loadSite(input: string, title?: string, themeOverride?: string, headingNumbers?: boolean, playground?: boolean, allowRawHtml?: boolean): SiteModel {
+export function loadSite(input: string, title?: string, themeOverride?: string, headingNumbers?: boolean, playground?: boolean, allowRawHtml?: boolean, offline?: boolean): SiteModel {
   const docsDir = existsSync(join(input, 'docs')) && statSync(join(input, 'docs')).isDirectory() ? join(input, 'docs') : input;
   const config = readSiteConfig(input);
   const catalog = resolveSiteThemes(config.theme, themeOverride, input, process.cwd());
@@ -97,6 +97,7 @@ export function loadSite(input: string, title?: string, themeOverride?: string, 
     headingNumbers: numbering,
     playground: playground === true || config.playground === true,
     allowRawHtml: allowRawHtml === true || config.allowRawHtml === true,
+    offline: offline === true || config.offline === true,
     docs: allDocs,
     home,
   };

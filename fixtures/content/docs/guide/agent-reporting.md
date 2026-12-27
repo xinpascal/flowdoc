@@ -76,7 +76,7 @@ Local images, logos, and data sources referenced by a report or slide deck must 
 
 ## Offline mode
 
-Use `--offline` with `flowdoc report` or `flowdoc slides` to block remote images: Markdown and raw-HTML remote images are replaced with alt text, the CSP `img-src` loses HTTP(S), and local images are still inlined. `flowdoc check` warns about remote images with `REMOTE_IMAGE`.
+Use `--offline` with `flowdoc build`, `flowdoc report`, or `flowdoc slides` (or `"offline": true` in `docs.config.json`) to block remote images: Markdown and raw-HTML remote images are replaced with alt text, the CSP `img-src` loses HTTP(S), and local images are still inlined. `flowdoc check` warns about remote images with `REMOTE_IMAGE`.
 
 ## Redacting sensitive content
 

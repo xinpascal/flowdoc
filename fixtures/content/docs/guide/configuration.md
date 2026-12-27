@@ -43,6 +43,7 @@ flowdoc build <input> [options]
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   --plugin <file>        Load a custom block plugin module (repeatable)
   --manifest             Write manifest.json in the output with hashes and options
+  --offline              Block remote images (replace with alt text)
   -h, --help             Show help
 ```
 

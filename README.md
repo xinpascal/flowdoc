@@ -170,6 +170,7 @@ Create `docs.config.json` at the root of the content directory:
 | `headingNumbers` | boolean | Number document titles and headings automatically. Defaults to `false`. |
 | `playground` | boolean | Generate the static Mermaid Playground page in web output. Defaults to `false`. |
 | `allowRawHtml` | boolean | Trust raw HTML in Markdown and skip sanitization/warnings. Defaults to `false` (unsafe markup is sanitized). |
+| `offline` | boolean | Block remote images in web/PDF output (replace with alt text). Defaults to `false`. |
 
 Command-line options override `docs.config.json`. `docs.config.json` is not copied to the output directory.
 
@@ -188,6 +189,7 @@ flowdoc build <input> [options]
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   --plugin <file>        Load a custom block plugin module (repeatable)
   --manifest             Write manifest.json in the output with input/output hashes and options
+  --offline              Block remote images (replace with alt text)
   -h, --help             Show help
 
 flowdoc check <input> [--json]
@@ -357,7 +359,7 @@ Organizations can brand a report with `organization`, `logo` (local path or HTTP
 
 ### Offline mode
 
-`flowdoc report --offline` and `flowdoc slides --offline` produce deliverables that make no remote image requests:
+`flowdoc build --offline` (or `"offline": true` in `docs.config.json`), `flowdoc report --offline`, and `flowdoc slides --offline` produce deliverables that make no remote image requests:
 
 - remote Markdown/raw-HTML images are replaced by their alt text (local images are still inlined)
 - the CSP `img-src` is restricted to `data: blob: 'self' file:`
