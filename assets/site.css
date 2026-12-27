@@ -698,3 +698,7 @@ html[data-theme="dark"] .report-decision { --report-decision-color: #f59e0b; }
   .report-details > summary { list-style: none; }
   .report-details > summary::marker { content: ""; }
 }
+
+.report-chart { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.report-chart-svg { overflow-x: auto; }
+.report-chart-svg svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }

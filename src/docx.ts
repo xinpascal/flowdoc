@@ -29,6 +29,7 @@ import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
+import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import type { ReportMetadata } from './reportMeta.js';
@@ -496,6 +497,7 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
       if (report.kind === 'details') label = report.attrs.title || 'Details';
       else if (report.kind === 'evidence') label = report.attrs.title || 'Evidence';
       else if (report.kind === 'datatable') label = report.attrs.title || 'Data';
+      else if (report.kind === 'chart') label = report.attrs.title || 'Chart';
       let color = ctx.style.primary;
       if (report.kind === 'status') {
         const state = report.attrs.state || 'draft';
@@ -515,6 +517,17 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
         const loaded = loadDataTable(report.attrs.src, ctx.doc);
         if (loaded.error) out.push(paragraph([textRun(ctx, loaded.error, { color: ctx.style.critical })]));
         else out.push(docxDataTable(ctx, loaded.table!));
+      } else if (report.kind === 'chart' && report.attrs.src) {
+        const loaded = loadDataTable(report.attrs.src, ctx.doc);
+        if (loaded.error) out.push(paragraph([textRun(ctx, loaded.error, { color: ctx.style.critical })]));
+        else {
+          const chart = renderChartSvg(loaded.table!, { type: report.attrs.type, x: report.attrs.x, y: report.attrs.y });
+          if (chart.error || !chart.svg) out.push(paragraph([textRun(ctx, chart.error || 'Chart could not be rendered.', { color: ctx.style.critical })]));
+          else {
+            const png = await ctx.rasterizer.diagram(chart.svg, chart.width, chart.height);
+            out.push(paragraph([imageRun(png, report.attrs.title || 'Chart', ctx.contentWidth)], { alignment: AlignmentType.CENTER }));
+          }
+        }
       } else {
         out.push(...(await blockChildren(report.children, ctx, listDepth)));
       }

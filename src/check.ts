@@ -3,6 +3,7 @@ import { basename, dirname, posix, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { Nodes } from 'mdast';
 import { localAssetPath } from './assets.js';
+import { renderChartSvg } from './chart.js';
 import { loadDataTable } from './dataTable.js';
 import { asReportBlock } from './extensions.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference } from './footnotes.js';
@@ -369,7 +370,7 @@ export function checkInput(input: string): CheckResult {
       }
 
       const reportBlock = asReportBlock(node);
-      if (reportBlock?.kind === 'datatable' && reportBlock.attrs.src) {
+      if ((reportBlock?.kind === 'datatable' || reportBlock?.kind === 'chart') && reportBlock.attrs.src) {
         const loaded = loadDataTable(reportBlock.attrs.src, doc);
         if (loaded.error) {
           diagnostics.push({
@@ -380,6 +381,18 @@ export function checkInput(input: string): CheckResult {
             message: loaded.error,
             hint: 'Check the src path and that the file is valid CSV, TSV, or JSON.',
           });
+        } else if (reportBlock.kind === 'chart') {
+          const chart = renderChartSvg(loaded.table!, { type: reportBlock.attrs.type, x: reportBlock.attrs.x, y: reportBlock.attrs.y });
+          if (chart.error) {
+            diagnostics.push({
+              severity: 'error',
+              code: 'INVALID_CHART',
+              file,
+              ...at(node),
+              message: chart.error,
+              hint: 'Use bar, line, or pie and ensure the selected columns contain numeric values.',
+            });
+          }
         }
         return;
       }

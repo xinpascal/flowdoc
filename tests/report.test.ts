@@ -74,6 +74,9 @@ Hidden detail content.
 :::datatable src="./data.json" title="JSON data"
 :::
 
+:::chart type="bar" src="./data.csv" x="name" y="score" title="Score chart"
+:::
+
 ![Logo](./logo.svg)
 `
     );
@@ -114,6 +117,9 @@ Hidden detail content.
     expect(html).toContain('>98.4</td>');
     expect(html).toContain('<div class="report-block-label">JSON data</div>');
     expect(html).toContain('>gamma</td>');
+    expect(html).toContain('class="report-chart"');
+    expect(html).toContain('aria-label="bar chart"');
+    expect(html).toContain('<div class="report-block-label">Score chart</div>');
   });
 
   it('writes report.html into an output directory', async () => {

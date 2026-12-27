@@ -2,6 +2,7 @@ import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Par
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
+import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
@@ -313,9 +314,21 @@ function reportDataTableHtml(node: ReportBlockNode, doc: ParsedDoc, options?: Re
   return `<section class="report-datatable">${title}${node.children.map((child) => renderBlock(child, doc, options)).join('')}</section>`;
 }
 
+function reportChartHtml(node: ReportBlockNode, doc: ParsedDoc): string {
+  const src = node.attrs.src;
+  if (!src) return '<pre class="report-error">Chart block requires a src attribute.</pre>';
+  const loaded = loadDataTable(src, doc);
+  if (loaded.error) return `<pre class="report-error">${escapeHtml(loaded.error)}</pre>`;
+  const chart = renderChartSvg(loaded.table!, { type: node.attrs.type, x: node.attrs.x, y: node.attrs.y });
+  if (chart.error) return `<pre class="report-error">${escapeHtml(chart.error)}</pre>`;
+  const title = node.attrs.title ? `<div class="report-block-label">${escapeHtml(node.attrs.title)}</div>` : '';
+  return `<section class="report-chart">${title}<div class="report-chart-svg">${chart.svg}</div></section>`;
+}
+
 function reportBlockHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
   if (node.kind === 'metrics') return reportMetricsHtml(node, doc, options);
   if (node.kind === 'datatable') return reportDataTableHtml(node, doc, options);
+  if (node.kind === 'chart') return reportChartHtml(node, doc);
   const body = node.children.map((child) => renderBlock(child, doc, options)).join('');
   if (node.kind === 'status') {
     const state = node.attrs.state || 'draft';

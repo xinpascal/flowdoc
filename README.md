@@ -247,9 +247,14 @@ Collapsible on the web; expanded in PDF and DOCX.
 
 :::datatable src="./benchmark.csv" title="Benchmark data"
 :::
+
+:::chart type="bar" src="./benchmark.csv" x="metric" y="current" title="Current metrics"
+:::
 ```
 
 `datatable` loads CSV, TSV, or JSON data relative to the Markdown file and renders a sortable table in HTML. JSON supports an array of objects, an array of arrays, or `{ "columns": [...], "rows": [...] }`.
+
+`chart` renders lightweight inline SVG charts from the same data sources with `type="bar"`, `type="line"`, or `type="pie"`; `x` and `y` select columns and default to the first label column and first numeric column. DOCX embeds a rasterized version of the chart.
 
 ### Report templates
 

@@ -89,3 +89,6 @@ The hidden content is collapsed in the website and expanded in PDF/DOCX.
 
 :::datatable src="./benchmark.csv" title="Benchmark data"
 :::
+
+:::chart type="bar" src="./benchmark.csv" x="metric" y="current" title="Current metrics"
+:::

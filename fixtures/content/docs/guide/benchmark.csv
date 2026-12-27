@@ -1,4 +1,4 @@
 metric,current,previous,change
-Test pass rate,98.4%,97.2%,+1.2%
-Coverage,87%,82.8%,+4.2%
-Response time,142ms,160ms,-18ms
+Test pass rate (%),98.4,97.2,1.2
+Coverage (%),87,82.8,4.2
+Response time (ms),142,160,-18
