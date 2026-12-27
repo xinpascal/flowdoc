@@ -235,7 +235,21 @@ Waiting for the migration window to be approved.
 :::decision owner="Architecture review"
 Approve migration on Saturday?
 :::
+
+:::details title="Raw logs"
+Collapsible on the web; expanded in PDF and DOCX.
+:::
+
+:::evidence
+- Benchmark run 001
+- Review checklist
+:::
+
+:::datatable src="./benchmark.csv" title="Benchmark data"
+:::
 ```
+
+`datatable` loads CSV, TSV, or JSON data relative to the Markdown file and renders a sortable table in HTML. JSON supports an array of objects, an array of arrays, or `{ "columns": [...], "rows": [...] }`.
 
 ### Report templates
 

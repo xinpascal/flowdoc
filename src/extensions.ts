@@ -51,7 +51,7 @@ export interface FileNode {
   size?: string;
 }
 
-export type ReportBlockKind = 'summary' | 'status' | 'metrics' | 'actions' | 'decision';
+export type ReportBlockKind = 'summary' | 'status' | 'metrics' | 'actions' | 'decision' | 'details' | 'evidence' | 'datatable';
 
 export interface ReportBlockNode {
   type: 'report-block';
@@ -114,8 +114,8 @@ export function collectBadges(node: Nodes): string[] {
 }
 
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
-const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision)(?:\s+(.*?))?\s*$/i;
-const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision']);
+const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision|details|evidence|datatable)(?:\s+(.*?))?\s*$/i;
+const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision', 'details', 'evidence', 'datatable']);
 const CONTAINER_CLOSE = /^\s{0,3}:::\s*$/;
 const TAB_HEADING = /^\s*===\s+(.+?)\s*$/;
 
@@ -333,6 +333,9 @@ export function preprocessExtensions(
     } else if (REPORT_BLOCKS.has(kind)) {
       const attrs = parseAttributes(open[2]);
       if (kind === 'status' && !attrs.state && title) attrs.state = title;
+      if (kind === 'details' && !attrs.title && title) attrs.title = title;
+      if (kind === 'evidence' && !attrs.title && title) attrs.title = title;
+      if (kind === 'datatable' && !attrs.title && title && !title.includes('=')) attrs.title = title;
       node = {
         type: 'report-block',
         kind,

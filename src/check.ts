@@ -3,6 +3,8 @@ import { basename, dirname, posix, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { Nodes } from 'mdast';
 import { localAssetPath } from './assets.js';
+import { loadDataTable } from './dataTable.js';
+import { asReportBlock } from './extensions.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference } from './footnotes.js';
 import { mathHtml } from './math.js';
 import { parseDocFile } from './markdown.js';
@@ -362,6 +364,22 @@ export function checkInput(input: string): CheckResult {
               hint: 'Fix the Mermaid syntax or check the supported diagram type.',
             });
           }
+        }
+        return;
+      }
+
+      const reportBlock = asReportBlock(node);
+      if (reportBlock?.kind === 'datatable' && reportBlock.attrs.src) {
+        const loaded = loadDataTable(reportBlock.attrs.src, doc);
+        if (loaded.error) {
+          diagnostics.push({
+            severity: 'error',
+            code: loaded.error.startsWith('Data source not found') || loaded.error.startsWith('Unable to read') ? 'MISSING_DATA' : 'INVALID_DATA',
+            file,
+            ...at(node),
+            message: loaded.error,
+            hint: 'Check the src path and that the file is valid CSV, TSV, or JSON.',
+          });
         }
         return;
       }

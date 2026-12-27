@@ -2,6 +2,7 @@ import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Par
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
+import { loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { headingLabel, plainText } from './markdown.js';
@@ -289,8 +290,32 @@ function reportMetricsHtml(node: ReportBlockNode, doc: ParsedDoc, options?: Rend
   return `<section class="report-metrics"><div class="report-metrics-grid">${cards}</div></section>`;
 }
 
+function dataTableHtml(table: DataTable): string {
+  const header = table.columns
+    .map((column, index) => `<th${table.numeric[index] ? ' class="numeric"' : ''}>${escapeHtml(column)}</th>`)
+    .join('');
+  const rows = table.rows
+    .map((row) => `<tr>${row.map((cell, index) => `<td${table.numeric[index] ? ' class="numeric"' : ''}>${escapeHtml(cell)}</td>`).join('')}</tr>`)
+    .join('');
+  return `<div class="table-wrap report-datatable"><table data-sortable><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function reportDataTableHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const title = node.attrs.title ? `<div class="report-block-label">${escapeHtml(node.attrs.title)}</div>` : '';
+  const src = node.attrs.src;
+  if (src) {
+    const result = loadDataTable(src, doc);
+    if (result.error) return `<pre class="report-error">${escapeHtml(result.error)}</pre>`;
+    return `<section class="report-datatable">${title}${dataTableHtml(result.table!)}</section>`;
+  }
+  const table = node.children.find((child) => child.type === 'table') as Table | undefined;
+  if (table) return `<section class="report-datatable">${title}${renderBlock(table, doc, options)}</section>`;
+  return `<section class="report-datatable">${title}${node.children.map((child) => renderBlock(child, doc, options)).join('')}</section>`;
+}
+
 function reportBlockHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
   if (node.kind === 'metrics') return reportMetricsHtml(node, doc, options);
+  if (node.kind === 'datatable') return reportDataTableHtml(node, doc, options);
   const body = node.children.map((child) => renderBlock(child, doc, options)).join('');
   if (node.kind === 'status') {
     const state = node.attrs.state || 'draft';
@@ -302,6 +327,14 @@ function reportBlockHtml(node: ReportBlockNode, doc: ParsedDoc, options?: Render
   }
   if (node.kind === 'actions') {
     return `<section class="report-actions"><div class="report-block-label">Actions</div>${body}</section>`;
+  }
+  if (node.kind === 'details') {
+    const title = node.attrs.title || 'Details';
+    return `<details class="report-details"><summary>${escapeHtml(title)}</summary><div class="report-details-body">${body}</div></details>`;
+  }
+  if (node.kind === 'evidence') {
+    const title = node.attrs.title || 'Evidence';
+    return `<section class="report-evidence"><div class="report-block-label">${escapeHtml(title)}</div>${body}</section>`;
   }
   const owner = node.attrs.owner;
   return `<section class="report-decision"><div class="report-decision-label">Decision required${owner ? ` · ${escapeHtml(owner)}` : ''}</div>${body}</section>`;

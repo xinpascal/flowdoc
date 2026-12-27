@@ -40,6 +40,13 @@ Present the findings with citations.[^source]
 
 [^source]: Add the source details here.
 
+## Evidence
+
+:::evidence
+- Primary source with title and link
+- Supporting dataset or experiment
+:::
+
 ## Next steps
 
 :::actions

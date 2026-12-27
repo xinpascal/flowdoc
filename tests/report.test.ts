@@ -10,6 +10,8 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 describe('flowdoc report', () => {
   it('renders a self-contained report with metadata and report blocks', async () => {
     writeFileSync(join(root, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
+    writeFileSync(join(root, 'data.csv'), 'name,score\nalpha,98.4\nbeta,87\n');
+    writeFileSync(join(root, 'data.json'), '[{"name":"gamma","score":75}]');
     const input = join(root, 'report.md');
     writeFileSync(
       input,
@@ -57,6 +59,21 @@ sources:
 是否批准在周六执行迁移？
 :::
 
+:::details title="Raw logs"
+Hidden detail content.
+:::
+
+:::evidence
+- Benchmark run 001
+- Review checklist
+:::
+
+:::datatable src="./data.csv" title="CSV data"
+:::
+
+:::datatable src="./data.json" title="JSON data"
+:::
+
 ![Logo](./logo.svg)
 `
     );
@@ -87,6 +104,16 @@ sources:
     expect(html).toContain('data:image/svg+xml;base64,');
     expect(html).toContain('class="report-sources"');
     expect(html).toContain('Benchmark 原始结果');
+    expect(html).toContain('class="report-details"');
+    expect(html).toContain('<summary>Raw logs</summary>');
+    expect(html).toContain('Hidden detail content.');
+    expect(html).toContain('class="report-evidence"');
+    expect(html).toContain('Benchmark run 001');
+    expect(html).toContain('data-sortable');
+    expect(html).toContain('<div class="report-block-label">CSV data</div>');
+    expect(html).toContain('>98.4</td>');
+    expect(html).toContain('<div class="report-block-label">JSON data</div>');
+    expect(html).toContain('>gamma</td>');
   });
 
   it('writes report.html into an output directory', async () => {

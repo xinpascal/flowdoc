@@ -153,4 +153,41 @@
       }, 2000);
     } catch {}
   });
+  const tableNumber = (value) => {
+    const clean = value.trim().replace(/[,$%\s]/g, '');
+    if (clean === '' || Number.isNaN(Number(clean))) return undefined;
+    return Number(clean);
+  };
+  document.querySelectorAll('table[data-sortable]').forEach((table) => {
+    const headers = [...table.querySelectorAll('thead th')];
+    headers.forEach((header, index) => {
+      if (!(header instanceof HTMLElement)) return;
+      header.tabIndex = 0;
+      header.setAttribute('role', 'button');
+      const sort = () => {
+        const tbody = table.tBodies[0];
+        if (!tbody) return;
+        const direction = header.dataset.sortDir === 'asc' ? 'desc' : 'asc';
+        headers.forEach((item) => { if (item !== header) delete item.dataset.sortDir; });
+        header.dataset.sortDir = direction;
+        const rows = [...tbody.rows];
+        rows.sort((a, b) => {
+          const av = (a.cells[index]?.textContent ?? '').trim();
+          const bv = (b.cells[index]?.textContent ?? '').trim();
+          const an = tableNumber(av);
+          const bn = tableNumber(bv);
+          const cmp = an !== undefined && bn !== undefined ? an - bn : av.localeCompare(bv, undefined, { numeric: true });
+          return direction === 'asc' ? cmp : -cmp;
+        });
+        rows.forEach((row) => tbody.appendChild(row));
+      };
+      header.addEventListener('click', sort);
+      header.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          sort();
+        }
+      });
+    });
+  });
 })();

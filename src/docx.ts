@@ -29,6 +29,7 @@ import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
+import { loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import type { ReportMetadata } from './reportMeta.js';
 import { headingLabel } from './markdown.js';
@@ -449,6 +450,35 @@ function headingRunStyle(ctx: DocxContext, level: number): RunStyle {
   return headingSpec(ctx, level).run;
 }
 
+function docxDataTable(ctx: DocxContext, table: DataTable): Table {
+  const border: IBorderOptions = { color: ctx.style.secondary, style: BorderStyle.SINGLE, size: 6 };
+  const margins = { top: BOX_PAD, bottom: BOX_PAD, left: BOX_PAD, right: BOX_PAD };
+  const header = table.columns.map((column, index) => new TableCell({
+    shading: fill(ctx.style.panel),
+    margins,
+    children: [new Paragraph({
+      alignment: table.numeric[index] ? AlignmentType.RIGHT : AlignmentType.LEFT,
+      spacing: { before: 0, after: 0, line: 280 },
+      children: [textRun(ctx, column, { bold: true, color: ctx.style.primary })],
+    })],
+  }));
+  const rows = table.rows.map((row) => new TableRow({
+    children: row.map((cell, index) => new TableCell({
+      margins,
+      children: [new Paragraph({
+        alignment: table.numeric[index] ? AlignmentType.RIGHT : AlignmentType.LEFT,
+        spacing: { before: 0, after: 0, line: 280 },
+        children: [textRun(ctx, cell, {})],
+      })],
+    })),
+  }));
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border },
+    rows: [new TableRow({ tableHeader: true, children: header }), ...rows],
+  });
+}
+
 async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): Promise<(Paragraph | Table)[]> {
   const out: (Paragraph | Table)[] = [];
   for (const node of nodes) {
@@ -463,6 +493,9 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
         blocked: 'DC2626',
       };
       let label = report.kind === 'summary' ? 'Summary' : report.kind === 'actions' ? 'Actions' : report.kind === 'metrics' ? 'Metrics' : 'Decision required';
+      if (report.kind === 'details') label = report.attrs.title || 'Details';
+      else if (report.kind === 'evidence') label = report.attrs.title || 'Evidence';
+      else if (report.kind === 'datatable') label = report.attrs.title || 'Data';
       let color = ctx.style.primary;
       if (report.kind === 'status') {
         const state = report.attrs.state || 'draft';
@@ -478,7 +511,13 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
         spacing: { before: 120, after: 80, line: 280 },
         children: [textRun(ctx, label, { bold: true, color })],
       }));
-      out.push(...(await blockChildren(report.children, ctx, listDepth)));
+      if (report.kind === 'datatable' && report.attrs.src) {
+        const loaded = loadDataTable(report.attrs.src, ctx.doc);
+        if (loaded.error) out.push(paragraph([textRun(ctx, loaded.error, { color: ctx.style.critical })]));
+        else out.push(docxDataTable(ctx, loaded.table!));
+      } else {
+        out.push(...(await blockChildren(report.children, ctx, listDepth)));
+      }
       continue;
     }
     const admonition = asAdmonition(node);

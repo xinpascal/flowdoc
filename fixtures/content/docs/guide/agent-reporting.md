@@ -74,3 +74,18 @@ flowdoc serve ./content --port 3000 --watch
 :::decision owner="架构评审组"
 是否批准在周六 02:00-04:00 执行迁移？
 :::
+
+## Details, evidence, and data tables
+
+:::details title="Raw verification logs"
+The hidden content is collapsed in the website and expanded in PDF/DOCX.
+:::
+
+:::evidence
+- Benchmark run 001
+- Review checklist
+- Verification log
+:::
+
+:::datatable src="./benchmark.csv" title="Benchmark data"
+:::
