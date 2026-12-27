@@ -87,7 +87,8 @@ describe('Markdown extensions', () => {
     expect(html).toContain('<span class="file-card-icon" aria-hidden="true">PDF</span>');
     expect(html).toContain('<span class="file-card-name">docs.pdf</span>');
     expect(html).toContain('<span class="file-card-size">1.9 MB</span>');
-    expect(html).toContain('href="../docs.pdf" download');
+    expect(html).toContain('href="../docs.pdf"');
+    expect(html).not.toContain('download');
     expect(html).toContain('class="file-card file-card-docx"');
     expect(html).toContain('file-card-icon" aria-hidden="true">DOCX</span>');
   });

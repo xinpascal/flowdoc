@@ -22,7 +22,7 @@ function fileCardHtml(file: FileNode, doc: ParsedDoc, options?: RenderOptions): 
   const { href, external } = rewriteLink(file.href, doc);
   const info = fileTypeInfo(file.name || file.href);
   const size = file.size?.trim() || formatFileSize(options?.fileSize?.(file.href, doc));
-  const linkAttrs = external ? ' target="_blank" rel="noopener noreferrer"' : ' download';
+  const linkAttrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
   return `<a class="file-card file-card-${info.key}" href="${escapeHtml(href)}"${linkAttrs}><span class="file-card-icon" aria-hidden="true">${escapeHtml(info.label)}</span><span class="file-card-info"><span class="file-card-name">${escapeHtml(file.name)}</span>${size ? `<span class="file-card-size">${escapeHtml(size)}</span>` : ''}</span></a>`;
 }
 
