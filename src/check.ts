@@ -114,6 +114,18 @@ function checkFrontmatter(raw: string, file: string, diagnostics: Diagnostic[]):
         hint: 'Set review: true in front matter to include the review and approval form.',
       });
     }
+    for (const field of ['organization', 'logo', 'footer'] as const) {
+      if (data[field] !== undefined && typeof data[field] !== 'string') {
+        diagnostics.push({
+          severity: 'warning',
+          code: 'INVALID_REPORT_METADATA',
+          file,
+          line: 1,
+          message: `Report ${field} must be a string.`,
+          hint: `Set ${field} to a text value in front matter.`,
+        });
+      }
+    }
     if (data.sources !== undefined && !Array.isArray(data.sources)) {
       diagnostics.push({
         severity: 'error',
@@ -184,7 +196,7 @@ function checkContainers(raw: string, file: string, diagnostics: Diagnostic[]): 
   }
 }
 
-export function checkInput(input: string, options: { allowRawHtml?: boolean; assetRoot?: string } = {}): CheckResult {
+export function checkInput(input: string, options: { allowRawHtml?: boolean; assetRoot?: string; strict?: boolean } = {}): CheckResult {
   const inputPath = resolve(input);
   const isFile = existsSync(inputPath) && statSync(inputPath).isFile();
   const docs: ParsedDoc[] = [];
@@ -239,7 +251,33 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
     } catch {
       // Missing source is reported by the loader; keep checking AST if available.
     }
-    checkFrontmatter(raw, file, diagnostics);
+    const frontmatterData = checkFrontmatter(raw, file, diagnostics);
+    const logoValue = typeof frontmatterData?.logo === 'string' ? frontmatterData.logo.trim() : '';
+    if (logoValue) {
+      if (isExternalUrl(logoValue)) {
+        if (!isSafeImageScheme(logoValue)) {
+          diagnostics.push({ severity: 'error', code: 'UNSAFE_URL', file, line: 1, message: `Unsafe logo URL "${logoValue}".` });
+        } else if (isRemoteUrl(logoValue)) {
+          diagnostics.push({
+            severity: 'warning',
+            code: 'REMOTE_IMAGE',
+            file,
+            line: 1,
+            message: `Remote logo is not embedded: ${logoValue}`,
+            hint: 'Use a local logo path so it can be inlined in single-file reports.',
+          });
+        }
+      } else if (!localAssetPath(logoValue, doc)) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'MISSING_IMAGE',
+          file,
+          line: 1,
+          message: `Logo not found: ${logoValue}`,
+          hint: 'Check the logo path and keep it inside the asset root (use --asset-root to widen).',
+        });
+      }
+    }
     checkContainers(raw, file, diagnostics);
     const frontmatterMatch = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(raw);
     const lineOffset = frontmatterMatch ? frontmatterMatch[0].split('\n').length - 1 : 0;
@@ -450,6 +488,15 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
         if (isExternalUrl(src)) {
           if (!isSafeImageScheme(src)) {
             diagnostics.push({ severity: 'error', code: 'UNSAFE_URL', file, ...at(node), message: `Unsafe image URL "${src}".` });
+          } else if (isRemoteUrl(src)) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'REMOTE_IMAGE',
+              file,
+              ...at(node),
+              message: `Remote image is not embedded: ${src}`,
+              hint: 'Download the image and reference it locally for self-contained or offline reports.',
+            });
           }
         } else if (!localAssetPath(src, doc)) {
           diagnostics.push({ severity: 'error', code: 'MISSING_IMAGE', file, ...at(node), message: `Image not found: ${src}`, hint: 'Check the relative path from the Markdown source file and keep it inside the asset root (use --asset-root to widen).' });
@@ -586,5 +633,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
   }
 
   diagnostics.sort((a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0) || a.code.localeCompare(b.code));
-  return { ok: !diagnostics.some((diagnostic) => diagnostic.severity === 'error'), diagnostics };
+  const hasError = diagnostics.some((diagnostic) => diagnostic.severity === 'error');
+  const hasWarning = diagnostics.some((diagnostic) => diagnostic.severity === 'warning');
+  return { ok: !hasError && !(options.strict && hasWarning), diagnostics };
 }

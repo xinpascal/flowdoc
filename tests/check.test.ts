@@ -94,4 +94,28 @@ describe('flowdoc check', () => {
     expect(result.ok).toBe(true);
     expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'REMOTE_IMAGE' && diagnostic.severity === 'warning')).toBe(true);
   });
+
+  it('treats warnings as failures in strict mode', () => {
+    const file = join(root, 'strict.md');
+    writeFileSync(file, '---\ntitle: Strict\n---\n\n![Remote](https://example.com/image.png)\n');
+    const normal = checkInput(file);
+    expect(normal.ok).toBe(true);
+    expect(normal.diagnostics.some((diagnostic) => diagnostic.code === 'REMOTE_IMAGE')).toBe(true);
+    const strict = checkInput(file, { strict: true });
+    expect(strict.ok).toBe(false);
+  });
+
+  it('validates report logo paths and metadata types', () => {
+    const dir = join(root, 'logo-check');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'ok.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
+    const ok = join(dir, 'ok.md');
+    writeFileSync(ok, '---\ntitle: Logo\nlogo: ./ok.svg\norganization: Acme\n---\n\nBody.\n');
+    expect(checkInput(ok).diagnostics).toEqual([]);
+    const missing = join(dir, 'missing.md');
+    writeFileSync(missing, '---\ntitle: Logo\nlogo: ./missing.svg\nfooter: 123\n---\n\nBody.\n');
+    const result = checkInput(missing);
+    expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'MISSING_IMAGE' && diagnostic.message.includes('Logo'))).toBe(true);
+    expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_REPORT_METADATA' && /footer/.test(diagnostic.message))).toBe(true);
+  });
 });

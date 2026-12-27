@@ -87,6 +87,7 @@ Serve options:
 
 Check options:
   --json                 Print machine-readable diagnostics
+  --strict               Treat warnings as failures (exit code 1)
   --allow-raw-html       Suppress raw-HTML safety warnings for trusted input
   --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
 
@@ -465,10 +466,12 @@ async function main(): Promise<void> {
     let input: string | undefined;
     let json = false;
     let allowRawHtml = false;
+    let strict = false;
     let assetRoot: string | undefined;
     for (let argIndex = 0; argIndex < args.length; argIndex++) {
       const arg = args[argIndex];
       if (arg === '--json') json = true;
+      else if (arg === '--strict') strict = true;
       else if (arg === '--allow-raw-html') allowRawHtml = true;
       else if (arg === '--asset-root') {
         const value = args[++argIndex];
@@ -495,7 +498,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = checkInput(resolve(input), { allowRawHtml, assetRoot });
+    const result = checkInput(resolve(input), { allowRawHtml, assetRoot, strict });
     if (json) {
       console.log(JSON.stringify(result, null, 2));
     } else if (result.diagnostics.length === 0) {

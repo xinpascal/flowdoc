@@ -179,4 +179,4 @@ See [@fig:sample-illustration] for the layout and [@tab:migration-options] for t
 - `:::figure` wraps an image (or `src="..."` with optional `alt="..."`) and numbers it as `Figure N`.
 - `:::table` wraps a Markdown table and numbers it as `Table N`.
 - `id` is optional; without it a reference can use the number, such as `[@fig:2]`.
-- `flowdoc check` flags unresolved references (`BROKEN_XREF`) and duplicate ids (`DUPLICATE_XREF`).
+- `flowdoc check` flags unresolved references (`BROKEN_XREF`) and duplicate ids (`DUPLICATE_XREF`); it also validates report `logo` paths/metadata types, warns on remote images, and exits non-zero on warnings when `--strict` is passed.

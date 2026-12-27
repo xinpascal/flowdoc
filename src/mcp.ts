@@ -44,6 +44,7 @@ const TOOLS = [
       properties: {
         path: { type: 'string', description: 'Path to a Markdown file or content directory.' },
         allowRawHtml: { type: 'boolean', description: 'Treat raw HTML as trusted and skip raw-HTML warnings.' },
+        strict: { type: 'boolean', description: 'Treat warnings as failures.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: input directory).' },
       },
       required: ['path'],
@@ -165,7 +166,7 @@ function requireString(value: unknown, name: string): string {
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   if (name === 'check_report') {
-    return checkInput(resolve(requireString(args.path, 'path')), { allowRawHtml: args.allowRawHtml === true, assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined });
+    return checkInput(resolve(requireString(args.path, 'path')), { allowRawHtml: args.allowRawHtml === true, strict: args.strict === true, assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined });
   }
   if (name === 'render_report') {
     const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is ReportFormat => item === 'html' || item === 'pdf' || item === 'docx') : undefined;

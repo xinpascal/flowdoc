@@ -203,9 +203,10 @@ flowdoc diff <old.md> <new.md> [--out <file>] [--json]
 flowdoc check ./content
 flowdoc check ./content --json
 flowdoc check ./report.md --json
+flowdoc check ./report.md --strict
 ```
 
-Diagnostics include file, line/column, severity, stable code, message, and fix hint. The command exits with status `1` when errors are found, making it suitable for agent loops and CI.
+Diagnostics include file, line/column, severity, stable code, message, and fix hint. The command exits with status `1` when errors are found, making it suitable for agent loops and CI. Add `--strict` to treat warnings (remote images, missing alt text, unsafe raw HTML, etc.) as failures. Report front matter `logo` paths, `organization`/`footer` types, and remote figure images are validated as well.
 
 ### Local asset root
 
