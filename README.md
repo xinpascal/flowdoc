@@ -200,11 +200,13 @@ The marked heading and its subheadings keep no numbers and do not advance the co
 
 Supported Markdown: headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, LaTeX math (`$...$` and `$$...$$`), `mermaid` fenced blocks, admonitions, tabs, code block titles/line highlighting, `[TOC]`, and custom heading IDs.
 
-The `fixtures/content` directory includes three reference documents:
+The `fixtures/content` directory is a complete example documentation site:
 
-- `docs/markdown-syntax.md` — standard headings, formatting, links, lists, tables, images, code blocks, and LaTeX math
-- `docs/markdown-extensions.md` — non-standard extensions with rendered examples and source
-- `docs/mermaid-support.md` — examples for every Mermaid diagram type supported by Pele
+- `pages/index.md` — home page and overview
+- `docs/guide/` — getting started, configuration, outputs, themes, and heading numbering
+- `docs/markdown/syntax.md` — standard headings, formatting, links, lists, tables, images, code blocks, and LaTeX math
+- `docs/markdown/extensions.md` — non-standard extensions with rendered examples and source
+- `docs/mermaid/support.md` — examples for every Mermaid diagram type supported by Pele
 
 ## Outputs
 

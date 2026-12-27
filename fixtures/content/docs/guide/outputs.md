@@ -1,0 +1,85 @@
+---
+title: Outputs
+description: Details about the static website, PDF, and DOCX output formats.
+order: 3
+---
+
+The same Markdown source can be built into three formats. Use `--format web,pdf,docx` to choose which ones to generate.
+
+## Static website
+
+`--format web` writes HTML pages and an `assets/` directory:
+
+- responsive sidebar navigation with page sections and active-page table of contents
+- light, dark, and system color modes with a row of theme-preset dots
+- syntax highlighting for code blocks and copy buttons
+- Mermaid diagrams rendered as inline Pele SVG
+- LaTeX math typeset with Temml
+- previous/next page pagination
+- optional [Playground](#playground) with `--playground` or `"playground": true`
+
+The website is fully static and works from any file server.
+
+## PDF
+
+`--format pdf` renders a print document through headless Chromium to `<out>/docs.pdf`:
+
+- cover page with the site title and subtitle
+- clickable table of contents on its own page
+- PDF outline/bookmarks generated from document headings
+- footer page numbers
+- A4 pages with print-friendly margins and `printBackground` enabled
+- inline SVG Mermaid diagrams and embedded images
+- LaTeX equations and table/tab layouts adapted for print
+
+The PDF uses the light palette of the selected theme.
+
+## DOCX
+
+`--format docx` writes `<out>/docs.docx` using the `docx` library:
+
+- title page content and a Word table of contents field
+- headings with theme-aware fonts, colors, and Material heading decorations
+- paragraphs, lists, task lists, tables with full grid borders, block quotes, admonitions, tabs, code blocks, links, and images
+- Mermaid diagrams rasterized to high-resolution PNG and embedded as images
+- LaTeX equations rasterized and embedded as images
+- footer page numbers in `current / total` format
+- light palette of the selected theme
+
+Word can update the table of contents field when the document is opened.
+
+## Mermaid and math
+
+Mermaid fenced blocks are rendered with [Pele](https://github.com/obsidianmd/pele):
+
+```mermaid
+flowchart TD
+  A[Markdown] --> B{Mermaid?}
+  B -- Yes --> C[Pele SVG]
+  B -- No --> D[Code block]
+  C --> E[PNG in DOCX]
+  C --> F[SVG in PDF]
+```
+
+- Invalid Mermaid blocks show an inline error in web/PDF and a styled error block in DOCX instead of failing the whole build.
+- Inline math uses `$...$`; display math uses `$$...$$`. See [LaTeX math](../markdown/syntax.md#latex-math) for examples.
+
+## Playground
+
+With `--playground` or `"playground": true`, web builds also write `playground.html` and the Pele browser bundle.
+
+- Edit Mermaid source on the left and see the Pele SVG preview on the right.
+- Samples are collected automatically from all Mermaid blocks in the documentation.
+- Every diagram in the site gets an **Open in Playground** link.
+- The preview follows the site's light/dark mode and theme presets.
+- Copy the source or SVG, or download a standalone SVG file.
+
+The Playground is entirely client-side and does not affect PDF or DOCX output.
+
+## Notes and limitations
+
+- PDF table-of-contents entries are clickable links; printed page numbers are shown in the footer and PDF outline.
+- DOCX internal links between pages are rendered as plain text; the DOCX table of contents field is hyperlinked.
+- PDF and DOCX generation require Chrome/Chromium.
+- Local images in web output keep their relative URLs; PDF and DOCX resolve them relative to the source Markdown file.
+- Heading numbering and custom heading IDs apply across web, PDF, and DOCX.

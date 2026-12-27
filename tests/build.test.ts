@@ -10,19 +10,19 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 describe('buildProject web output', () => {
   it('writes the static site and assets from the fixture content', async () => {
     const result = await buildProject({ input: 'fixtures/content', out, formats: ['web'] });
-    expect(result.pages).toHaveLength(7);
+    expect(result.pages).toHaveLength(9);
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<title>Introduction · Demo Docs</title>');
-    expect(readFileSync(join(out, 'api.html'), 'utf8')).toContain('class="pele pele-flowchart"');
+    expect(readFileSync(join(out, 'mermaid', 'support.html'), 'utf8')).toContain('class="pele pele-flowchart"');
     expect(readFileSync(join(out, 'guide/getting-started.html'), 'utf8')).toContain('<title>Getting started · Demo Docs</title>');
-    const syntax = readFileSync(join(out, 'markdown-syntax.html'), 'utf8');
+    const syntax = readFileSync(join(out, 'markdown', 'syntax.html'), 'utf8');
     expect(syntax).toContain('class="math math-inline"');
-    expect(syntax).toContain('src="./images/markdown-sample.svg"');
-    const extensions = readFileSync(join(out, 'markdown-extensions.html'), 'utf8');
+    expect(syntax).toContain('src="../images/markdown-sample.svg"');
+    const extensions = readFileSync(join(out, 'markdown', 'extensions.html'), 'utf8');
     expect(extensions).toContain('class="badge"');
     expect(extensions).toContain('class="admonition');
     expect(extensions).toContain('data-tabs');
     expect(extensions).toContain('class="markdown-toc"');
-    const mermaid = readFileSync(join(out, 'mermaid-support.html'), 'utf8');
+    const mermaid = readFileSync(join(out, 'mermaid', 'support.html'), 'utf8');
     expect(mermaid.match(/class="diagram"/g)?.length).toBe(32);
     expect(readFileSync(join(out, 'assets/site.css'), 'utf8')).toContain('--pele-border');
     expect(readdirSync(out)).not.toContain('docs.config.json');
@@ -47,8 +47,8 @@ describe('buildProject web output', () => {
       expect(guide).toContain('href="../playground.html?sample=');
       expect(guide).toContain('Open in Playground');
       expect(guide).toContain('>Playground</a>');
-      const mermaid = readFileSync(join(playgroundOut, 'mermaid-support.html'), 'utf8');
-      expect(mermaid).toContain('href="./playground.html?sample=');
+      const mermaid = readFileSync(join(playgroundOut, 'mermaid', 'support.html'), 'utf8');
+      expect(mermaid).toContain('href="../playground.html?sample=');
     } finally {
       rmSync(playgroundOut, { recursive: true, force: true });
     }

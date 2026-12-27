@@ -4,9 +4,84 @@ description: Create your first documentation site.
 order: 1
 ---
 
-## Install
+`docs-cli` is a Node.js command-line tool that reads a directory of Markdown files and generates a website, PDF, and DOCX from the same source.
 
-Install the CLI and point it at your content directory.
+## Requirements
+
+- Node.js 22 or newer.
+- Google Chrome or Chromium for PDF and DOCX generation. Set `CHROME` to the browser executable if it is not in a standard location, or install Playwright's Chromium with `npx playwright install chromium`.
+- Web output and SVG diagram rendering have no runtime dependencies.
+
+## Install and build
+
+Install dependencies and build the CLI:
+
+```shell
+npm install
+npm run build
+```
+
+Run a build directly from the repository during development:
+
+```shell
+npm run dev -- build fixtures/content --out fixtures/out
+```
+
+Or use the built CLI:
+
+```shell
+docs-cli build ./content --out ./dist
+```
+
+## Content layout
+
+A content directory looks like this:
+
+```text
+content/
+  docs.config.json
+  pages/
+    index.md
+  docs/
+    guide/
+      getting-started.md
+    images/
+      diagram.png
+```
+
+- `docs.config.json` is optional site configuration.
+- `pages/index.md` is the optional home page. If it is missing, `docs/index.md` is used instead.
+- All other Markdown files under `docs/` become documentation pages. If there is no `docs/` directory, Markdown files directly under the input directory are used.
+- Non-Markdown files such as images are copied to the web output preserving relative paths.
+- Files and folders whose names start with `.` or `_` are ignored.
+
+## Front matter
+
+Each Markdown file can start with YAML front matter:
+
+```yaml
+---
+title: Getting started
+description: Create your first documentation site.
+order: 1
+---
+
+## Install
+...
+```
+
+- `title` sets the page title and sidebar label. It defaults to the first `#` heading, then the filename.
+- `description` is shown under the page title and on the PDF/DOCX cover.
+- `order` controls ordering within the same directory (lower first; default `1000`).
+
+## Build pipeline
+
+Running `docs-cli build` performs these steps:
+
+1. Parse Markdown, front matter, math, and extension syntax.
+2. Render Mermaid diagrams with Pele.
+3. Write the static website, PDF, and DOCX for the selected formats.
+4. Copy images and other local assets into the web output.
 
 ```mermaid
 sequenceDiagram
@@ -19,6 +94,8 @@ sequenceDiagram
   CLI-->>User: web, PDF, DOCX
 ```
 
-## Content layout
+## Next steps
 
-Docs live under `docs/`, and the home page lives under `pages/index.md`.
+- Configure titles, themes, and options in [Configuration](./configuration.md).
+- Learn about each output format in [Outputs](./outputs.md).
+- Explore [Markdown syntax](../markdown/syntax.md) and [Markdown extensions](../markdown/extensions.md).

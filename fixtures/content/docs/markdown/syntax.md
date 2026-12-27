@@ -6,7 +6,7 @@ order: 4
 
 This page is a comprehensive Markdown example. It exercises headings, inline formatting, links, images, lists, tables, block quotes, code blocks, and LaTeX math. Each section shows the rendered result followed by its **Markdown** source.
 
-See [Markdown extensions](./markdown-extensions.md) for the non-standard extensions supported by docs-cli.
+See [Markdown extensions](./extensions.md) for the non-standard extensions supported by docs-cli.
 
 ## Text formatting
 
@@ -31,13 +31,13 @@ Inline math is typeset with LaTeX: $E = mc^2$ and $\sum_{i=1}^{n} i = \frac{n(n+
 ## Links
 
 - [External link — Pele on GitHub](https://github.com/obsidianmd/pele)
-- [Internal link to the API page](./api.md)
+- [Internal link to Configuration](../guide/configuration.md)
 - [Anchor link on this page](#tables)
 - Autolink: <https://mermaid.js.org>
 
 ```markdown title="Markdown"
 - [External link — Pele on GitHub](https://github.com/obsidianmd/pele)
-- [Internal link to the API page](./api.md)
+- [Internal link to Configuration](../guide/configuration.md)
 - [Anchor link on this page](#tables)
 - Autolink: <https://mermaid.js.org>
 ```
@@ -118,10 +118,10 @@ The following table shows alignment and inline formatting.
 
 ## Images
 
-![Markdown and Pele sample banner](./images/markdown-sample.svg)
+![Markdown and Pele sample banner](../images/markdown-sample.svg)
 
 ```markdown title="Markdown"
-![Markdown and Pele sample banner](./images/markdown-sample.svg)
+![Markdown and Pele sample banner](../images/markdown-sample.svg)
 ```
 
 ## Code blocks

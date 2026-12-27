@@ -315,9 +315,10 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
   if (site.home) {
     parts.push(`<a class="nav-home${doc.isHome ? ' is-current' : ''}" href="${escapeHtml(linkTo(site.home))}"${doc.isHome ? ' aria-current="page"' : ''}>${escapeHtml(site.home.title)}</a>`);
   }
-  if (site.playground) {
-    parts.push(`<a class="nav-link nav-playground" href="${escapeHtml(relativeHref(doc.outFile, 'playground.html'))}">Playground</a>`);
-  }
+  const playgroundLink = site.playground
+    ? `<div class="nav-toc nav-playground"><a class="nav-toc-link" href="${escapeHtml(relativeHref(doc.outFile, 'playground.html'))}">Playground</a></div>`
+    : '';
+  let playgroundAdded = false;
   for (const section of navSections(site)) {
     if (section.title) parts.push(`<div class="nav-section-title">${escapeHtml(section.title)}</div>`);
     for (const item of section.items) {
@@ -331,7 +332,12 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
         }
       }
     }
+    if (!section.title && playgroundLink) {
+      parts.push(playgroundLink);
+      playgroundAdded = true;
+    }
   }
+  if (playgroundLink && !playgroundAdded) parts.push(playgroundLink);
   return parts.join('\n');
 }
 

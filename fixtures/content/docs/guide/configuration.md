@@ -1,0 +1,94 @@
+---
+title: Configuration
+description: Configure docs-cli with docs.config.json, CLI options, and front matter.
+order: 2
+---
+
+Most settings are optional. Use `docs.config.json` for site-wide defaults and command-line flags for per-build overrides.
+
+## Configuration file
+
+Add `docs.config.json` at the root of the content directory:
+
+```json
+{
+  "title": "My Docs",
+  "theme": "material-blue",
+  "headingNumbers": true,
+  "playground": true
+}
+```
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `title` | string | Site title used in the website header, PDF/DOCX cover, and document metadata. Defaults to the content folder name. |
+| `theme` | string or object | Theme preset name, path to a JSON theme file, or inline custom theme object. Defaults to `flexoki`. |
+| `headingNumbers` | boolean | Number document titles and headings automatically. Defaults to `false`. |
+| `playground` | boolean | Generate the static Mermaid Playground page in web output. Defaults to `false`. |
+
+`docs.config.json` is not copied to the output directory.
+
+## CLI options
+
+```text
+docs-cli build <input> [options]
+
+  -o, --out <dir>        Output directory (default: ./dist)
+  -f, --format <list>    Comma-separated formats: web,pdf,docx (default: all)
+  --title <title>        Site/document title
+  --name <name>          Base name for PDF/DOCX files (default: docs)
+  --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
+  --heading-numbers      Number headings automatically
+  --playground           Generate a static Mermaid playground page
+  -h, --help             Show help
+```
+
+Examples:
+
+```shell
+docs-cli build ./content --out ./dist
+docs-cli build ./content --out ./dist --format web --theme classic-serif
+docs-cli build ./content --out ./dist --format pdf,docx --name handbook --heading-numbers --playground
+```
+
+- `--format` accepts any combination of `web`, `pdf`, and `docx`.
+- `--name` changes the output file names from `docs.pdf` / `docs.docx` to `<name>.pdf` / `<name>.docx`.
+- Command-line values override `docs.config.json`.
+
+## Front matter
+
+Every Markdown document can override its title, description, and order:
+
+```yaml
+---
+title: Configuration
+description: Configure docs-cli with docs.config.json, CLI options, and front matter.
+order: 2
+---
+```
+
+| Field | Description |
+| --- | --- |
+| `title` | Page title and navigation label. Defaults to the first `#` heading, then the filename. |
+| `description` | Shown below the page title and used on the PDF/DOCX cover. |
+| `order` | Sort order within the same directory (lower first; default `1000`). |
+
+## Ordering and sections
+
+- Documents are sorted by directory, then by `order`, then by file slug.
+- Top-level folders under `docs/` become sidebar sections. For example, `docs/guide/` appears under **Guide**.
+- The home page is rendered separately and shown as the first navigation link.
+- Heading anchors are generated automatically; use a custom ID with `{#custom-id}` when needed.
+
+## Links and local assets
+
+- Links between Markdown files are rewritten to the generated HTML page paths.
+- Relative image paths are kept in the web output and resolved from the Markdown file for PDF and DOCX.
+- Non-Markdown files in the content directory (images, downloads, and other assets) are copied into the web output with their relative paths preserved.
+- External links open in a new tab in the website output and keep their URLs in PDF/DOCX. Links and image URLs are sanitized using allowed URL schemes.
+
+## Related pages
+
+- [Themes](./themes.md) — presets, custom theme JSON, and palette tokens.
+- [Heading numbering](./heading-numbers.md) — automatic numbering and exclusion markers.
+- [Outputs](./outputs.md) — format-specific behavior and limitations.
