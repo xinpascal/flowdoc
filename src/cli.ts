@@ -8,6 +8,7 @@ import { initProject, listTemplates } from './init.js';
 import { startMcpServer } from './mcp.js';
 import { addRegistryBlock, getRegistryBlock, listRegistryBlocks } from './blockRegistry.js';
 import { loadBlockPlugins, loadConfigPlugins } from './plugins.js';
+import { getFlowdocSkillDirectory, installFlowdocSkill, readFlowdocSkill } from './skill.js';
 import { VERSION } from './version.js';
 import { serveProject } from './serve.js';
 import { buildReport, type ReportFormat } from './report.js';
@@ -25,6 +26,7 @@ Usage:
   flowdoc init <dir> --template <name>
   flowdoc mcp
   flowdoc block <list|show|add> [options]
+  flowdoc skill <show|path|install> [options]
   flowdoc --version
 
 Options:
@@ -97,6 +99,12 @@ Serve options:
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
   --asset-root <dir>     Allow local assets only inside this directory (report previews)
   --open                 Open the preview URL in the default browser
+
+Skill options:
+  flowdoc skill path                     Print the packaged skill directory
+  flowdoc skill show                     Print the skill instructions (SKILL.md)
+  flowdoc skill install [--dir <dir>] [--force]
+                                         Install the skill (default: .claude/skills/flowdoc)
 
 Block options:
   flowdoc block list [--json]            List blocks in the official registry
@@ -334,6 +342,43 @@ async function main(): Promise<void> {
       } else {
         process.stdout.write(renderDiffText(diff));
       }
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    }
+    return;
+  }
+  if (command === 'skill') {
+    const sub = args.shift() ?? 'show';
+    const rest = args;
+    try {
+      if (sub === 'path') {
+        console.log(getFlowdocSkillDirectory());
+        return;
+      }
+      if (sub === 'show') {
+        process.stdout.write(readFlowdocSkill());
+        return;
+      }
+      if (sub === 'install') {
+        let dir: string | undefined;
+        let force = false;
+        for (let i = 0; i < rest.length; i++) {
+          const arg = rest[i];
+          if (arg === '--force') force = true;
+          else if (arg === '--dir' || arg === '-d') {
+            const value = rest[++i];
+            if (value === undefined) throw new Error(`Missing value for ${arg}`);
+            dir = value;
+          } else if (arg.startsWith('--dir=')) dir = arg.slice('--dir='.length);
+          else throw new Error(`Unknown option ${arg}`);
+        }
+        const result = installFlowdocSkill({ dir, force });
+        console.log(`Installed flowdoc skill to ${result.target}`);
+        for (const file of result.files) console.log(`  ${file}`);
+        return;
+      }
+      throw new Error(`Unknown skill command "${sub}". Use show, path, or install.`);
     } catch (error) {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = 1;

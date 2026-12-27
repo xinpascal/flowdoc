@@ -64,6 +64,26 @@ Run `flowdoc mcp` as a stdio MCP server:
 
 All render tools return outputs with `bytes` and `sha256`; report and slide tools return manifests when requested.
 
+## Agent skill
+
+flowdoc ships an Agent Skill in `skills/flowdoc/` for procedural guidance. Install it into a project:
+
+```shell
+flowdoc skill show                  # print SKILL.md
+flowdoc skill path                  # packaged skill directory
+flowdoc skill install               # copy to .claude/skills/flowdoc
+flowdoc skill install --dir ./skills/flowdoc --force
+```
+
+| Surface | Best for | How it is consumed |
+| --- | --- | --- |
+| Agent skill | Teaching an agent when and how to author, validate, review, and deliver reports | `flowdoc skill install` copies `SKILL.md` + references into the agent's skills directory |
+| MCP server | Runtime actions (validate, render, preview, review, diff, templates) | MCP client calls `flowdoc mcp` |
+| `AGENTS.md` snippet | Lightweight project-level rules | Copy from `docs/agent-instructions.md` |
+| Library API | Programmatic embedding in custom applications | Import from `@flowdoc/flowdoc` |
+
+The skill is progressively disclosed: `SKILL.md` contains the workflow and routing, while `references/report-blocks.md` and `references/tools-and-review.md` hold block syntax and CLI/MCP/review details. Use the skill together with MCP when both are available.
+
 ## Copyable agent instructions
 
 The repository includes [`docs/agent-instructions.md`](https://github.com/xinpascal/flowdoc/blob/master/docs/agent-instructions.md) as a ready-to-paste `AGENTS.md` / skill snippet. Recommended rules for any agent:

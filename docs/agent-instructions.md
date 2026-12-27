@@ -1,6 +1,6 @@
 # Flowdoc report instructions (AGENTS.md snippet)
 
-Copy the following into your project's `AGENTS.md` or agent skill when the agent produces reports for humans with flowdoc.
+Copy the following into your project's `AGENTS.md` when the agent produces reports for humans with flowdoc. For a fuller, progressively loaded skill, install the packaged skill with `flowdoc skill install` (default: `.claude/skills/flowdoc`).
 
 ## Producing a flowdoc report
 

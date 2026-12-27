@@ -25,6 +25,7 @@ export {
 } from './report.js';
 export { parseReportMetadata, reportFooterText, type ReportAgent, type ReportMetadata, type ReportSource } from './reportMeta.js';
 export { isSafeImageUrl, isSafeLinkUrl, inspectRawHtml, sanitizeRawHtml, type RawHtmlIssue } from './sanitize.js';
+export { getFlowdocSkillDirectory, installFlowdocSkill, listFlowdocSkillFiles, readFlowdocSkill, type InstallSkillOptions, type InstallSkillResult } from './skill.js';
 export {
   buildSlides,
   renderSlidesHtml,

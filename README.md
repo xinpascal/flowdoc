@@ -536,6 +536,19 @@ flowdoc serve ./report.md --port 3000 --open
 - provides `/__flowdoc/health` for readiness checks
 - use `--no-watch` to disable rebuilding
 
+### Agent skill
+
+flowdoc ships an Agent Skill (`skills/flowdoc/SKILL.md`) that teaches report-writing, validation, rendering, review, and safety workflows. Install it into a project's agent skills directory:
+
+```sh
+flowdoc skill show                 # print SKILL.md
+flowdoc skill path                 # print packaged skill directory
+flowdoc skill install              # copy to .claude/skills/flowdoc
+flowdoc skill install --dir ./skills/flowdoc --force
+```
+
+The skill uses progressive disclosure: the main `SKILL.md` routes common tasks, while `references/report-blocks.md` and `references/tools-and-review.md` hold block syntax and CLI/MCP/review details. Use the skill for **procedural guidance**, MCP for **runtime tool calls**, and `docs/agent-instructions.md` when a short copyable `AGENTS.md` snippet is enough.
+
 ### MCP server
 
 `flowdoc mcp` runs a stdio MCP server so agents can validate and render reports through tool calls:
