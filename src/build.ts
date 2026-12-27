@@ -87,6 +87,7 @@ function writeBuildManifest(options: BuildOptions, site: ReturnType<typeof loadS
       playground: site.playground,
       allowRawHtml: site.allowRawHtml,
       offline: site.offline,
+      lang: site.lang,
     },
     outputs: outputFiles,
   };
@@ -95,7 +96,7 @@ function writeBuildManifest(options: BuildOptions, site: ReturnType<typeof loadS
 }
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
-  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground, options.allowRawHtml, options.offline);
+  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground, options.allowRawHtml, options.offline, options.lang);
   const out = options.out;
   const formats = new Set(options.formats);
   const result: BuildResult = { site: site.title, pages: [] };

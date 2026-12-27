@@ -35,6 +35,7 @@ Options:
   --plugin <file>        Load a custom block plugin module (repeatable)
   --manifest             Write manifest.json in the build output with hashes and options
   --offline              Block remote images (replace with alt text)
+  --lang <code>          HTML language tag (default: docs.config.json "lang" or en)
   -h, --help             Show this help
 
 Report options:
@@ -49,6 +50,7 @@ Report options:
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
   --offline              Block remote images and tighten CSP for offline handoff
   --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
+  --lang <code>          HTML language tag (default: front matter lang or en)
   --json                 Print a machine-readable output manifest
 
 Slides options:
@@ -63,6 +65,7 @@ Slides options:
   --offline              Block remote images and tighten CSP for offline handoff
   --manifest             Write a .manifest.json next to outputs with hashes and options
   --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
+  --lang <code>          HTML language tag (default: front matter lang or en)
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -363,6 +366,7 @@ async function main(): Promise<void> {
     let offline = false;
     let manifest = false;
     let assetRoot: string | undefined;
+    let lang: string | undefined;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -382,6 +386,7 @@ async function main(): Promise<void> {
         else if (arg === '--offline') offline = true;
         else if (arg === '--manifest') manifest = true;
         else if (arg === '--asset-root') assetRoot = take();
+        else if (arg === '--lang') lang = take();
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -397,7 +402,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline, manifest, assetRoot });
+    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline, manifest, assetRoot, lang });
     if (json) {
       console.log(JSON.stringify({ ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
@@ -420,6 +425,7 @@ async function main(): Promise<void> {
     let redactPlaceholder: string | undefined;
     let offline = false;
     let assetRoot: string | undefined;
+    let lang: string | undefined;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -439,6 +445,7 @@ async function main(): Promise<void> {
         else if (arg === '--redact-placeholder') redactPlaceholder = take();
         else if (arg === '--offline') offline = true;
         else if (arg === '--asset-root') assetRoot = take();
+        else if (arg === '--lang') lang = take();
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -454,7 +461,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder, offline, assetRoot });
+    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder, offline, assetRoot, lang });
     if (json) {
       console.log(JSON.stringify({ ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
@@ -529,6 +536,7 @@ async function main(): Promise<void> {
   let playground: boolean | undefined;
   let allowRawHtml: boolean | undefined;
   let offline: boolean | undefined;
+  let lang: string | undefined;
   let manifest = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -547,6 +555,7 @@ async function main(): Promise<void> {
       else if (arg === '--playground') playground = true;
       else if (arg === '--allow-raw-html') allowRawHtml = true;
       else if (arg === '--offline') offline = true;
+      else if (arg === '--lang') lang = take();
       else if (arg === '--manifest') manifest = true;
       else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
       else if (input === undefined) input = arg;
@@ -562,7 +571,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground, allowRawHtml, offline, manifest });
+  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground, allowRawHtml, offline, lang, manifest });
   if (result.pages.length > 0) console.log(`Web: ${result.pages.length} page(s) written to ${resolve(out)}`);
   if (result.pdf) console.log(`PDF: ${result.pdf}`);
   if (result.docx) console.log(`DOCX: ${result.docx}`);

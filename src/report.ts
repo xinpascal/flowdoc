@@ -32,6 +32,7 @@ export interface ReportBuildOptions {
   redactPlaceholder?: string;
   offline?: boolean;
   assetRoot?: string;
+  lang?: string;
 }
 
 export interface ReportOutput {
@@ -55,6 +56,7 @@ export interface ReportManifest {
     redact: string[];
     redactPlaceholder?: string;
     offline: boolean;
+    lang: string;
   };
   outputs: Array<{ format: ReportFormat; path: string; bytes: number; sha256: string }>;
 }
@@ -76,6 +78,7 @@ interface PreparedReport {
   doc: ParsedDoc;
   entry: ThemeEntry;
   title: string;
+  lang: string;
   html: string;
 }
 
@@ -186,6 +189,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
       <span class="report-review-status" data-review-status role="status"></span>
     </div>
   </section>` : '';
+  const lang = options.lang?.trim() || meta.lang || 'en';
   const presetIds = catalog.entries.map((item) => item.id).join(',');
   const css = `${asset('temml.css')}\n${asset('site.css')}\n${themeCss(entry.theme)}`;
   const js = asset('site.js').replace(/<\/script/gi, '<\\/script');
@@ -210,7 +214,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
 `;
   const bodyScript = options.noScript ? '' : `<script>${js}</script>\n`;
   const html = `<!doctype html>
-<html lang="en" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
+<html lang="${escapeHtml(lang)}" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="${csp}" />
@@ -240,7 +244,7 @@ ${body}
 ${bodyScript}</body>
 </html>
 `;
-  return { inputPath, meta, doc, entry, title, html };
+  return { inputPath, meta, doc, entry, title, lang, html };
 }
 
 export function printReportHtml(inputPath: string, raw: string, options: Omit<ReportBuildOptions, 'input'> = {}): { html: string; title: string } {
@@ -347,6 +351,7 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
         redact: options.redact ?? [],
         ...(options.redact && options.redact.length > 0 ? { redactPlaceholder: options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER } : {}),
         offline: options.offline === true,
+        lang: prepared.lang,
       },
       outputs: outputs.map((output) => ({
         format: output.format,

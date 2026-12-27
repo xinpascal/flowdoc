@@ -642,7 +642,7 @@ export function renderPageHtml(site: SiteModel, doc: ParsedDoc, options?: Render
   const nav = renderNav(site, doc);
   const presetIds = site.themes.map((entry) => entry.id).join(',');
   return `<!doctype html>
-<html lang="en" data-theme-default="${escapeHtml(site.defaultTheme)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(site.defaultTheme)}">
+<html lang="${escapeHtml(site.lang)}" data-theme-default="${escapeHtml(site.defaultTheme)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(site.defaultTheme)}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />

@@ -278,4 +278,17 @@ The dataset covers only one quarter.
     expect(html).toContain('Raw outside');
     expect(html).not.toContain('../outside-raw.svg');
   });
+
+  it('uses the configured language for the HTML lang attribute', async () => {
+    const input = join(root, 'lang.md');
+    writeFileSync(input, '---\ntitle: 中文报告\nlang: zh-CN\n---\n\n内容。\n');
+    const result = await buildReport({ input, out: join(root, 'lang-out', 'report.html'), manifest: true });
+    const html = readFileSync(result.output, 'utf8');
+    expect(html).toContain('<html lang="zh-CN"');
+    const manifest = JSON.parse(readFileSync(result.manifestPath!, 'utf8'));
+    expect(manifest.options.lang).toBe('zh-CN');
+    expect(manifest.metadata.lang).toBe('zh-CN');
+    const override = await buildReport({ input, out: join(root, 'lang-override', 'report.html'), lang: 'en-US' });
+    expect(readFileSync(override.output, 'utf8')).toContain('<html lang="en-US"');
+  });
 });

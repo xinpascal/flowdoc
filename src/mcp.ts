@@ -70,6 +70,7 @@ const TOOLS = [
         noScript: { type: 'boolean', description: 'Emit HTML without scripts and with a strict no-script CSP.' },
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs with input/output hashes and options.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: report directory).' },
+        lang: { type: 'string', description: 'HTML language tag (default: front matter lang or en).' },
         redact: { type: 'array', items: { type: 'string' }, description: 'Regex patterns to replace in the source before rendering.' },
         redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
         offline: { type: 'boolean', description: 'Block remote images and tighten CSP for offline handoff.' },
@@ -99,6 +100,7 @@ const TOOLS = [
         offline: { type: 'boolean', description: 'Block remote images and tighten CSP for offline handoff.' },
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: deck directory).' },
+        lang: { type: 'string', description: 'HTML language tag (default: front matter lang or en).' },
       },
     },
   },
@@ -235,6 +237,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
         offline: args.offline === true,
         manifest: args.manifest === true,
         assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined,
+        lang: typeof args.lang === 'string' ? args.lang : undefined,
       });
       return { ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
     } finally {

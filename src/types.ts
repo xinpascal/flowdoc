@@ -40,6 +40,7 @@ export interface SiteModel {
   playground: boolean;
   allowRawHtml: boolean;
   offline: boolean;
+  lang: string;
   docs: ParsedDoc[];
   home?: ParsedDoc;
 }
@@ -62,5 +63,6 @@ export interface BuildOptions {
   playground?: boolean;
   allowRawHtml?: boolean;
   offline?: boolean;
+  lang?: string;
   manifest?: boolean;
 }

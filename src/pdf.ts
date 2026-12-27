@@ -53,7 +53,7 @@ ${body}
     .join('\n');
   const subtitle = site.home?.description || site.docs[0]?.description || '';
   return `<!doctype html>
-<html lang="en" data-theme="light" data-theme-preset="${escapeHtml(site.defaultTheme)}">
+<html lang="${escapeHtml(site.lang)}" data-theme="light" data-theme-preset="${escapeHtml(site.defaultTheme)}">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(site.title)}</title>

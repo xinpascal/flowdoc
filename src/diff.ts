@@ -305,6 +305,7 @@ export interface DiffHtmlOptions {
   theme?: string;
   title?: string;
   baseDir?: string;
+  lang?: string;
 }
 
 export function renderDiffHtml(diff: ReportDiff, options: DiffHtmlOptions = {}): string {
@@ -350,7 +351,7 @@ export function renderDiffHtml(diff: ReportDiff, options: DiffHtmlOptions = {}):
     : `<section class="diff-section"><h2>Content</h2><p class="diff-empty">${diff.identical ? 'No changes detected.' : 'Content unchanged.'}</p></section>`;
 
   return `<!doctype html>
-<html lang="en" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
+<html lang="${escapeHtml(options.lang?.trim() || 'en')}" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" />

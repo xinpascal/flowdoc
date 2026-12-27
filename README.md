@@ -171,6 +171,7 @@ Create `docs.config.json` at the root of the content directory:
 | `playground` | boolean | Generate the static Mermaid Playground page in web output. Defaults to `false`. |
 | `allowRawHtml` | boolean | Trust raw HTML in Markdown and skip sanitization/warnings. Defaults to `false` (unsafe markup is sanitized). |
 | `offline` | boolean | Block remote images in web/PDF output (replace with alt text). Defaults to `false`. |
+| `lang` | string | HTML `lang` attribute for web/PDF output. Defaults to `en`. |
 
 Command-line options override `docs.config.json`. `docs.config.json` is not copied to the output directory.
 
@@ -190,6 +191,7 @@ flowdoc build <input> [options]
   --plugin <file>        Load a custom block plugin module (repeatable)
   --manifest             Write manifest.json in the output with input/output hashes and options
   --offline              Block remote images (replace with alt text)
+  --lang <code>          HTML language tag (default: docs.config.json "lang" or en)
   -h, --help             Show help
 
 flowdoc check <input> [--json]
@@ -272,6 +274,7 @@ audience: Architecture review
 version: v3
 confidence: medium
 generatedAt: 2026-12-27T10:00:00+08:00
+lang: en # HTML lang attribute (optional, default: en)
 organization: Acme Research # shown on the cover (optional)
 logo: ./logo.svg # inlined on the cover and DOCX cover (optional)
 footer: Confidential · Acme Research # replaces the default provenance footer (optional)

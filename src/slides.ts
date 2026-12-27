@@ -30,6 +30,7 @@ export interface SlidesBuildOptions {
   offline?: boolean;
   manifest?: boolean;
   assetRoot?: string;
+  lang?: string;
 }
 
 export interface SlidesOutput {
@@ -53,6 +54,7 @@ export interface SlidesManifest {
     redact: string[];
     redactPlaceholder?: string;
     offline: boolean;
+    lang: string;
   };
   slides: number;
   outputs: Array<{ format: SlidesFormat; path: string; bytes: number; sha256: string }>;
@@ -77,6 +79,7 @@ export interface RenderSlidesOptions {
   redactPlaceholder?: string;
   offline?: boolean;
   assetRoot?: string;
+  lang?: string;
 }
 
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
@@ -123,6 +126,7 @@ export function renderSlidesHtml(inputPath: string, rawInput: string, options: R
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const explicitTitle = options.title?.trim() || meta.title;
   const title = explicitTitle || doc.title || slug;
+  const lang = options.lang?.trim() || meta.lang || 'en';
   const slideDocs = splitSlides(doc);
   const presetIds = catalog.entries.map((item) => item.id).join(',');
   const css = `${asset('site.css')}\n${themeCss(entry.theme)}\n${asset('slides.css')}`;
@@ -259,7 +263,7 @@ ${slide.body}
 </nav>`;
 
   const html = `<!doctype html>
-<html lang="en" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
+<html lang="${escapeHtml(lang)}" data-theme="light" data-theme-default="${escapeHtml(entry.id)}" data-theme-presets="${escapeHtml(presetIds)}" data-theme-preset="${escapeHtml(entry.id)}">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="${csp}" />
@@ -379,6 +383,7 @@ export async function buildSlides(options: SlidesBuildOptions): Promise<SlidesBu
         redact: options.redact ?? [],
         ...(options.redact && options.redact.length > 0 ? { redactPlaceholder: options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER } : {}),
         offline: options.offline === true,
+        lang: rendered.html.match(/<html lang="([^"]*)"/)?.[1] ?? 'en',
       },
       slides: rendered.slides,
       outputs: outputs.map((output) => ({

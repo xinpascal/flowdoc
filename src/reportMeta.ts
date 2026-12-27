@@ -28,6 +28,7 @@ export interface ReportMetadata {
   organization?: string;
   logo?: string;
   footer?: string;
+  lang?: string;
 }
 
 export function reportFooterText(meta: ReportMetadata): string {
@@ -82,5 +83,6 @@ export function parseReportMetadata(data: Record<string, unknown>): ReportMetada
     organization: text(data.organization),
     logo: text(data.logo),
     footer: text(data.footer),
+    lang: text(data.lang),
   };
 }

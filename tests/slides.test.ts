@@ -114,4 +114,11 @@ describe('flowdoc slides', () => {
     expect(manifest.outputs[0]).toMatchObject({ format: 'html', path: 'deck.html', bytes: readFileSync(result.output).length });
     expect(result.outputs[0].sha256).toBe(manifest.outputs[0].sha256);
   });
+
+  it('uses the configured language for the slide deck', () => {
+    const input = join(root, 'lang.md');
+    const source = '---\ntitle: Deck\nlang: zh-CN\n---\n\n# Slide\n\n文字\n';
+    expect(renderSlidesHtml(input, source).html).toContain('<html lang="zh-CN"');
+    expect(renderSlidesHtml(input, source, { lang: 'ja' }).html).toContain('<html lang="ja"');
+  });
 });

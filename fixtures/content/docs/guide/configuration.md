@@ -44,6 +44,7 @@ flowdoc build <input> [options]
   --plugin <file>        Load a custom block plugin module (repeatable)
   --manifest             Write manifest.json in the output with hashes and options
   --offline              Block remote images (replace with alt text)
+  --lang <code>          HTML language tag (default: docs.config.json "lang" or en)
   -h, --help             Show help
 ```
 
@@ -58,6 +59,7 @@ flowdoc build ./content --out ./dist --format pdf,docx --name handbook --heading
 - `--format` accepts any combination of `web`, `pdf`, and `docx`.
 - `--name` changes the output file names from `docs.pdf` / `docs.docx` to `<name>.pdf` / `<name>.docx`.
 - Command-line values override `docs.config.json`.
+- `lang` (or `--lang`) sets the HTML `lang` attribute for web/PDF output.
 - Local images and data sources must stay inside the content root; for single-file reports/slides the default asset root is the Markdown file's directory. Use `--asset-root <dir>` on `report`/`slides`/`check` to widen it.
 
 ## Front matter

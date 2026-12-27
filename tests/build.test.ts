@@ -117,4 +117,21 @@ describe('buildProject web output', () => {
       rmSync(out, { recursive: true, force: true });
     }
   });
+
+  it('reads the site language from docs.config.json', async () => {
+    const inputDir = mkdtempSync(join(tmpdir(), 'flowdoc-lang-site-'));
+    const out = mkdtempSync(join(tmpdir(), 'flowdoc-lang-out-'));
+    try {
+      mkdirSync(join(inputDir, 'docs'), { recursive: true });
+      writeFileSync(join(inputDir, 'docs.config.json'), JSON.stringify({ title: '站点', lang: 'zh-CN' }));
+      writeFileSync(join(inputDir, 'docs', 'index.md'), '# 首页\n\n内容\n');
+      const result = await buildProject({ input: inputDir, out, formats: ['web'], manifest: true });
+      expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<html lang="zh-CN"');
+      const manifest = JSON.parse(readFileSync(result.manifest!, 'utf8'));
+      expect(manifest.options.lang).toBe('zh-CN');
+    } finally {
+      rmSync(inputDir, { recursive: true, force: true });
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
 });
