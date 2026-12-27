@@ -16,6 +16,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         path: { type: 'string', description: 'Path to a Markdown file or content directory.' },
+        allowRawHtml: { type: 'boolean', description: 'Treat raw HTML as trusted and skip raw-HTML warnings.' },
       },
       required: ['path'],
     },
@@ -35,6 +36,7 @@ const TOOLS = [
         out: { type: 'string', description: 'Output file or directory.' },
         theme: { type: 'string', description: 'Theme preset name or JSON theme file.' },
         title: { type: 'string', description: 'Override the report title.' },
+        allowRawHtml: { type: 'boolean', description: 'Trust raw HTML and render it without sanitizing.' },
       },
       required: ['path'],
     },
@@ -76,7 +78,7 @@ function requireString(value: unknown, name: string): string {
 
 async function callTool(name: string, args: Record<string, unknown>): Promise<unknown> {
   if (name === 'check_report') {
-    return checkInput(resolve(requireString(args.path, 'path')));
+    return checkInput(resolve(requireString(args.path, 'path')), { allowRawHtml: args.allowRawHtml === true });
   }
   if (name === 'render_report') {
     const formats = Array.isArray(args.formats) ? args.formats.filter((item): item is ReportFormat => item === 'html' || item === 'pdf' || item === 'docx') : undefined;
@@ -86,6 +88,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       out: typeof args.out === 'string' ? args.out : undefined,
       theme: typeof args.theme === 'string' ? args.theme : undefined,
       title: typeof args.title === 'string' ? args.title : undefined,
+      allowRawHtml: args.allowRawHtml === true,
     });
     return { ok: true, outputs: result.outputs };
   }

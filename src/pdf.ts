@@ -37,7 +37,7 @@ export function printDocumentHtml(site: SiteModel): string {
     .join('\n');
   const docs = site.docs
     .map((doc) => {
-      const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, linkHref: printLink, headingIdPrefix: `${anchor(doc.slug)}-`, lazyImages: false, diagramMaxWidth: 640 });
+      const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, linkHref: printLink, headingIdPrefix: `${anchor(doc.slug)}-`, lazyImages: false, diagramMaxWidth: 640, allowRawHtml: site.allowRawHtml });
       const description = doc.description ? `<p class="doc-description">${escapeHtml(doc.description)}</p>` : '';
       const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
       return `<section class="print-doc" id="${escapeHtml(anchor(doc.slug))}">

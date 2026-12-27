@@ -262,6 +262,8 @@ Some inline HTML is supported as well: <kbd>Ctrl</kbd> + <kbd>K</kbd>.
 Some inline HTML is supported as well: <kbd>Ctrl</kbd> + <kbd>K</kbd>.
 ```
 
+Common formatting HTML such as `<kbd>`, `<br>`, `<details>`, `<div align="center">`, `<a>`, and `<img>` is preserved. Unsafe markup (`<script>`, `<iframe>`, event attributes, `javascript:` URLs, dangerous styles) is removed when rendering HTML/PDF; use `--allow-raw-html` or `"allowRawHtml": true` to trust your source and skip sanitization.
+
 ---
 
 ## Footnotes and rules

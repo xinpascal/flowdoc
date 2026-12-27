@@ -4,6 +4,7 @@ import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlo
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
+import { sanitizeRawHtml } from './sanitize.js';
 import { indexXrefs, type XrefState } from './xrefs.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
@@ -133,6 +134,7 @@ export interface RenderOptions {
   fileSize?: (url: string, doc: ParsedDoc) => number | undefined;
   footnotes?: FootnoteState;
   xrefs?: XrefState;
+  allowRawHtml?: boolean;
 }
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
@@ -181,7 +183,7 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
         case 'break':
           return '<br />';
         case 'html':
-          return node.value;
+          return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value);
         case 'link': {
           const link = node as Link;
           const { href, external } = rewriteLink(link.url, doc);
@@ -443,7 +445,7 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     case 'thematicBreak':
       return '<hr />';
     case 'html':
-      return node.value;
+      return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value);
     case 'image': {
       const image = node as Image;
       const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;

@@ -11,6 +11,7 @@ import { mathHtml } from './math.js';
 import { parseDocFile } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { REPORT_CONFIDENCE, REPORT_STATUSES } from './reportMeta.js';
+import { inspectRawHtml } from './sanitize.js';
 import { loadSite } from './site.js';
 import type { ParsedDoc } from './types.js';
 import { indexXrefs } from './xrefs.js';
@@ -183,7 +184,7 @@ function checkContainers(raw: string, file: string, diagnostics: Diagnostic[]): 
   }
 }
 
-export function checkInput(input: string): CheckResult {
+export function checkInput(input: string, options: { allowRawHtml?: boolean } = {}): CheckResult {
   const inputPath = resolve(input);
   const isFile = existsSync(inputPath) && statSync(inputPath).isFile();
   const docs: ParsedDoc[] = [];
@@ -390,6 +391,23 @@ export function checkInput(input: string): CheckResult {
               ...at(node),
               message: `Invalid Mermaid diagram: ${result.error}`,
               hint: 'Fix the Mermaid syntax or check the supported diagram type.',
+            });
+          }
+        }
+        return;
+      }
+
+      if (node.type === 'html') {
+        if (!options.allowRawHtml) {
+          const issues = inspectRawHtml((node as { value: string }).value);
+          if (issues.length > 0) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'UNSAFE_RAW_HTML',
+              file,
+              ...at(node),
+              message: `Raw HTML contains unsafe content: ${issues.map((issue) => issue.message).join('; ')}.`,
+              hint: 'flowdoc sanitizes raw HTML when rendering by default; remove the unsafe markup or pass --allow-raw-html for trusted input.',
             });
           }
         }

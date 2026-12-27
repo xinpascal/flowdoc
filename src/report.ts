@@ -22,6 +22,7 @@ export interface ReportBuildOptions {
   theme?: string;
   title?: string;
   formats?: ReportFormat[];
+  allowRawHtml?: boolean;
 }
 
 export interface ReportOutput {
@@ -70,7 +71,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const title = options.title?.trim() || meta.title || doc.title;
-  const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false });
+  const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false, allowRawHtml: options.allowRawHtml });
 
   const metaRows: [string, string][] = [];
   if (meta.agent) {

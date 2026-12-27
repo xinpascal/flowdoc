@@ -76,6 +76,7 @@ export interface ServeOptions {
   theme?: string;
   headingNumbers?: boolean;
   playground?: boolean;
+  allowRawHtml?: boolean;
 }
 
 export interface ServeHandle {
@@ -104,6 +105,7 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
         out: join(out, 'index.html'),
         formats: ['html'],
         theme: options.theme,
+        allowRawHtml: options.allowRawHtml,
       })
     : buildProject({
         input: inputPath,
@@ -112,6 +114,7 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
         theme: options.theme,
         headingNumbers: options.headingNumbers,
         playground: options.playground,
+        allowRawHtml: options.allowRawHtml,
       }));
 
   const clients = new Set<ServerResponse>();

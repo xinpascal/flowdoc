@@ -28,6 +28,7 @@ Options:
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   --heading-numbers      Number headings automatically (also docs.config.json "headingNumbers": true)
   --playground           Generate a static Mermaid playground page (web output)
+  --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   -h, --help             Show this help
 
 Report options:
@@ -35,6 +36,7 @@ Report options:
   -f, --format <list>    Comma-separated formats: html,pdf,docx (default: html)
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   --title <title>        Override the report title
+  --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -55,6 +57,11 @@ Serve options:
   --theme <name|file>    Theme preset name or JSON theme file
   --heading-numbers      Number headings automatically in build metadata
   --playground           Generate the Mermaid Playground page
+  --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
+
+Check options:
+  --json                 Print machine-readable diagnostics
+  --allow-raw-html       Suppress raw-HTML safety warnings for trusted input
 
 Input layout:
   <input>/docs/**/*.md    Documentation pages (or <input>/**/*.md when there is no docs/ folder)
@@ -103,6 +110,7 @@ async function main(): Promise<void> {
     let theme: string | undefined;
     let headingNumbers = false;
     let playground = false;
+    let allowRawHtml = false;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -121,6 +129,7 @@ async function main(): Promise<void> {
         else if (arg === '--theme') theme = take();
         else if (arg === '--heading-numbers') headingNumbers = true;
         else if (arg === '--playground') playground = true;
+        else if (arg === '--allow-raw-html') allowRawHtml = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
         else throw new Error(`Unexpected argument ${arg}`);
@@ -143,6 +152,7 @@ async function main(): Promise<void> {
       theme,
       headingNumbers,
       playground,
+      allowRawHtml,
     });
     console.log(`Preview: ${handle.url}`);
     const shutdown = (): void => {
@@ -263,6 +273,7 @@ async function main(): Promise<void> {
     let formats: ReportFormat[] = ['html'];
     let theme: string | undefined;
     let title: string | undefined;
+    let allowRawHtml = false;
     let json = false;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
@@ -276,6 +287,7 @@ async function main(): Promise<void> {
         else if (arg === '-f' || arg === '--format') formats = parseReportFormats(take());
         else if (arg === '--theme') theme = take();
         else if (arg === '--title') title = take();
+        else if (arg === '--allow-raw-html') allowRawHtml = true;
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -291,7 +303,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildReport({ input: resolve(input), out, theme, title, formats });
+    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml });
     if (json) {
       console.log(JSON.stringify({ ok: true, outputs: result.outputs }, null, 2));
     } else {
@@ -302,8 +314,10 @@ async function main(): Promise<void> {
   if (command === 'check') {
     let input: string | undefined;
     let json = false;
+    let allowRawHtml = false;
     for (const arg of args) {
       if (arg === '--json') json = true;
+      else if (arg === '--allow-raw-html') allowRawHtml = true;
       else if (arg.startsWith('-')) {
         console.error(`Unknown option ${arg}`);
         process.exitCode = 1;
@@ -320,7 +334,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = checkInput(resolve(input));
+    const result = checkInput(resolve(input), { allowRawHtml });
     if (json) {
       console.log(JSON.stringify(result, null, 2));
     } else if (result.diagnostics.length === 0) {
@@ -348,6 +362,7 @@ async function main(): Promise<void> {
   let theme: string | undefined;
   let headingNumbers: boolean | undefined;
   let playground: boolean | undefined;
+  let allowRawHtml: boolean | undefined;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const take = (): string => {
@@ -363,6 +378,7 @@ async function main(): Promise<void> {
       else if (arg === '--theme') theme = take();
       else if (arg === '--heading-numbers') headingNumbers = true;
       else if (arg === '--playground') playground = true;
+      else if (arg === '--allow-raw-html') allowRawHtml = true;
       else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
       else if (input === undefined) input = arg;
       else throw new Error(`Unexpected argument ${arg}`);
@@ -377,7 +393,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground });
+  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground, allowRawHtml });
   if (result.pages.length > 0) console.log(`Web: ${result.pages.length} page(s) written to ${resolve(out)}`);
   if (result.pdf) console.log(`PDF: ${result.pdf}`);
   if (result.docx) console.log(`DOCX: ${result.docx}`);

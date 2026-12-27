@@ -36,6 +36,7 @@ export interface SiteModel {
   defaultTheme: string;
   headingNumbers: boolean;
   playground: boolean;
+  allowRawHtml: boolean;
   docs: ParsedDoc[];
   home?: ParsedDoc;
 }
@@ -56,4 +57,5 @@ export interface BuildOptions {
   theme?: string;
   headingNumbers?: boolean;
   playground?: boolean;
+  allowRawHtml?: boolean;
 }

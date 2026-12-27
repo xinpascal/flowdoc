@@ -149,6 +149,7 @@ Create `docs.config.json` at the root of the content directory:
 | `theme` | string or object | Preset name, path to a JSON theme file, or inline custom theme object. Defaults to `flexoki`. |
 | `headingNumbers` | boolean | Number document titles and headings automatically. Defaults to `false`. |
 | `playground` | boolean | Generate the static Mermaid Playground page in web output. Defaults to `false`. |
+| `allowRawHtml` | boolean | Trust raw HTML in Markdown and skip sanitization/warnings. Defaults to `false` (unsafe markup is sanitized). |
 
 Command-line options override `docs.config.json`. `docs.config.json` is not copied to the output directory.
 
@@ -164,6 +165,7 @@ flowdoc build <input> [options]
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   --heading-numbers      Number headings automatically
   --playground           Generate a static Mermaid playground page (web output)
+  --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   -h, --help             Show help
 
 flowdoc check <input> [--json]
@@ -183,6 +185,16 @@ flowdoc check ./report.md --json
 
 Diagnostics include file, line/column, severity, stable code, message, and fix hint. The command exits with status `1` when errors are found, making it suitable for agent loops and CI.
 
+### Raw HTML
+
+Markdown can contain inline and block HTML such as `<kbd>Ctrl</kbd>`, `<br>`, `<details>`, or `<div align="center">`. For a manual conversion, these normal formatting tags keep working. By default flowdoc sanitizes raw HTML before writing HTML/PDF output:
+
+- keeps common formatting/layout tags (`kbd`, `br`, `details`/`summary`, `div`, `span`, `a`, `img`, `table`, headings, lists, etc.) and safe attributes
+- removes active content such as `<script>`, `<iframe>`, `<object>`, `<embed>`, `<style>`, event handler attributes (`onerror`, `onclick`, ...), unsafe URLs (`javascript:`, `vbscript:`, `data:text/html`), and dangerous CSS (`expression()`, `url()`, `@import`)
+- adds `rel="noopener noreferrer"` to links with `target="_blank"`
+
+`flowdoc check` reports suspicious raw HTML as warnings (`UNSAFE_RAW_HTML`). If you fully trust the Markdown source and want raw HTML preserved verbatim, pass `--allow-raw-html` to `build`, `report`, `serve`, and `check`, set `"allowRawHtml": true` in `docs.config.json`, or pass `allowRawHtml: true` to the JS API/MCP tools.
+
 ### Agent reports
 
 `flowdoc report` renders a single Markdown file into one self-contained HTML report with inlined CSS, scripts, local images, Mermaid SVG, and math:
@@ -190,6 +202,7 @@ Diagnostics include file, line/column, severity, stable code, message, and fix h
 ```sh
 flowdoc report ./report.md --out ./report.html
 flowdoc report ./report.md --out ./report-out --format html,pdf,docx --theme classic-serif --json
+flowdoc report ./report.md --out ./report.html --allow-raw-html
 ```
 
 Report front matter supports:

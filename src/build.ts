@@ -38,7 +38,7 @@ export interface BuildResult {
 }
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
-  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground);
+  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground, options.allowRawHtml);
   const out = options.out;
   const formats = new Set(options.formats);
   const result: BuildResult = { site: site.title, pages: [] };
@@ -93,7 +93,7 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
     for (const doc of site.docs) {
       const path = join(out, doc.outFile);
       mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, renderPageHtml(site, doc, { fileSize }));
+      writeFileSync(path, renderPageHtml(site, doc, { fileSize, allowRawHtml: site.allowRawHtml }));
       result.pages.push(path);
     }
     const assetsDir = join(out, 'assets');
