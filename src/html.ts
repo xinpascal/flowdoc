@@ -4,7 +4,7 @@ import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlo
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
-import { isSafeImageUrl, isSafeLinkUrl, sanitizeRawHtml } from './sanitize.js';
+import { isRemoteUrl, isSafeImageUrl, isSafeLinkUrl, sanitizeRawHtml } from './sanitize.js';
 import { indexXrefs, type XrefState } from './xrefs.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
@@ -137,6 +137,7 @@ export interface RenderOptions {
   footnotes?: FootnoteState;
   xrefs?: XrefState;
   allowRawHtml?: boolean;
+  blockRemoteImages?: boolean;
 }
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
@@ -185,7 +186,7 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
         case 'break':
           return '<br />';
         case 'html':
-          return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value);
+          return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value, { blockRemoteImages: options?.blockRemoteImages });
         case 'link': {
           const link = node as Link;
           const label = renderInline(link.children as Nodes[], doc, options);
@@ -199,6 +200,7 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
         case 'image': {
           const image = node as Image;
           if (!isSafeImageUrl(image.url)) return escapeHtml(image.alt ?? '');
+          if (options?.blockRemoteImages && isRemoteUrl(image.url)) return escapeHtml(image.alt ?? '');
           const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
           const title = image.title ? ` title="${escapeHtml(image.title)}"` : '';
           return `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${title}${lazyImageAttr(options)} />`;
@@ -353,9 +355,12 @@ function reportFigureHtml(node: ReportBlockNode, doc: ParsedDoc, options?: Rende
   const caption = node.attrs.caption || node.attrs.title || '';
   let content: string;
   if (node.attrs.src) {
-    const src = options?.imageSrc ? options.imageSrc(node.attrs.src, doc) : node.attrs.src;
     const alt = node.attrs.alt || caption;
-    content = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" />`;
+    if (options?.blockRemoteImages && isRemoteUrl(node.attrs.src)) content = `<p>${escapeHtml(alt)}</p>`;
+    else {
+      const src = options?.imageSrc ? options.imageSrc(node.attrs.src, doc) : node.attrs.src;
+      content = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" />`;
+    }
   } else {
     content = node.children.map((child) => renderBlock(child, doc, options)).join('');
   }
@@ -482,10 +487,11 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     case 'thematicBreak':
       return '<hr />';
     case 'html':
-      return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value);
+      return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value, { blockRemoteImages: options?.blockRemoteImages });
     case 'image': {
       const image = node as Image;
       if (!isSafeImageUrl(image.url)) return `<p>${escapeHtml(image.alt ?? '')}</p>`;
+      if (options?.blockRemoteImages && isRemoteUrl(image.url)) return `<p>${escapeHtml(image.alt ?? '')}</p>`;
       const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
       return `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${image.title ? ` title="${escapeHtml(image.title)}"` : ''}${lazyImageAttr(options)} /></p>`;
     }

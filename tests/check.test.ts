@@ -86,4 +86,12 @@ describe('flowdoc check', () => {
     expect(result.ok).toBe(true);
     expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_REPORT_METADATA' && /review/i.test(diagnostic.message))).toBe(true);
   });
+
+  it('warns about remote images that will not be embedded', () => {
+    const file = join(root, 'remote.md');
+    writeFileSync(file, '---\ntitle: Remote\n---\n\n![Remote image](https://example.com/image.png)\n');
+    const result = checkInput(file);
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'REMOTE_IMAGE' && diagnostic.severity === 'warning')).toBe(true);
+  });
 });

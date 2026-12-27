@@ -11,6 +11,7 @@ import { parseDocFile, splitFrontmatter } from './markdown.js';
 import { Rasterizer } from './raster.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata, reportFooterText, type ReportMetadata } from './reportMeta.js';
+import { isRemoteUrl } from './sanitize.js';
 import { resolveSiteThemes, themeCss, type Theme, type ThemeEntry } from './themes.js';
 import type { ParsedDoc } from './types.js';
 
@@ -29,6 +30,7 @@ export interface ReportBuildOptions {
   manifest?: boolean;
   redact?: string[];
   redactPlaceholder?: string;
+  offline?: boolean;
 }
 
 export interface ReportOutput {
@@ -51,6 +53,7 @@ export interface ReportManifest {
     noScript: boolean;
     redact: string[];
     redactPlaceholder?: string;
+    offline: boolean;
   };
   outputs: Array<{ format: ReportFormat; path: string; bytes: number; sha256: string }>;
 }
@@ -138,7 +141,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const title = options.title?.trim() || meta.title || doc.title;
-  const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false, allowRawHtml: options.allowRawHtml });
+  const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false, allowRawHtml: options.allowRawHtml, blockRemoteImages: options.offline });
   const toc = reportTocHtml(doc);
 
   const metaRows: [string, string][] = [];
@@ -152,7 +155,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   if (meta.confidence) metaRows.push(['Confidence', meta.confidence]);
   const metaHtml = metaRows.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
   const footerText = reportFooterText(meta);
-  const logoSrc = meta.logo ? dataUrlFor(meta.logo, doc) : undefined;
+  const logoSrc = meta.logo && !(options.offline && isRemoteUrl(meta.logo)) ? dataUrlFor(meta.logo, doc) : undefined;
   const logoHtml = logoSrc ? `<img class="report-logo" src="${escapeHtml(logoSrc)}" alt="${escapeHtml(meta.organization || 'Logo')}" />` : '';
   const organizationHtml = meta.organization ? `<span class="report-eyebrow report-organization">${escapeHtml(meta.organization)}</span>` : '';
   const status = meta.status;
@@ -183,9 +186,10 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const presetIds = catalog.entries.map((item) => item.id).join(',');
   const css = `${asset('temml.css')}\n${asset('site.css')}\n${themeCss(entry.theme)}`;
   const js = asset('site.js').replace(/<\/script/gi, '<\\/script');
+  const imgSrc = options.offline ? "img-src data: blob: 'self' file:" : "img-src data: blob: https: http: 'self' file:";
   const csp = options.noScript
-    ? "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob: https: http: 'self' file:; font-src data:; script-src 'none'; base-uri 'none'; form-action 'none'"
-    : "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob: https: http: 'self' file:; font-src data:; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+    ? `default-src 'none'; style-src 'unsafe-inline'; ${imgSrc}; font-src data:; script-src 'none'; base-uri 'none'; form-action 'none'`
+    : `default-src 'none'; style-src 'unsafe-inline'; ${imgSrc}; font-src data:; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'`;
   const headScript = options.noScript
     ? ''
     : `<script>
@@ -338,6 +342,7 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
         noScript: options.noScript === true,
         redact: options.redact ?? [],
         ...(options.redact && options.redact.length > 0 ? { redactPlaceholder: options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER } : {}),
+        offline: options.offline === true,
       },
       outputs: outputs.map((output) => ({
         format: output.format,

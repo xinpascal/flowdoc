@@ -216,6 +216,15 @@ function safeUrl(raw: string, kind: 'link' | 'image'): string | undefined {
   return value;
 }
 
+export function isRemoteUrl(raw: string): boolean {
+  const checked = decodeEntities(raw).replace(/[\u0000- \u007f]+/g, '').toLowerCase();
+  return /^(?:https?:)?\/\//.test(checked);
+}
+
+function escapeHtmlText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function escapeAttr(value: string): string {
   return value
     .replace(/&(?!(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]+);)/gi, '&amp;')
@@ -298,7 +307,11 @@ function renderOpenTag(token: TagToken): string {
   return `<${token.name}${attrText}>`;
 }
 
-export function sanitizeRawHtml(html: string): string {
+export interface SanitizeRawHtmlOptions {
+  blockRemoteImages?: boolean;
+}
+
+export function sanitizeRawHtml(html: string, options: SanitizeRawHtmlOptions = {}): string {
   const tokens = tokenizeHtml(html);
   const out: string[] = [];
   let i = 0;
@@ -312,6 +325,16 @@ export function sanitizeRawHtml(html: string): string {
     if (token.type === 'drop') {
       i++;
       continue;
+    }
+    if (token.name === 'img' && !token.closing && options.blockRemoteImages) {
+      const attrs = parseAttrs(token.attrs);
+      const src = attrs.find((attr) => attr.name === 'src')?.value ?? '';
+      if (isRemoteUrl(src)) {
+        const alt = attrs.find((attr) => attr.name === 'alt')?.value ?? '';
+        if (alt) out.push(escapeHtmlText(alt));
+        i++;
+        continue;
+      }
     }
     if (DANGEROUS_TAGS.has(token.name)) {
       if (!token.closing && !token.selfClosing && !VOID_TAGS.has(token.name)) {

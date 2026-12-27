@@ -27,6 +27,7 @@ export interface SlidesBuildOptions {
   noScript?: boolean;
   redact?: string[];
   redactPlaceholder?: string;
+  offline?: boolean;
 }
 
 export interface SlidesOutput {
@@ -51,6 +52,7 @@ export interface RenderSlidesOptions {
   noScript?: boolean;
   redact?: string[];
   redactPlaceholder?: string;
+  offline?: boolean;
 }
 
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
@@ -99,9 +101,10 @@ export function renderSlidesHtml(inputPath: string, rawInput: string, options: R
   const slideDocs = splitSlides(doc);
   const presetIds = catalog.entries.map((item) => item.id).join(',');
   const css = `${asset('site.css')}\n${themeCss(entry.theme)}\n${asset('slides.css')}`;
+  const imgSrc = options.offline ? "img-src data: blob: 'self' file:" : "img-src data: blob: https: http: 'self' file:";
   const csp = options.noScript
-    ? "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob: https: http: 'self' file:; font-src data:; script-src 'none'; base-uri 'none'; form-action 'none'"
-    : "default-src 'none'; style-src 'unsafe-inline'; img-src data: blob: https: http: 'self' file:; font-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+    ? `default-src 'none'; style-src 'unsafe-inline'; ${imgSrc}; font-src data:; script-src 'none'; base-uri 'none'; form-action 'none'`
+    : `default-src 'none'; style-src 'unsafe-inline'; ${imgSrc}; font-src data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'`;
 
   const agentParts = meta.agent ? [meta.agent.name, meta.agent.model, meta.agent.runId ? `run ${meta.agent.runId}` : undefined].filter(Boolean) : [];
   const eyebrow = meta.organization || meta.audience || '';
@@ -123,6 +126,7 @@ ${agentParts.length > 0 ? `<p class="slide-meta">${escapeHtml(agentParts.join(' 
         headingNumbers: false,
         headingIdPrefix: `slide-${index + 1}-`,
         allowRawHtml: options.allowRawHtml,
+        blockRemoteImages: options.offline,
       }),
     }))
     .filter((slide) => !explicitTitle || slide.body.trim().length > 0);

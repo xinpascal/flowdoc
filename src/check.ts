@@ -11,7 +11,7 @@ import { mathHtml } from './math.js';
 import { parseDocFile } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { REPORT_CONFIDENCE, REPORT_STATUSES } from './reportMeta.js';
-import { inspectRawHtml } from './sanitize.js';
+import { inspectRawHtml, isRemoteUrl } from './sanitize.js';
 import { loadSite } from './site.js';
 import type { ParsedDoc } from './types.js';
 import { indexXrefs } from './xrefs.js';
@@ -268,6 +268,15 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean } = 
         if (isExternalUrl(image.url)) {
           if (!isSafeImageScheme(image.url)) {
             diagnostics.push({ severity: 'error', code: 'UNSAFE_URL', file, ...loc, message: `Unsafe image URL "${image.url}".` });
+          } else if (isRemoteUrl(image.url)) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'REMOTE_IMAGE',
+              file,
+              ...loc,
+              message: `Remote image is not embedded: ${image.url}`,
+              hint: 'Download the image and reference it locally for self-contained or offline reports.',
+            });
           }
         } else if (!localAssetPath(image.url, doc)) {
           diagnostics.push({

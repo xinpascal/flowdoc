@@ -88,4 +88,9 @@ describe('raw HTML sanitization', () => {
     expect(html).not.toContain('<a href="javascript');
     expect(html).not.toContain('<img src="javascript');
   });
+
+  it('can block remote raw HTML images in offline mode', () => {
+    const html = sanitizeRawHtml('<img src="https://example.com/a.png" alt="Remote"><img src="./ok.png" alt="Local">', { blockRemoteImages: true });
+    expect(html).toBe('Remote<img src="./ok.png" alt="Local" />');
+  });
 });

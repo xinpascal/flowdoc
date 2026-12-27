@@ -42,6 +42,7 @@ const TOOLS = [
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs with input/output hashes and options.' },
         redact: { type: 'array', items: { type: 'string' }, description: 'Regex patterns to replace in the source before rendering.' },
         redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
+        offline: { type: 'boolean', description: 'Block remote images and tighten CSP for offline handoff.' },
       },
       required: ['path'],
     },
@@ -65,6 +66,7 @@ const TOOLS = [
         noScript: { type: 'boolean', description: 'Omit navigation scripts and use a strict no-script CSP.' },
         redact: { type: 'array', items: { type: 'string' }, description: 'Regex patterns to replace in the source before rendering.' },
         redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
+        offline: { type: 'boolean', description: 'Block remote images and tighten CSP for offline handoff.' },
       },
       required: ['path'],
     },
@@ -121,6 +123,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       manifest: args.manifest === true,
       redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
       redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
+      offline: args.offline === true,
     });
     return { ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
   }
@@ -136,6 +139,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       noScript: args.noScript === true,
       redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
       redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
+      offline: args.offline === true,
     });
     return { ok: true, slides: result.slides, outputs: result.outputs };
   }

@@ -79,4 +79,14 @@ describe('flowdoc slides', () => {
     expect(result.outputs[0]).toMatchObject({ format: 'html', bytes: readFileSync(result.output).length });
     expect(result.outputs[0].sha256).toMatch(/^[0-9a-f]{64}$/);
   });
+
+  it('blocks remote images and tightens CSP in offline mode', () => {
+    const input = join(root, 'offline.md');
+    const source = '---\ntitle: Offline Deck\n---\n\n# Slide\n\n![Remote](https://example.com/a.png)\n';
+    const html = renderSlidesHtml(input, source, { offline: true }).html;
+    expect(html).not.toContain('https://example.com/a.png');
+    expect(html).toContain('Remote');
+    expect(html).toContain("img-src data: blob: 'self' file:");
+    expect(html).not.toContain('https: http:');
+  });
 });

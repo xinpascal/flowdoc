@@ -46,6 +46,7 @@ Report options:
   --manifest             Write a .manifest.json next to outputs with hashes and options
   --redact <pattern>     Replace regex matches in the source before rendering (repeatable)
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
+  --offline              Block remote images and tighten CSP for offline handoff
   --json                 Print a machine-readable output manifest
 
 Slides options:
@@ -57,6 +58,7 @@ Slides options:
   --no-script            Omit navigation scripts and use a strict no-script CSP
   --redact <pattern>     Replace regex matches in the source before rendering (repeatable)
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
+  --offline              Block remote images and tighten CSP for offline handoff
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -348,6 +350,7 @@ async function main(): Promise<void> {
     let json = false;
     const redact: string[] = [];
     let redactPlaceholder: string | undefined;
+    let offline = false;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -364,6 +367,7 @@ async function main(): Promise<void> {
         else if (arg === '--no-script') noScript = true;
         else if (arg === '--redact') redact.push(take());
         else if (arg === '--redact-placeholder') redactPlaceholder = take();
+        else if (arg === '--offline') offline = true;
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -379,7 +383,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder });
+    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline });
     if (json) {
       console.log(JSON.stringify({ ok: true, slides: result.slides, outputs: result.outputs }, null, 2));
     } else {
@@ -399,6 +403,7 @@ async function main(): Promise<void> {
     let json = false;
     const redact: string[] = [];
     let redactPlaceholder: string | undefined;
+    let offline = false;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -416,6 +421,7 @@ async function main(): Promise<void> {
         else if (arg === '--manifest') manifest = true;
         else if (arg === '--redact') redact.push(take());
         else if (arg === '--redact-placeholder') redactPlaceholder = take();
+        else if (arg === '--offline') offline = true;
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -431,7 +437,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder });
+    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder, offline });
     if (json) {
       console.log(JSON.stringify({ ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
