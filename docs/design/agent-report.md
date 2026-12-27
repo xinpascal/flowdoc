@@ -1,6 +1,6 @@
 # Flowdoc Agent Report 设计方案（Draft）
 
-> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用、审阅/审批回传、版本 diff、raw HTML 默认清理与 `--allow-raw-html`、报告 CSP/`--no-script`、报告目录导航、输出 manifest、品牌字段（organization/logo/footer）、Slides 输出、progress/heatmap 图表、自定义 block 插件 API、分节审阅批注、`--redact` 源码脱敏初版已实现）
+> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用、审阅/审批回传、版本 diff、raw HTML 默认清理与 `--allow-raw-html`、报告 CSP/`--no-script`、报告目录导航、输出 manifest、品牌字段（organization/logo/footer）、Slides 输出、progress/heatmap 图表、自定义 block 插件 API、分节审阅批注、`--redact` 源码脱敏、不安全 URL 渲染兜底初版已实现）
 > 目标：让 Agent 把 Markdown 变成专家可以直接阅读、审阅、决策和归档的报告；HTML、PDF、DOCX 共用同一份内容模型，并保持现有 `flowdoc build` 文档站能力兼容。
 
 ## 1. 愿景与边界
@@ -449,8 +449,8 @@ Agent 生成内容属于“半可信输入”，需要明确默认安全策略�
   - 默认清理危险标签/属性，保留有限的排版标签（`kbd`、`br`、`details` 等）— 已实现（`src/sanitize.ts`，`check` 输出 `UNSAFE_RAW_HTML`）
   - 提供 `--allow-raw-html` / `docs.config.json` 的 `allowRawHtml` 显式放开 — 已实现
 - 链接：
-  - 默认仅允许 `http/https/mailto/相对路径/#锚点`
-  - 单文件 HTML 中外部链接 `rel="noopener noreferrer"`
+  - 默认仅允许 `http/https/mailto/相对路径/#锚点` — 已实现（渲染时降级为纯文本标签，`check` 报 `UNSAFE_URL`）
+  - 单文件 HTML 中外部链接 `rel="noopener noreferrer"` — 已实现
 - 资源：
   - 默认不加载远程图片/字体（PDF/DOCX 同样）
   - 本地资源限制在输入目录/配置允许目录内

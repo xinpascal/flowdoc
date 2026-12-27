@@ -195,6 +195,8 @@ Markdown can contain inline and block HTML such as `<kbd>Ctrl</kbd>`, `<br>`, `<
 - removes active content such as `<script>`, `<iframe>`, `<object>`, `<embed>`, `<style>`, event handler attributes (`onerror`, `onclick`, ...), unsafe URLs (`javascript:`, `vbscript:`, `data:text/html`), and dangerous CSS (`expression()`, `url()`, `@import`)
 - adds `rel="noopener noreferrer"` to links with `target="_blank"`
 
+Markdown links, images, and file cards are also checked at render time: unsafe schemes such as `javascript:`, `vbscript:`, or `data:text/html` are rendered as plain label text instead of active links/embeds, and `flowdoc check` reports them as `UNSAFE_URL` errors.
+
 `flowdoc check` reports suspicious raw HTML as warnings (`UNSAFE_RAW_HTML`). If you fully trust the Markdown source and want raw HTML preserved verbatim, pass `--allow-raw-html` to `build`, `report`, `serve`, and `check`, set `"allowRawHtml": true` in `docs.config.json`, or pass `allowRawHtml: true` to the JS API/MCP tools.
 
 ### Agent reports

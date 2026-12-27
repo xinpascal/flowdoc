@@ -209,7 +209,7 @@ function safeUrl(raw: string, kind: 'link' | 'image'): string | undefined {
   if (!scheme) return value;
   const name = scheme[1];
   if (!['http', 'https', 'mailto', 'tel'].includes(name)) {
-    if (kind === 'image' && name === 'data' && /^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml);/i.test(checked)) return value;
+    if (kind === 'image' && name === 'data' && /^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml)[;,]/.test(checked)) return value;
     return undefined;
   }
   if (kind === 'image' && !['http', 'https'].includes(name)) return undefined;
@@ -386,4 +386,12 @@ export function inspectRawHtml(html: string): RawHtmlIssue[] {
     }
   }
   return issues;
+}
+
+export function isSafeLinkUrl(raw: string): boolean {
+  return safeUrl(raw, 'link') !== undefined;
+}
+
+export function isSafeImageUrl(raw: string): boolean {
+  return safeUrl(raw, 'image') !== undefined;
 }

@@ -4,7 +4,7 @@ import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlo
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
-import { sanitizeRawHtml } from './sanitize.js';
+import { isSafeImageUrl, isSafeLinkUrl, sanitizeRawHtml } from './sanitize.js';
 import { indexXrefs, type XrefState } from './xrefs.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
@@ -24,11 +24,13 @@ export function badgeHtml(label: string): string {
 }
 
 function fileCardHtml(file: FileNode, doc: ParsedDoc, options?: RenderOptions): string {
-  const { href, external } = rewriteLink(file.href, doc);
   const info = fileTypeInfo(file.name || file.href);
   const size = file.size?.trim() || formatFileSize(options?.fileSize?.(file.href, doc));
+  const inner = `<span class="file-card-icon" aria-hidden="true">${escapeHtml(info.label)}</span><span class="file-card-info"><span class="file-card-name">${escapeHtml(file.name)}</span>${size ? `<span class="file-card-size">${escapeHtml(size)}</span>` : ''}</span>`;
+  if (!isSafeLinkUrl(file.href)) return `<span class="file-card file-card-${info.key}">${inner}</span>`;
+  const { href, external } = rewriteLink(file.href, doc);
   const linkAttrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
-  return `<a class="file-card file-card-${info.key}" href="${escapeHtml(href)}"${linkAttrs}><span class="file-card-icon" aria-hidden="true">${escapeHtml(info.label)}</span><span class="file-card-info"><span class="file-card-name">${escapeHtml(file.name)}</span>${size ? `<span class="file-card-size">${escapeHtml(size)}</span>` : ''}</span></a>`;
+  return `<a class="file-card file-card-${info.key}" href="${escapeHtml(href)}"${linkAttrs}>${inner}</a>`;
 }
 
 function paragraphFileCards(node: Nodes): FileNode[] | undefined {
@@ -186,14 +188,17 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
           return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value);
         case 'link': {
           const link = node as Link;
+          const label = renderInline(link.children as Nodes[], doc, options);
+          if (!isSafeLinkUrl(link.url)) return label;
           const { href, external } = rewriteLink(link.url, doc);
           const target = options?.linkHref ? options.linkHref(link.url, doc) : href;
           const title = link.title ? ` title="${escapeHtml(link.title)}"` : '';
           const attrs = external ? ' target="_blank" rel="noopener noreferrer"' : '';
-          return `<a href="${escapeHtml(target)}"${title}${attrs}>${renderInline(link.children as Nodes[], doc, options)}</a>`;
+          return `<a href="${escapeHtml(target)}"${title}${attrs}>${label}</a>`;
         }
         case 'image': {
           const image = node as Image;
+          if (!isSafeImageUrl(image.url)) return escapeHtml(image.alt ?? '');
           const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
           const title = image.title ? ` title="${escapeHtml(image.title)}"` : '';
           return `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${title}${lazyImageAttr(options)} />`;
@@ -473,6 +478,7 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
       return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value);
     case 'image': {
       const image = node as Image;
+      if (!isSafeImageUrl(image.url)) return `<p>${escapeHtml(image.alt ?? '')}</p>`;
       const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
       return `<p><img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt ?? '')}"${image.title ? ` title="${escapeHtml(image.title)}"` : ''}${lazyImageAttr(options)} /></p>`;
     }

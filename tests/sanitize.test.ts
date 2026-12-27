@@ -71,4 +71,21 @@ describe('raw HTML sanitization', () => {
     const trusted = await buildReport({ input, out: join(root, 'out-trusted', 'report.html'), allowRawHtml: true });
     expect(readFileSync(trusted.output, 'utf8')).toContain('<script>alert(1)</script>');
   });
+
+  it('omits unsafe link, image, and file-card targets while keeping their labels', () => {
+    const doc = parseDocFile(
+      join(root, 'urls.md'),
+      '[safe](https://example.com) [bad](javascript:alert(1)) ![bad image](javascript:alert(1)) :file[bad file](javascript:alert(1))\n',
+      'urls',
+      'urls.html'
+    );
+    const html = renderMarkdownHtml(doc);
+    expect(html).toContain('<a href="https://example.com" target="_blank" rel="noopener noreferrer">safe</a>');
+    expect(html).not.toContain('javascript:');
+    expect(html).toContain('bad');
+    expect(html).toContain('bad image');
+    expect(html).toContain('bad file');
+    expect(html).not.toContain('<a href="javascript');
+    expect(html).not.toContain('<img src="javascript');
+  });
 });
