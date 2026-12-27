@@ -7,12 +7,12 @@ order: 2
 This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, present results, and compare revisions.
 
 ```mermaid
-flowchart TD
-  A["Write report.md"] --> B{"check --json"}
+flowchart LR
+  A["Write<br/>report.md"] --> B{"check<br/>--json"}
   B -- errors --> A
-  B -- ok --> C["Render and present"]
-  C --> D["Serve and review"]
-  D --> E["Read review and revise"]
+  B -- ok --> C["Render<br/>outputs"]
+  C --> D["Serve &<br/>review"]
+  D --> E["Read review<br/>& revise"]
   E --> A
 ```
 
