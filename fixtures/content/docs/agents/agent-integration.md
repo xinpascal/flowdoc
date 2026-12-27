@@ -4,7 +4,7 @@ description: End-to-end workflow for agents that author, validate, render, and r
 order: 3
 ---
 
-This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, present results, and compare revisions.
+This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, present results, and compare revisions. See [Examples and workflows](./../examples/overview.md) for runnable pilots and domain scenarios.
 
 ```mermaid
 flowchart LR

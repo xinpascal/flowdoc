@@ -10,7 +10,7 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 describe('buildProject web output', () => {
   it('writes the static site and assets from the fixture content', async () => {
     const result = await buildProject({ input: 'fixtures/content', out, formats: ['web'] });
-    expect(result.pages).toHaveLength(12);
+    expect(result.pages).toHaveLength(18);
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<title>Introduction · flowdoc</title>');
     expect(readFileSync(join(out, 'mermaid', 'support.html'), 'utf8')).toContain('class="pele pele-flowchart"');
     expect(readFileSync(join(out, 'guide/getting-started.html'), 'utf8')).toContain('<title>Getting started · flowdoc</title>');
@@ -33,7 +33,9 @@ describe('buildProject web output', () => {
     expect(reportBlocks).toContain('class="report-actions"');
     expect(reportBlocks).toContain('class="report-decision"');
     const home = readFileSync(join(out, 'index.html'), 'utf8');
+    expect(home).toContain('href="./examples/overview.html"');
     expect(home).toContain('href="./agents/agent-reporting.html"');
+    expect(readFileSync(join(out, 'examples', 'simple-web-loop.html'), 'utf8')).toContain('Feature');
     expect(home).toContain('>Agents<');
     const sectionOrder = ['>Guide<', '>Markdown<', '>Mermaid<', '>Agents<'].map((label) => home.indexOf(label));
     expect(sectionOrder.every((position) => position >= 0)).toBe(true);
