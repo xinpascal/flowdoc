@@ -176,6 +176,9 @@ The dataset covers only one quarter.
     expect(normalHtml).toContain("connect-src 'self'");
     expect(normalHtml).toContain('<script>');
     expect(normalHtml).toContain('data-theme-toggle');
+    expect(normalHtml).toContain('data-theme-option="material-blue"');
+    expect(normalHtml).toContain('data-theme-option="flexoki" aria-pressed="true"');
+    expect(normalHtml).toContain('html[data-theme-preset="classic-serif"]');
 
     const strict = await buildReport({ input, out: join(root, 'strict-noscript', 'report.html'), noScript: true });
     const strictHtml = readFileSync(strict.output, 'utf8');

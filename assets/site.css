@@ -778,8 +778,10 @@ a.xref:hover { text-decoration: underline; }
 .report-review-latest ul { margin: 6px 0 0; padding-inline-start: 1.2em; }
 .report-review-latest li { margin: 2px 0; }
 
-.report-tools, .slides-tools { position: fixed; top: 12px; right: 14px; z-index: 30; }
+.report-tools, .slides-tools { position: fixed; top: 12px; right: 14px; z-index: 30; display: flex; align-items: center; gap: 8px; }
+.report-tools .theme-dots, .slides-tools .theme-dots { flex-wrap: nowrap; padding: 6px 8px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--ink) 88%, transparent); backdrop-filter: blur(6px); }
 .report-tools .theme-toggle, .slides-tools .theme-toggle { border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 88%, transparent); backdrop-filter: blur(6px); }
+@media (max-width: 720px) { .report-tools .theme-dots, .slides-tools .theme-dots { display: none; } }
 @media print {
   .report-tools, .slides-tools { display: none !important; }
 }

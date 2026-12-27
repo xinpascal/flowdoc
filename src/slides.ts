@@ -6,11 +6,11 @@ import type { Root } from 'mdast';
 import type { Browser } from 'playwright-core';
 import { dataUrlFor } from './assets.js';
 import { launchBrowser } from './browser.js';
-import { escapeHtml, renderMarkdownHtml, themeToggleButton } from './html.js';
+import { escapeHtml, renderMarkdownHtml, themePresetDots, themeToggleButton } from './html.js';
 import { collectHeadings, parseDocFile, splitFrontmatter } from './markdown.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata } from './reportMeta.js';
-import { resolveSiteThemes, themeCss } from './themes.js';
+import { resolveSiteThemes, themeCatalogCss } from './themes.js';
 import type { ParsedDoc } from './types.js';
 
 const asset = (name: string): string => readFileSync(fileURLToPath(new URL(`../assets/${name}`, import.meta.url)), 'utf8');
@@ -129,7 +129,7 @@ export function renderSlidesHtml(inputPath: string, rawInput: string, options: R
   const lang = options.lang?.trim() || meta.lang || 'en';
   const slideDocs = splitSlides(doc);
   const presetIds = catalog.entries.map((item) => item.id).join(',');
-  const css = `${asset('site.css')}\n${themeCss(entry.theme)}\n${asset('slides.css')}`;
+  const css = `${asset('site.css')}\n${themeCatalogCss(catalog.entries)}\n${asset('slides.css')}`;
   const imgSrc = options.offline ? "img-src data: blob: 'self' file:" : "img-src data: blob: https: http: 'self' file:";
   const csp = options.noScript
     ? `default-src 'none'; style-src 'unsafe-inline'; ${imgSrc}; font-src data:; script-src 'none'; base-uri 'none'; form-action 'none'`
@@ -231,6 +231,14 @@ ${slide.body}
   document.querySelectorAll('[data-slide-prev]').forEach((button) => button.addEventListener('click', () => show(index - 1)));
   document.querySelectorAll('[data-slide-next]').forEach((button) => button.addEventListener('click', () => show(index + 1)));
   window.addEventListener('hashchange', () => { fromHash(); show(index, false); });
+  const dots = [...document.querySelectorAll('[data-theme-option]')];
+  const applyPreset = (id, persist) => {
+    if (!dots.some((dot) => dot.dataset.themeOption === id)) return;
+    document.documentElement.dataset.themePreset = id;
+    dots.forEach((dot) => dot.setAttribute('aria-pressed', String(dot.dataset.themeOption === id)));
+    if (persist) { try { localStorage.setItem('flowdoc:theme-preset', id); } catch {} }
+  };
+  dots.forEach((dot) => dot.addEventListener('click', () => applyPreset(dot.dataset.themeOption, true)));
   const themeToggle = document.querySelector('[data-theme-toggle]');
   if (themeToggle) {
     const order = ['system', 'light', 'dark'];
@@ -273,7 +281,7 @@ ${slide.body}
 <style>${css}</style>
 ${headScript}</head>
 <body class="slides-page${options.noScript ? ' no-script' : ''}">
-${options.noScript ? '' : `<div class="slides-tools">${themeToggleButton()}</div>`}
+${options.noScript ? '' : `<div class="slides-tools">${themePresetDots(catalog.entries, entry.id)}${themeToggleButton()}</div>`}
 <main class="slides-deck">
 ${cover}
 ${contentSlides}

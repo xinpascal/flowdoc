@@ -8,7 +8,7 @@ Every theme defines both a light and a dark palette. The website switches betwee
 
 ## Runtime theme switching
 
-The static website bundles all preset themes plus any custom theme, and shows a row of theme dots in the sidebar and mobile header:
+The static website bundles all preset themes plus any custom theme, and shows a row of theme dots in the sidebar and mobile header. Single-file reports, diff pages, and slide decks bundle all presets too and show the same theme dots (plus a light/dark/system toggle) in the top-right corner, with `--theme` setting the initial preset:
 
 - each dot is filled with that theme's primary foreground color
 - clicking a dot switches the palette without rebuilding the site

@@ -542,6 +542,7 @@ Every theme defines a light and a dark palette. The website switch follows the s
 
 - each dot is a solid circle filled with that theme's primary foreground color
 - readers can switch themes without rebuilding the site
+- single-file reports, diff pages, and slide decks bundle all presets too and show the same theme dots (plus a light/dark/system toggle) in the top-right corner; `--theme` sets their initial preset
 - the theme selected in `docs.config.json` or with `--theme` is the default for new visitors
 - a reader's theme choices are remembered in `localStorage`
 - PDF and DOCX output use the selected theme's light palette

@@ -15,6 +15,7 @@ import { renderMermaid } from './mermaid.js';
 import { mermaidSamples } from './playground.js';
 import { docByPrevNext, navSections, relativeHref } from './site.js';
 import type { ParsedDoc, SiteModel } from './types.js';
+import type { ThemeEntry } from './themes.js';
 
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
@@ -574,15 +575,19 @@ const THEME_ICONS = `
   <svg class="theme-icon theme-icon-dark" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
 `;
 
-function themePicker(site: SiteModel): string {
-  const dots = site.themes
+export function themePresetDots(entries: ThemeEntry[], selectedId: string): string {
+  const dots = entries
     .map((entry) => {
       const label = escapeHtml(entry.label);
-      const selected = entry.id === site.defaultTheme;
+      const selected = entry.id === selectedId;
       return `<button type="button" class="theme-dot" data-theme-option="${escapeHtml(entry.id)}" aria-pressed="${selected}" title="${label}" aria-label="Theme: ${label}"></button>`;
     })
     .join('');
   return `<div class="theme-dots" role="group" aria-label="Color theme preset">${dots}</div>`;
+}
+
+function themePicker(site: SiteModel): string {
+  return themePresetDots(site.themes, site.defaultTheme);
 }
 
 export function themeToggleButton(): string {

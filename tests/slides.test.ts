@@ -50,6 +50,8 @@ describe('flowdoc slides', () => {
     expect(rendered.html).toContain('Move to <strong>Region B</strong>.');
     expect(rendered.html).toContain('data-slide-counter');
     expect(rendered.html).toContain('data-theme-toggle');
+    expect(rendered.html).toContain('data-theme-option="material-blue"');
+    expect(rendered.html).toContain('html[data-theme-preset="classic-serif"]');
     expect(rendered.html).toContain('ArrowRight');
     expect(rendered.html).toContain('http-equiv="Content-Security-Policy"');
     expect(rendered.html).toContain("script-src 'unsafe-inline'");

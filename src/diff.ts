@@ -1,9 +1,9 @@
 import { basename, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import { themeToggleButton } from './html.js';
+import { themePresetDots, themeToggleButton } from './html.js';
 import { splitFrontmatter } from './markdown.js';
-import { resolveSiteThemes, themeCss } from './themes.js';
+import { resolveSiteThemes, themeCatalogCss } from './themes.js';
 
 const asset = (name: string): string => readFileSync(fileURLToPath(new URL(`../assets/${name}`, import.meta.url)), 'utf8');
 
@@ -315,7 +315,7 @@ export function renderDiffHtml(diff: ReportDiff, options: DiffHtmlOptions = {}):
   const newName = basename(diff.newPath);
   const title = options.title?.trim() || `Changes: ${oldName} → ${newName}`;
   const presetIds = catalog.entries.map((item) => item.id).join(',');
-  const css = `${asset('site.css')}\n${themeCss(entry.theme)}\n${asset('diff.css')}`;
+  const css = `${asset('site.css')}\n${themeCatalogCss(catalog.entries)}\n${asset('diff.css')}`;
   const js = asset('site.js').replace(/<\/script/gi, '<\\/script');
 
   const metaRows = diff.metadata
@@ -373,7 +373,7 @@ export function renderDiffHtml(diff: ReportDiff, options: DiffHtmlOptions = {}):
 </script>
 </head>
 <body class="report-page diff-page">
-<div class="report-tools">${themeToggleButton()}</div>
+<div class="report-tools">${themePresetDots(catalog.entries, entry.id)}${themeToggleButton()}</div>
 <main class="report-shell">
   <header class="report-cover">
     <div class="report-eyebrow-row"><span class="badge">${diff.identical ? 'no changes' : 'diff'}</span><span class="report-eyebrow">${escapeHtml(oldName)} → ${escapeHtml(newName)}</span></div>

@@ -6,14 +6,14 @@ import type { Browser } from 'playwright-core';
 import { dataUrlFor } from './assets.js';
 import { launchBrowser } from './browser.js';
 import { buildReportDocx } from './docx.js';
-import { escapeHtml, renderMarkdownHtml, reportStatusLabel, themeToggleButton } from './html.js';
+import { escapeHtml, renderMarkdownHtml, reportStatusLabel, themePresetDots, themeToggleButton } from './html.js';
 import { parseDocFile, splitFrontmatter } from './markdown.js';
 import { Rasterizer } from './raster.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata, reportFooterText, type ReportMetadata } from './reportMeta.js';
 import { isRemoteUrl } from './sanitize.js';
 import { sourceAnchorId } from './xrefs.js';
-import { resolveSiteThemes, themeCss, type Theme, type ThemeEntry } from './themes.js';
+import { resolveSiteThemes, themeCatalogCss, themeCss, type Theme, type ThemeEntry } from './themes.js';
 import type { ParsedDoc } from './types.js';
 
 const asset = (name: string): string => readFileSync(fileURLToPath(new URL(`../assets/${name}`, import.meta.url)), 'utf8');
@@ -196,7 +196,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   </section>` : '';
   const lang = options.lang?.trim() || meta.lang || 'en';
   const presetIds = catalog.entries.map((item) => item.id).join(',');
-  const css = `${asset('temml.css')}\n${asset('site.css')}\n${themeCss(entry.theme)}`;
+  const css = `${asset('temml.css')}\n${asset('site.css')}\n${themeCatalogCss(catalog.entries)}`;
   const js = asset('site.js').replace(/<\/script/gi, '<\\/script');
   const imgSrc = options.offline ? "img-src data: blob: 'self' file:" : "img-src data: blob: https: http: 'self' file:";
   const csp = options.noScript
@@ -229,7 +229,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
 <style>${css}</style>
 ${headScript}</head>
 <body class="report-page${options.noScript ? ' no-script' : ''}">
-${options.noScript ? '' : `<div class="report-tools">${themeToggleButton()}</div>`}
+${options.noScript ? '' : `<div class="report-tools">${themePresetDots(catalog.entries, entry.id)}${themeToggleButton()}</div>`}
 <main class="report-shell">
   <header class="report-cover">
     ${logoHtml}
