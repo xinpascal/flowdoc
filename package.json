@@ -1,5 +1,5 @@
 {
-  "name": "flowdoc",
+  "name": "@flowdoc/flowdoc",
   "version": "0.1.0",
   "type": "module",
   "description": "Generate a documentation website, PDF, and DOCX from a Markdown content directory.",
@@ -39,5 +39,8 @@
     "dist",
     "assets",
     "README.md"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

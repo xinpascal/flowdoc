@@ -13,18 +13,30 @@ flowdoc is a standalone Node.js CLI project. Mermaid diagrams are rendered with 
 - Node.js 22 or newer.
 - Google Chrome or Chromium for PDF and DOCX generation. flowdoc checks common Chrome locations, or set `CHROME` to the browser executable. You can also run `npx playwright install chromium`.
 
-## Install and build
+## Install and use
+
+The published package is `@flowdoc/flowdoc`; the executable it installs is named `flowdoc`.
+
+Use it directly with npx:
+
+```sh
+npx @flowdoc/flowdoc build ./content --out ./dist
+```
+
+Or install it globally and call `flowdoc` directly:
+
+```sh
+npm install -g @flowdoc/flowdoc
+flowdoc build ./content --out ./dist
+```
+
+### From source
 
 Run from the flowdoc repository:
 
 ```sh
 npm install
 npm run build
-```
-
-After building, run the CLI directly:
-
-```sh
 node dist/cli.js build ./content --out ./dist
 ```
 
@@ -45,13 +57,13 @@ npm run dev -- build fixtures/content --out fixtures/out
 
 ```sh
 # Build all formats
-flowdoc build ./content --out ./dist
+npx @flowdoc/flowdoc build ./content --out ./dist
 
 # Website only, with a specific theme
-flowdoc build ./content --out ./dist --format web --theme classic-serif
+npx @flowdoc/flowdoc build ./content --out ./dist --format web --theme classic-serif
 
 # PDF and DOCX with heading numbering and the Mermaid Playground
-flowdoc build ./content --out ./dist --format pdf,docx --heading-numbers --playground
+npx @flowdoc/flowdoc build ./content --out ./dist --format pdf,docx --heading-numbers --playground
 ```
 
 The CLI writes a summary of generated outputs and exits non-zero on invalid options or generation errors.

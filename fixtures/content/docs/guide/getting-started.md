@@ -14,22 +14,35 @@ order: 1
 
 Mermaid diagrams are rendered with the [`@flowdoc/pele`](https://www.npmjs.com/package/@flowdoc/pele) npm package. It is installed automatically by `npm install`; a local Pele checkout is not required.
 
-## Install and build
+## Install and use
 
-Install dependencies and build the CLI:
+The npm package is [`@flowdoc/flowdoc`](https://www.npmjs.com/package/@flowdoc/flowdoc); the executable it provides is named `flowdoc`.
+
+Run it directly with npx:
+
+```shell
+npx @flowdoc/flowdoc build ./content --out ./dist
+```
+
+Or install it globally so `flowdoc` is on your PATH:
+
+```shell
+npm install -g @flowdoc/flowdoc
+flowdoc --help
+flowdoc build ./content --out ./dist
+```
+
+### From source
+
+Install dependencies and build the CLI from the repository:
 
 ```shell
 npm install
 npm run build
-```
-
-Run the built CLI directly:
-
-```shell
 node dist/cli.js build ./content --out ./dist
 ```
 
-For regular local use, link the binary so `flowdoc` is on your PATH:
+Link the local binary for regular local use:
 
 ```shell
 npm link

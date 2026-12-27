@@ -15,15 +15,13 @@ description: Turn a Markdown content directory into a static website, PDF, and D
 ## Quick start
 
 ```shell
-npm install
-npm run build
-flowdoc build ./content --out ./dist
+npx @flowdoc/flowdoc build ./content --out ./dist
 ```
 
 Enable the interactive Playground and automatic heading numbering when needed:
 
 ```shell
-flowdoc build ./content --out ./dist --playground --heading-numbers
+npx @flowdoc/npx @flowdoc/flowdoc build ./content --out ./dist --playground --heading-numbers
 ```
 
 ## Explore the docs
