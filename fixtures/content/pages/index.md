@@ -21,8 +21,20 @@ npx @flowdoc/flowdoc build ./content --out ./dist
 Enable the interactive Playground and automatic heading numbering when needed:
 
 ```shell
-npx @flowdoc/npx @flowdoc/flowdoc build ./content --out ./dist --playground --heading-numbers
+npx @flowdoc/flowdoc build ./content --out ./dist --playground --heading-numbers
 ```
+
+## Built for Agent-to-Human reporting
+
+flowdoc is designed to become the presentation layer for AI-native agents: an agent finishes research, analysis, an experiment, or a code change, writes structured Markdown, and flowdoc turns it into something an expert can read, review, and act on.
+
+- **Reports** — `flowdoc report` builds one self-contained HTML file plus PDF/DOCX from a single Markdown file, with report metadata, status, summary, metrics, decisions, evidence, charts, numbered figures/tables, sources, branding, and review/approval forms.
+- **Presentations** — `flowdoc slides` turns `---`-separated Markdown into a self-contained HTML deck and 16:9 PDF.
+- **Validation** — `flowdoc check --json` returns stable diagnostic codes and hints so agents can fix their own output; `--strict` treats warnings as failures.
+- **Review loop** — `flowdoc serve` saves reviewer decisions and section comments to JSON; `flowdoc diff` shows what changed between versions; MCP tools cover validate, render, preview, diff, templates, and review.
+- **Safety by default** — raw HTML sanitization, unsafe URL blocking, CSP, `--offline`, source redaction, local asset root restrictions, and deterministic manifests.
+
+See [Agent reporting](./guide/agent-reporting.md), [Agent integration](./guide/agent-integration.md), and the copyable [`AGENTS.md` snippet](https://github.com/xinpascal/flowdoc/blob/master/docs/agent-instructions.md).
 
 ## Explore the docs
 
@@ -33,5 +45,7 @@ npx @flowdoc/npx @flowdoc/flowdoc build ./content --out ./dist --playground --he
 - [Markdown syntax](./markdown/syntax.md) — standard Markdown, GFM, code blocks, images, and math.
 - [Markdown extensions](./markdown/extensions.md) — non-standard syntax added by flowdoc.
 - [Mermaid support](./mermaid/support.md) — examples for every supported Mermaid diagram type.
+- [Agent reporting](./guide/agent-reporting.md) — single-file reports, blocks, branding, review, slides, and safety options.
+- [Agent integration](./guide/agent-integration.md) — end-to-end agent workflow, MCP tools, templates, and output manifests.
 
 > The site you are reading is generated from the `fixtures/content` directory by `flowdoc` itself.
