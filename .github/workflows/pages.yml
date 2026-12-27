@@ -34,7 +34,7 @@ jobs:
         run: npm run build
 
       - name: Build documentation site
-        run: node dist/cli.js build fixtures/content --out _site --format web --playground
+        run: node dist/cli.js build fixtures/content --out _site --format web,pdf,docx --playground
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

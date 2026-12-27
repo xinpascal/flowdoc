@@ -6,6 +6,11 @@ order: 3
 
 The same Markdown source can be built into three formats. Use `--format web,pdf,docx` to choose which ones to generate.
 
+Download this documentation site in other formats:
+
+- [Download PDF](../docs.pdf)
+- [Download DOCX](../docs.docx)
+
 ## Static website
 
 `--format web` writes HTML pages and an `assets/` directory:
@@ -22,6 +27,8 @@ The website is fully static and works from any file server.
 
 ## PDF
 
+[Download this documentation as PDF](../docs.pdf)
+
 `--format pdf` renders a print document through headless Chromium to `<out>/docs.pdf`:
 
 - cover page with the site title and subtitle
@@ -35,6 +42,8 @@ The website is fully static and works from any file server.
 The PDF uses the light palette of the selected theme.
 
 ## DOCX
+
+[Download this documentation as DOCX](../docs.docx)
 
 `--format docx` writes `<out>/docs.docx` using the `docx` library:
 
