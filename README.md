@@ -215,7 +215,7 @@ Local images, logos, and data sources (`:::chart` / `:::datatable` `src`) are re
 - `flowdoc report` / `flowdoc slides`: the directory containing the Markdown file
 - `flowdoc check`: the content directory, or the report directory for a single file
 
-Paths resolving outside that root (including symlinks) are treated as missing (`MISSING_IMAGE` / `MISSING_DATA`), and unresolved local images are not inlined (their alt text is shown instead). Use `--asset-root <dir>` on `report`, `slides`, `check`, or the corresponding `assetRoot` JS/MCP option to allow a wider trusted directory such as a monorepo root.
+Paths resolving outside that root (including symlinks) are treated as missing (`MISSING_IMAGE` / `MISSING_DATA`), and unresolved local images are not inlined (their alt text is shown instead). Local `<img>` tags inside raw HTML follow the same rules and are inlined in single-file reports/slides. Use `--asset-root <dir>` on `report`, `slides`, `check`, or the corresponding `assetRoot` JS/MCP option to allow a wider trusted directory such as a monorepo root.
 
 ### Build manifest
 

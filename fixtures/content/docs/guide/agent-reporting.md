@@ -72,7 +72,7 @@ Optional front matter fields customize the report's presentation: `organization`
 
 ## Asset root
 
-Local images, logos, and data sources referenced by a report or slide deck must stay inside the Markdown file's directory (the content directory for `flowdoc build`). Paths outside that root are treated as missing and are not inlined; pass `--asset-root <dir>` to allow a wider trusted directory such as the project root.
+Local images, logos, and data sources referenced by a report or slide deck must stay inside the Markdown file's directory (the content directory for `flowdoc build`). Paths outside that root are treated as missing and are not inlined (raw HTML `<img>` tags are inlined and restricted the same way); pass `--asset-root <dir>` to allow a wider trusted directory such as the project root.
 
 ## Offline mode
 

@@ -142,6 +142,14 @@ export interface RenderOptions {
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
 
+function sanitizeHtml(content: string, doc: ParsedDoc, options?: RenderOptions): string {
+  if (options?.allowRawHtml) return content;
+  return sanitizeRawHtml(content, {
+    blockRemoteImages: options?.blockRemoteImages,
+    imageSrc: options?.imageSrc ? (url) => options.imageSrc!(url, doc) : undefined,
+  });
+}
+
 export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOptions): string {
   return nodes
     .map((node) => {
@@ -186,7 +194,7 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
         case 'break':
           return '<br />';
         case 'html':
-          return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value, { blockRemoteImages: options?.blockRemoteImages });
+          return sanitizeHtml(node.value, doc, options);
         case 'link': {
           const link = node as Link;
           const label = renderInline(link.children as Nodes[], doc, options);
@@ -488,7 +496,7 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     case 'thematicBreak':
       return '<hr />';
     case 'html':
-      return options?.allowRawHtml ? node.value : sanitizeRawHtml(node.value, { blockRemoteImages: options?.blockRemoteImages });
+      return sanitizeHtml(node.value, doc, options);
     case 'image': {
       const image = node as Image;
       if (!isSafeImageUrl(image.url)) return `<p>${escapeHtml(image.alt ?? '')}</p>`;

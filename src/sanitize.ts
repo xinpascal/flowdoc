@@ -309,6 +309,7 @@ function renderOpenTag(token: TagToken): string {
 
 export interface SanitizeRawHtmlOptions {
   blockRemoteImages?: boolean;
+  imageSrc?: (url: string) => string;
 }
 
 export function sanitizeRawHtml(html: string, options: SanitizeRawHtmlOptions = {}): string {
@@ -326,14 +327,27 @@ export function sanitizeRawHtml(html: string, options: SanitizeRawHtmlOptions = 
       i++;
       continue;
     }
-    if (token.name === 'img' && !token.closing && options.blockRemoteImages) {
+    if (token.name === 'img' && !token.closing) {
       const attrs = parseAttrs(token.attrs);
-      const src = attrs.find((attr) => attr.name === 'src')?.value ?? '';
-      if (isRemoteUrl(src)) {
-        const alt = attrs.find((attr) => attr.name === 'alt')?.value ?? '';
+      const srcAttr = attrs.find((attr) => attr.name === 'src');
+      const src = srcAttr?.value ?? '';
+      const alt = attrs.find((attr) => attr.name === 'alt')?.value ?? '';
+      if (options.blockRemoteImages && isRemoteUrl(src)) {
         if (alt) out.push(escapeHtmlText(alt));
         i++;
         continue;
+      }
+      if (options.imageSrc && srcAttr && srcAttr.value !== null) {
+        const mapped = options.imageSrc(srcAttr.value);
+        if (mapped === '') {
+          if (alt) out.push(escapeHtmlText(alt));
+          i++;
+          continue;
+        }
+        if (mapped !== srcAttr.value) {
+          srcAttr.value = mapped;
+          token.attrs = attrs.map((attr) => (attr.value === null ? attr.name : `${attr.name}="${escapeAttr(attr.value)}"`)).join(' ');
+        }
       }
     }
     if (DANGEROUS_TAGS.has(token.name)) {

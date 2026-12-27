@@ -93,4 +93,9 @@ describe('raw HTML sanitization', () => {
     const html = sanitizeRawHtml('<img src="https://example.com/a.png" alt="Remote"><img src="./ok.png" alt="Local">', { blockRemoteImages: true });
     expect(html).toBe('Remote<img src="./ok.png" alt="Local" />');
   });
+
+  it('can rewrite or drop raw HTML images through imageSrc', () => {
+    expect(sanitizeRawHtml('<img src="./local.png" alt="Local">', { imageSrc: () => 'data:image/png;base64,AA' })).toBe('<img src="data:image/png;base64,AA" alt="Local" />');
+    expect(sanitizeRawHtml('<img src="./missing.png" alt="Missing">', { imageSrc: () => '' })).toBe('Missing');
+  });
 });

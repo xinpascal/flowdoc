@@ -264,4 +264,16 @@ The dataset covers only one quarter.
     const manifest = JSON.parse(readFileSync(offline.manifestPath!, 'utf8'));
     expect(manifest.options.offline).toBe(true);
   });
+
+  it('inlines raw HTML local images and drops images outside the asset root', async () => {
+    writeFileSync(join(root, 'raw-local.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
+    const input = join(root, 'raw-image.md');
+    writeFileSync(input, '---\ntitle: Raw Images\n---\n\n<img src="./raw-local.svg" alt="Raw local">\n\n<img src="../outside-raw.svg" alt="Raw outside">\n');
+    const result = await buildReport({ input, out: join(root, 'raw-images-out', 'report.html') });
+    const html = readFileSync(result.output, 'utf8');
+    expect(html).toContain('src="data:image/svg+xml;base64,');
+    expect(html).toContain('alt="Raw local"');
+    expect(html).toContain('Raw outside');
+    expect(html).not.toContain('../outside-raw.svg');
+  });
 });
