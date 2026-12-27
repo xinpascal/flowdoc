@@ -91,4 +91,4 @@ The Playground is entirely client-side and does not affect PDF or DOCX output.
 - DOCX internal links between pages are rendered as plain text; the DOCX table of contents field is hyperlinked.
 - PDF and DOCX generation require Chrome/Chromium.
 - Local images in web output keep their relative URLs; PDF and DOCX resolve them relative to the source Markdown file.
-- Heading numbering and custom heading IDs apply across web, PDF, and DOCX.
+- Custom heading IDs apply across web, PDF, and DOCX. Heading numbering applies to PDF and DOCX output; website HTML headings remain unnumbered.

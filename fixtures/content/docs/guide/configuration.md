@@ -23,7 +23,7 @@ Add `docs.config.json` at the root of the content directory:
 | --- | --- | --- |
 | `title` | string | Site title used in the website header, PDF/DOCX cover, and document metadata. Defaults to the content folder name. |
 | `theme` | string or object | Theme preset name, path to a JSON theme file, or inline custom theme object. Defaults to `flexoki`. |
-| `headingNumbers` | boolean | Number document titles and headings automatically. Defaults to `false`. |
+| `headingNumbers` | boolean | Number document titles and headings automatically in PDF and DOCX output. Defaults to `false`. |
 | `playground` | boolean | Generate the static Mermaid Playground page in web output. Defaults to `false`. |
 
 `docs.config.json` is not copied to the output directory.

@@ -103,6 +103,7 @@ export interface RenderOptions {
   headingIdPrefix?: string;
   lazyImages?: boolean;
   diagramMaxWidth?: number;
+  headingNumbers?: boolean;
   playgroundHref?: (node: Code) => string | undefined;
 }
 
@@ -219,8 +220,9 @@ function tabsHtml(node: TabsNode, doc: ParsedDoc, options?: RenderOptions): stri
 function tocHtml(doc: ParsedDoc, options?: RenderOptions): string {
   const headings = doc.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
   if (headings.length === 0) return '';
+  const showNumbers = options?.headingNumbers !== false;
   const items = headings
-    .map((heading) => `<li class="markdown-toc-depth-${heading.depth}"><a href="#${escapeHtml((options?.headingIdPrefix ?? '') + heading.id)}">${escapeHtml(headingLabel(heading))}${heading.badges.map(badgeHtml).join('')}</a></li>`)
+    .map((heading) => `<li class="markdown-toc-depth-${heading.depth}"><a href="#${escapeHtml((options?.headingIdPrefix ?? '') + heading.id)}">${escapeHtml(showNumbers ? headingLabel(heading) : heading.text)}${heading.badges.map(badgeHtml).join('')}</a></li>`)
     .join('');
   return `<nav class="markdown-toc" aria-label="Table of contents"><div class="markdown-toc-title">Contents</div><ul>${items}</ul></nav>`;
 }
@@ -237,7 +239,7 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
     case 'heading': {
       const heading = node as Heading;
       const id = doc.headingIds.get(heading) ?? '';
-      const number = doc.headingNumbers.get(heading);
+      const number = options?.headingNumbers === false ? undefined : doc.headingNumbers.get(heading);
       const prefix = number ? `${escapeHtml(number)} ` : '';
       return `<h${heading.depth}${id ? ` id="${escapeHtml((options?.headingIdPrefix ?? '') + id)}"` : ''}><span class="heading-text">${prefix}${renderInline(heading.children as Nodes[], doc, options)}</span></h${heading.depth}>`;
     }
@@ -328,7 +330,7 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
       if (active) {
         const toc = item.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
         if (toc.length > 0) {
-          parts.push(`<div class="nav-toc">${toc.map((heading) => `<a class="nav-toc-link nav-depth-${heading.depth}" href="#${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}${heading.badges.map(badgeHtml).join('')}</a>`).join('')}</div>`);
+          parts.push(`<div class="nav-toc">${toc.map((heading) => `<a class="nav-toc-link nav-depth-${heading.depth}" href="#${escapeHtml(heading.id)}">${escapeHtml(heading.text)}${heading.badges.map(badgeHtml).join('')}</a>`).join('')}</div>`);
         }
       }
     }
@@ -343,17 +345,14 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
 
 export function renderPageHtml(site: SiteModel, doc: ParsedDoc): string {
   const samples = site.playground ? mermaidSamples(site) : undefined;
-  const body = renderMarkdownHtml(
-    doc,
-    samples
-      ? {
-          playgroundHref: (node) => {
-            const index = samples.index.get(node);
-            return index === undefined ? undefined : `${relativeHref(doc.outFile, 'playground.html')}?sample=${index}`;
-          },
-        }
-      : undefined
-  );
+  const bodyOptions: RenderOptions = { headingNumbers: false };
+  if (samples) {
+    bodyOptions.playgroundHref = (node) => {
+      const index = samples.index.get(node);
+      return index === undefined ? undefined : `${relativeHref(doc.outFile, 'playground.html')}?sample=${index}`;
+    };
+  }
+  const body = renderMarkdownHtml(doc, bodyOptions);
   const cssHref = relativeHref(doc.outFile, 'assets/site.css');
   const themeHref = relativeHref(doc.outFile, 'assets/theme.css');
   const temmlHref = relativeHref(doc.outFile, 'assets/temml.css');
@@ -424,7 +423,7 @@ ${nav}
     <main class="content" id="top">
       <article class="doc">
         <header class="doc-title">
-          <h1><span class="heading-text">${doc.titleNumber ? `${escapeHtml(doc.titleNumber)} ` : ''}${escapeHtml(doc.title)}</span></h1>
+          <h1><span class="heading-text">${escapeHtml(doc.title)}</span></h1>
           ${description}
         </header>
         <div class="markdown-doc">

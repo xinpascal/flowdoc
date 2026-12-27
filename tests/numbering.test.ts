@@ -79,8 +79,10 @@ describe('heading numbering', () => {
     expect(body).not.toContain('no-number');
 
     const page = renderPageHtml(site, guide);
-    expect(page).toContain('>1 Guide</span>');
-    expect(page).toContain('>1.1 Intro</a>');
+    expect(page).toContain('>Guide</span>');
+    expect(page).toContain('>Intro</a>');
+    expect(page).not.toContain('>1 Guide</span>');
+    expect(page).not.toContain('>1.1 Intro</a>');
 
     const print = printDocumentHtml(site);
     expect(print).toContain('class="print-toc is-numbered"');

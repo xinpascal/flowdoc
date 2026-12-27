@@ -10,7 +10,7 @@ Enable automatic numbering with `"headingNumbers": true` in `docs.config.json` o
 
 - Each document title becomes a top-level chapter: `1`, `2`, `3`, ...
 - Markdown headings are numbered by depth: `1.1`, `1.1.1`, and so on.
-- Numbers are applied consistently to website headings and sidebars, `[TOC]` lists, PDF tables of contents, and DOCX headings.
+- Numbers are applied to PDF output (including the table of contents and bookmarks) and DOCX headings. Website HTML headings and sidebars remain unnumbered.
 - Markdown headings follow the document order determined by directories, `order`, and slugs.
 
 Example source:
