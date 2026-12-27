@@ -4,11 +4,57 @@ description: Turn an agent-authored Markdown report into a self-contained HTML d
 order: 1
 ---
 
-flowdoc can render a single Markdown file into a self-contained report that an expert can open offline, forward, or print.
+`flowdoc report` turns one Markdown file into a self-contained HTML report (plus optional PDF and DOCX). It is designed for the moment an agent finishes research, analysis, an experiment, or a code change and needs to explain the result to a human expert.
+
+## The overall idea
+
+The workflow separates **what the agent says** from **how it is presented**:
+
+1. **Report metadata** lives in YAML front matter: title, status, agent/run ID, audience, version, confidence, sources, branding, and whether review is enabled.
+2. **The report body** is normal Markdown plus semantic report blocks (`:::summary`, `:::metrics`, `:::decision`, and so on) so conclusions, evidence, risks, and actions have a consistent visual language.
+3. **One Markdown source** renders to consistent HTML, PDF, and DOCX outputs; `flowdoc slides` reuses the same source for a presentation deck.
+4. **Validation and review close the loop**: `flowdoc check --json` catches broken content before rendering, `flowdoc serve` collects human decisions and section comments, and `flowdoc diff` shows what changed between versions.
+
+```mermaid
+flowchart LR
+  A["Metadata +<br/>Markdown"] --> B["Report blocks<br/>+ content"]
+  B --> C["flowdoc report"]
+  C --> D["HTML / PDF / DOCX"]
+  B --> E["flowdoc slides"]
+  E --> F["Deck HTML / PDF"]
+```
+
+| Stage | What happens | Where to look |
+| --- | --- | --- |
+| Plan | Decide the conclusion, status, metrics, risks, and asks | [Report blocks](./report-blocks.md) |
+| Author | Add front matter and write the body | [Front matter](#front-matter) |
+| Validate | Catch broken links, data, Mermaid, math, or metadata | [Agent integration](./agent-integration.md) |
+| Render | Produce single-file HTML, PDF, DOCX, and optional manifest | [Quick start](#quick-start) |
+| Present | Turn the same material into a slide deck | [Slides](#slides) |
+| Review & revise | Collect human approval/comments and compare versions | [Review and approval](#review-and-approval) |
+| Deliver safely | Redact secrets, block remote images, or restrict local assets | [Safety and delivery options](#safety-and-delivery-options) |
+
+## Quick start
+
+```shell
+flowdoc check ./report.md --json
+flowdoc report ./report.md --out ./report.html
+flowdoc report ./report.md --out ./report-out --format html,pdf,docx --manifest --json
+```
+
+| Capability | Behavior |
+| --- | --- |
+| Single-file HTML | Inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files required |
+| Navigation | Automatic Contents box in HTML; Word TOC field in DOCX when there are at least two H2/H3 headings; PDF bookmarks from headings |
+| Theme | All presets bundled; theme dots and light/dark/system toggle in the top-right corner; `--theme` selects the initial preset |
+| Manifest | `--manifest` writes `<output-base>.manifest.json` with input/output SHA-256 hashes, metadata, and resolved options; `--json` prints outputs with hashes |
+
+PDF and DOCX versions are generated from the same file and metadata.
 
 ## Front matter
 
 ```yaml
+---
 title: 数据库迁移方案评估
 description: 对三种迁移路径的风险与成本分析
 agent:
@@ -29,6 +75,7 @@ sources:
   - id: benchmark
     title: Benchmark 原始结果
     href: ./benchmark.csv
+---
 ```
 
 | Field | Purpose | Where it appears |
@@ -42,26 +89,34 @@ sources:
 | `review` | Enables the review form | Report HTML and `<report>.review.json` |
 | `sources` | List of `id` / `title` / `href` entries | Numbered Sources section/slide and `[@source:id]` citations |
 
-## Render a report
+## Writing the report body
 
-```shell
-flowdoc report ./report.md --out ./report.html
-flowdoc report ./report.md --out ./report-out --format html,pdf,docx --manifest --json
-flowdoc report ./report.md --out ./report.html --offline --redact 'sk-[A-Za-z0-9]+'
-flowdoc check ./report.md --json --strict
-flowdoc mcp
-```
+Use report blocks instead of free-form prose for key conclusions. Each block renders semantically in HTML, PDF, and DOCX; see [Report blocks](./report-blocks.md) for the full reference and rendered examples.
 
-| Capability | Behavior |
+| Block | Use it for |
 | --- | --- |
-| Single-file HTML | Inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files required |
-| Navigation | Automatic Contents box in HTML; Word TOC field in DOCX when there are at least two H2/H3 headings; PDF bookmarks from headings |
-| Theme | All presets bundled; theme dots and light/dark/system toggle in the top-right corner; `--theme` selects the initial preset |
-| Security defaults | CSP meta, raw HTML sanitization, unsafe URL downgrade, local asset root restriction; `flowdoc check` reports `UNSAFE_URL` / `UNSAFE_RAW_HTML` |
-| Manifest | `--manifest` writes `<output-base>.manifest.json` with input/output SHA-256 hashes, metadata, and resolved options; `--json` prints outputs with hashes |
-| Strict offline handoff | `--no-script` omits scripts and the review form and emits `script-src 'none'`; `--allow-raw-html` is only for fully trusted sources |
+| `:::status state="..."` | Current state / review gate |
+| `:::summary` | Executive conclusion first |
+| `:::metrics` | KPI table |
+| `:::actions` | Task list with `- [ ]` / `- [x]` |
+| `:::decision owner="..."` | Explicit decision requested |
+| `:::details title="..."` | Supporting detail |
+| `:::evidence` | Verification links or list |
+| `:::datatable` / `:::chart` | Sortable tables and inline SVG charts (`bar`, `line`, `pie`, `progress`, `heatmap`) |
+| `:::risk` / `:::assumption` / `:::limitation` | Semantic callouts |
+| `:::figure` / `:::table` | Numbered captioned exhibits |
 
-PDF and DOCX versions are generated from the same file and metadata.
+Number figures/tables with `id` + `caption` and reference them with `[@fig:id]` / `[@tab:id]`; cite front matter sources with `[@source:id]` (or `[@src:id]`). `flowdoc check` flags unresolved references, duplicate ids, duplicate source ids, and unsafe source URLs.
+
+## Branding and footer
+
+| Field / option | HTML / PDF | DOCX |
+| --- | --- | --- |
+| `organization` | Organization eyebrow on the cover | Organization line on the cover |
+| `logo` | Local image inlined as data URL on the cover (remote URL allowed online) | Embedded cover image from local file |
+| `footer` | End-of-report footer and PDF page footer | Page footer text above page numbers |
+| No `footer` set | Default provenance: `Generated by flowdoc · Agent (run) · Version` | Same provenance line |
+| `lang` / `--lang` | Sets the HTML `lang` attribute | Metadata remains text-driven |
 
 ## Slides
 
@@ -109,42 +164,20 @@ flowdoc serve ./report.md --port 3000 --open
 | `--open` | Opens the preview URL in the default browser |
 | `--offline`, `--lang`, `--redact`, `--asset-root` | Mirror the corresponding `report` / `build` options so previews match delivered output |
 
-## Branding and footer
+## Safety and delivery options
 
-| Field / option | HTML / PDF | DOCX |
-| --- | --- | --- |
-| `organization` | Organization eyebrow on the cover | Organization line on the cover |
-| `logo` | Local image inlined as data URL on the cover (remote URL allowed online) | Embedded cover image from local file |
-| `footer` | End-of-report footer and PDF page footer | Page footer text above page numbers |
-| No `footer` set | Default provenance: `Generated by flowdoc · Agent (run) · Version` | Same provenance line |
-| `lang` / `--lang` | Sets the HTML `lang` attribute | Metadata remains text-driven |
-
-## Asset root
-
-| Case | Default root | Behavior outside root |
-| --- | --- | --- |
-| `flowdoc build` | Content input directory | Reported as missing; not inlined |
-| `flowdoc report` / `flowdoc slides` | Directory containing the Markdown file | `check` reports `MISSING_IMAGE` / `MISSING_DATA`; alt text shown instead of remote/local path |
-| Raw HTML `<img>` | Same as Markdown images | Inlined when inside the root; alt text when outside |
-| Override | `--asset-root <dir>` | Widens the trusted root (for example a monorepo root) |
-
-## Offline mode
-
-| Command | Effect of `--offline` / `"offline": true` |
+| Option | Effect |
 | --- | --- |
-| `flowdoc build --offline` | Web/PDF replace remote Markdown and raw-HTML images with alt text; local images still work |
-| `flowdoc report --offline` | Remote images and remote logos are omitted; CSP `img-src` loses HTTP(S); manifest records `offline: true` |
-| `flowdoc slides --offline` | Same remote-image blocking for deck HTML/PDF |
-| `flowdoc check` | Warns about remote images with `REMOTE_IMAGE`; use `--strict` to fail on warnings |
+| `--manifest` | Writes deterministic `<output-base>.manifest.json` with input/output SHA-256 hashes, metadata, and resolved options |
+| `--no-script` | Omits scripts and the review form and emits a strict `script-src 'none'` CSP |
+| `--offline` / `"offline": true` | Replaces remote Markdown/raw-HTML images and logos with alt text; CSP `img-src` loses HTTP(S); `build`, `report`, `slides` supported |
+| `--redact '<regex>'` / `--redact-placeholder` | Replace matches in Markdown body and front matter before parsing/rendering (default `[REDACTED]`; best-effort, reported in manifest) |
+| `--asset-root <dir>` | Local images, logos, and data sources must stay inside the content directory (`build`) or Markdown file directory (`report` / `slides`); outside paths are treated as missing |
+| `--allow-raw-html` | Trust raw HTML in Markdown; by default raw HTML is sanitized and unsafe markup is removed |
+| `--lang <code>` | Sets the HTML `lang` attribute |
+| `--plugin <file>` | Loads a custom block plugin module (repeatable) |
 
-## Redacting sensitive content
-
-| Option | Behavior |
-| --- | --- |
-| `--redact '<regex>'` | Repeatable; replaces matches in Markdown body and front matter metadata before parsing/rendering |
-| `--redact-placeholder <text>` | Replacement text; default `[REDACTED]` |
-| Scope | `flowdoc report`, `flowdoc slides`, `flowdoc serve`; recorded in report manifest options |
-| Limitation | Best-effort only — avoid writing secrets into source files in the first place |
+Security defaults: report HTML includes a CSP meta tag, sanitizes raw HTML, downgrades unsafe link/image schemes (`javascript:`, `vbscript:`, `data:text/html`) to plain labels, and `flowdoc check` reports `UNSAFE_URL` / `UNSAFE_RAW_HTML` / `REMOTE_IMAGE`.
 
 ## Review and approval
 
@@ -172,8 +205,6 @@ Under `flowdoc serve`, the review is saved next to the Markdown source; a standa
 
 ## Compare versions
 
-Use `flowdoc diff` to show a reviewer what changed between two versions of a report:
-
 ```shell
 flowdoc diff report.v1.md report.v2.md
 flowdoc diff report.v1.md report.v2.md --out changes.html --theme classic-serif
@@ -189,116 +220,7 @@ flowdoc diff report.v1.md report.v2.md --json
 
 The HTML diff page bundles theme presets and the top-right theme controls like reports and slides.
 
-## Report blocks
+## Next steps
 
-| Block | Use it for | Rendering notes |
-| --- | --- | --- |
-| `:::status state="..."` | Current state / review gate | Cover pill and status band |
-| `:::summary` | Executive conclusion first | Summary card; heading/panel in PDF/DOCX |
-| `:::metrics` | KPI table | Metric cards in HTML; table in PDF/DOCX |
-| `:::actions` | Task list with `- [ ]` / `- [x]` | Checkboxes in HTML; task list in PDF/DOCX |
-| `:::decision owner="..."` | Explicit decision requested | Decision card |
-| `:::details title="..."` | Supporting detail | Collapsible in HTML; expanded in PDF/DOCX |
-| `:::evidence` | Verification links or list | Evidence section |
-| `:::datatable src="..."` | Sortable table from CSV/TSV/JSON or inline Markdown table | Sortable HTML table |
-| `:::chart type="..."` | Inline SVG chart from data source or inline table | Rasterized in DOCX |
-| `:::risk` / `:::assumption` / `:::limitation` | Semantic callouts | Callout in HTML/PDF/DOCX |
-| `:::figure` / `:::table` | Numbered captioned exhibit | Numbered caption + anchor |
-
-:::status state="needs-decision"
-等待架构评审组确认迁移窗口。
-:::
-
-:::summary
-- 推荐方案 B，预计节省 32% 迁移时间
-- 风险集中在旧数据校验，需要人工确认
-:::
-
-:::metrics
-| 指标 | 当前值 | 变化 |
-| --- | ---: | ---: |
-| 测试通过率 | 98.4% | +1.2% |
-| 平均响应时间 | 142ms | -18ms |
-| 覆盖率 | 87% | +4.2% |
-:::
-
-:::actions
-- [ ] @alice：确认迁移窗口
-- [ ] @bob：复核备份恢复演练
-- [x] @carol：完成压测报告
-:::
-
-:::decision owner="架构评审组"
-是否批准在周六 02:00-04:00 执行迁移？
-:::
-
-## Details, evidence, and data tables
-
-:::details title="Raw verification logs"
-The hidden content is collapsed in the website and expanded in PDF/DOCX.
-:::
-
-:::evidence
-- Benchmark run 001
-- Review checklist
-- Verification log
-:::
-
-:::datatable src="./benchmark.csv" title="Benchmark data"
-:::
-
-:::chart type="bar" src="./benchmark.csv" x="metric" y="current" title="Current metrics"
-:::
-
-| Chart `type` | Best for |
-| --- | --- |
-| `bar` | Comparing values across categories |
-| `line` | Trends over ordered categories/time |
-| `pie` | Part-to-whole with a small number of positive values |
-| `progress` | Completion or percentage bars per row |
-| `heatmap` | Matrix of values with the first column as row labels and remaining numeric columns as cells |
-
-| Data source | Syntax | Notes |
-| --- | --- | --- |
-| External file | `src="./benchmark.csv"` | CSV, TSV, or JSON relative to the Markdown file and inside the asset root |
-| Inline chart table | Markdown table inside `:::chart` | Same column rules as `src`; `width` / `height` set the SVG size |
-| Sortable table | Markdown table inside `:::datatable` | Renders as a sortable HTML table |
-
-:::risk
-Legacy validation is the main risk.
-:::
-
-:::assumption
-All sample rows are representative.
-:::
-
-:::limitation
-The dataset covers only one quarter.
-:::
-
-## Figures, tables, and cross-references
-
-Numbered captions make long reports easier to navigate and let text refer to evidence precisely.
-
-:::figure id="sample-illustration" caption="Sample illustration"
-![Sample illustration](../images/markdown-sample.svg)
-:::
-
-:::table id="migration-options" caption="Migration option comparison"
-| Option | Downtime | Cost |
-| --- | --- | --- |
-| A | High | Low |
-| B | Low | Medium |
-:::
-
-See [@fig:sample-illustration] for the layout and [@tab:migration-options] for the trade-offs.
-
-| Syntax | Behavior |
-| --- | --- |
-| `:::figure id="..." caption="..."` | Wraps an image (or `src="..."` with optional `alt="..."`) and numbers it `Figure N` |
-| `:::table id="..." caption="..."` | Wraps a Markdown table and numbers it `Table N` |
-| `[@fig:id]` / `[@tab:id]` | Links to the figure/table; without an explicit `id`, use the number such as `[@fig:2]` |
-| `[@source:id]` / `[@src:id]` | Links to the numbered Sources entry and, in slides, to the Sources slide |
-| `flowdoc check` | Flags unresolved refs as `BROKEN_XREF`, duplicate ids as `DUPLICATE_XREF`, duplicate source ids/unsafe source URLs, and `--strict` fails on warnings |
-
-`flowdoc check` also validates report `logo` paths/metadata types and warns on remote images.
+- [Report blocks](./report-blocks.md) — full block reference, charts, data tables, figures, and source citations.
+- [Agent integration](./agent-integration.md) — end-to-end workflow, MCP tools, outputs, and templates.

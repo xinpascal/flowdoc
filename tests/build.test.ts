@@ -10,7 +10,7 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 describe('buildProject web output', () => {
   it('writes the static site and assets from the fixture content', async () => {
     const result = await buildProject({ input: 'fixtures/content', out, formats: ['web'] });
-    expect(result.pages).toHaveLength(11);
+    expect(result.pages).toHaveLength(12);
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<title>Introduction · flowdoc</title>');
     expect(readFileSync(join(out, 'mermaid', 'support.html'), 'utf8')).toContain('class="pele pele-flowchart"');
     expect(readFileSync(join(out, 'guide/getting-started.html'), 'utf8')).toContain('<title>Getting started · flowdoc</title>');
@@ -23,12 +23,15 @@ describe('buildProject web output', () => {
     expect(extensions).toContain('data-tabs');
     expect(extensions).toContain('class="markdown-toc"');
     const reporting = readFileSync(join(out, 'agents', 'agent-reporting.html'), 'utf8');
-    expect(reporting).toContain('class="report-status"');
-    expect(reporting).toContain('class="report-summary"');
-    expect(reporting).toContain('class="report-metrics-grid"');
-    expect(reporting).toContain('class="report-actions"');
-    expect(reporting).toContain('class="report-decision"');
+    expect(reporting).toContain('The overall idea');
+    expect(reporting).toContain('href="./report-blocks.html"');
     expect(reporting).toContain('href="./agent-integration.html"');
+    const reportBlocks = readFileSync(join(out, 'agents', 'report-blocks.html'), 'utf8');
+    expect(reportBlocks).toContain('class="report-status"');
+    expect(reportBlocks).toContain('class="report-summary"');
+    expect(reportBlocks).toContain('class="report-metrics-grid"');
+    expect(reportBlocks).toContain('class="report-actions"');
+    expect(reportBlocks).toContain('class="report-decision"');
     const home = readFileSync(join(out, 'index.html'), 'utf8');
     expect(home).toContain('href="./agents/agent-reporting.html"');
     expect(home).toContain('>Agents<');

@@ -1,7 +1,7 @@
 ---
 title: Agent integration
 description: End-to-end workflow for agents that author, validate, render, and revise flowdoc reports.
-order: 2
+order: 3
 ---
 
 This page describes the full agent loop: author Markdown, validate it, render deliverables, collect human review feedback, present results, and compare revisions.
@@ -70,7 +70,7 @@ The repository includes [`docs/agent-instructions.md`](https://github.com/xinpas
 
 | Rule | How to apply |
 | --- | --- |
-| Lead with conclusions | Prefer report blocks (`:::status`, `:::summary`, `:::metrics`, `:::actions`, `:::decision`, `:::risk`, `:::assumption`, `:::limitation`, `:::evidence`, `:::details`) over free-form prose |
+| Lead with conclusions | Prefer [report blocks](./report-blocks.md) (`:::status`, `:::summary`, `:::metrics`, `:::actions`, `:::decision`, `:::risk`, `:::assumption`, `:::limitation`, `:::evidence`, `:::details`) over free-form prose |
 | Make exhibits referenceable | Give figures, tables, and sources stable `id`s; cite with `[@fig:id]`, `[@tab:id]`, and `[@source:id]` |
 | Keep HTML safe | Use safe formatting tags or rely on default sanitization; never include `<script>` or event handlers |
 | Validate before render | Run `flowdoc check --json` after every edit; do not render with unresolved errors |
