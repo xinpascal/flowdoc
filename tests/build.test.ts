@@ -30,6 +30,13 @@ describe('buildProject web output', () => {
     expect(reporting).toContain('class="report-decision"');
     const mermaid = readFileSync(join(out, 'mermaid', 'support.html'), 'utf8');
     expect(mermaid.match(/class="diagram"/g)?.length).toBe(32);
+    const llms = readFileSync(join(out, 'llms.txt'), 'utf8');
+    expect(llms).toContain('# flowdoc');
+    expect(llms).toContain('[Configuration](./guide/configuration.html)');
+    expect(llms).toContain('[CLI options](./guide/configuration.html#cli-options)');
+    const llmsFull = readFileSync(join(out, 'llms-full.txt'), 'utf8');
+    expect(llmsFull).toContain('# Configuration');
+    expect(llmsFull).toContain('flowdoc build <input>');
     expect(readFileSync(join(out, 'assets/site.css'), 'utf8')).toContain('--pele-border');
     expect(readdirSync(out)).not.toContain('docs.config.json');
     expect(existsSync(join(out, 'playground.html'))).toBe(false);

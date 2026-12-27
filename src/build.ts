@@ -6,6 +6,7 @@ import { launchBrowser } from './browser.js';
 import { themeCatalogCss, themeCss } from './themes.js';
 import { buildDocx } from './docx.js';
 import { renderPageHtml } from './html.js';
+import { renderLlmsFullTxt, renderLlmsTxt } from './llms.js';
 import { buildPdf } from './pdf.js';
 import { renderPlaygroundHtml } from './playground.js';
 import { Rasterizer } from './raster.js';
@@ -102,6 +103,8 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
     cpSync(join(toolAssets, 'site.js'), join(assetsDir, 'site.js'));
     cpSync(join(toolAssets, 'temml.css'), join(assetsDir, 'temml.css'));
     writeFileSync(join(assetsDir, 'theme.css'), themeCatalogCss(site.themes));
+    writeFileSync(join(out, 'llms.txt'), renderLlmsTxt(site));
+    writeFileSync(join(out, 'llms-full.txt'), renderLlmsFullTxt(site));
     if (site.playground) {
       cpSync(join(toolAssets, 'playground.css'), join(assetsDir, 'playground.css'));
       cpSync(join(toolAssets, 'playground.js'), join(assetsDir, 'playground.js'));

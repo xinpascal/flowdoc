@@ -443,6 +443,7 @@ Enable the static Mermaid Playground with `--playground` or `"playground": true`
 - inline Pele SVG diagrams with optional Playground links
 - math typeset with Temml
 - local non-Markdown files copied with relative paths preserved
+- `llms.txt` and `llms-full.txt` agent-readable indexes generated at the site root
 
 ### PDF
 
