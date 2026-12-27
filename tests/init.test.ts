@@ -13,6 +13,7 @@ describe('flowdoc init', () => {
     expect(templates.map((template) => template.name)).toEqual([
       'code-review-report',
       'decision-memo',
+      'experiment-report',
       'incident-postmortem',
       'research-report',
       'status-report',
@@ -27,6 +28,17 @@ describe('flowdoc init', () => {
     expect(content).toContain(':::metrics');
     expect(content).toContain(':::actions');
     expect(content).toContain(':::decision');
+  });
+
+  it('scaffolds the experiment report template with sample data and README', () => {
+    const target = join(root, 'experiment');
+    const result = initProject({ target, template: 'experiment-report' });
+    expect(result.files).toEqual(expect.arrayContaining([join(target, 'report.md'), join(target, 'README.md'), join(target, 'results.csv')]));
+    const content = readFileSync(join(target, 'report.md'), 'utf8');
+    expect(content).toContain(':::chart type="bar"');
+    expect(content).toContain(':::table id="results"');
+    expect(content).toContain('[@tab:results]');
+    expect(readFileSync(join(target, 'results.csv'), 'utf8')).toContain('Control');
   });
 
   it('rejects unknown templates and existing files unless forced', () => {

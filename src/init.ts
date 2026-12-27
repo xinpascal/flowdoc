@@ -10,6 +10,7 @@ const DESCRIPTIONS: Record<string, string> = {
   'research-report': 'Research question, findings, evidence, and follow-up',
   'code-review-report': 'Change summary, findings, verification, and required fixes',
   'incident-postmortem': 'Timeline, impact, root cause, and follow-up actions',
+  'experiment-report': 'Hypothesis, method, results with chart/table, and rollout decision',
 };
 
 export interface TemplateInfo {

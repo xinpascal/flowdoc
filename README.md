@@ -22,7 +22,7 @@ Planned capabilities around that vision include:
 - **Live preview and agent integration** (`flowdoc serve --watch`, MCP tools, structured render APIs)
 - **Security and trust defaults** for agent-generated HTML, links, and assets
 
-See the [Agent Report design draft](docs/design/agent-report.md) for the product, architecture, and phased implementation plan.
+See the [Agent Report design draft](docs/design/agent-report.md) for the product, architecture, and phased implementation plan, and [docs/agent-instructions.md](docs/agent-instructions.md) for a copyable `AGENTS.md` / agent skill snippet.
 
 ## Requirements
 
@@ -412,7 +412,7 @@ flowdoc init ./my-report --template status-report
 flowdoc report ./my-report/report.md --out ./my-report/report.html
 ```
 
-Available templates: `status-report`, `decision-memo`, `research-report`, `code-review-report`, `incident-postmortem`. Existing `report.md` is preserved unless `--force` is passed.
+Available templates: `status-report`, `decision-memo`, `research-report`, `experiment-report`, `code-review-report`, `incident-postmortem`. Each template includes a `README.md` with its intended use; `experiment-report` also ships sample `results.csv` chart data. Existing `report.md` is preserved unless `--force` is passed.
 
 ### Live preview
 
