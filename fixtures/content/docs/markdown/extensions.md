@@ -4,9 +4,9 @@ description: Non-standard Markdown extensions supported by flowdoc.
 order: 5
 ---
 
-This page documents the non-standard Markdown extensions supported by flowdoc. Each section shows the rendered result followed by its **Markdown** source. Extension sections are marked with the :badge[ext] badge.
+This page documents the non-standard Markdown extensions supported by flowdoc. Each section shows the rendered result followed by its **Markdown** source.
 
-## Badges :badge[ext]
+## Badges
 
 Inline badges can be placed in text or headings: :badge[new]
 
@@ -14,7 +14,7 @@ Inline badges can be placed in text or headings: :badge[new]
 Inline badges can be placed in text or headings: :badge[new]
 ```
 
-## Table of contents :badge[ext]
+## Table of contents
 
 Place `[TOC]` on its own line to render a table of contents for the current document.
 
@@ -24,7 +24,7 @@ Place `[TOC]` on its own line to render a table of contents for the current docu
 [TOC]
 ```
 
-## Heading attributes :badge[ext]
+## Heading attributes
 
 ### Custom anchor {#custom-heading-anchor}
 
@@ -36,7 +36,7 @@ This heading uses a custom anchor ID with `{#custom-heading-anchor}`.
 This heading uses a custom anchor ID with `{#custom-heading-anchor}`.
 ```
 
-## Admonitions :badge[ext]
+## Admonitions
 
 :::note
 Useful information that readers should know.
@@ -88,7 +88,7 @@ Be careful with destructive operations.
 :::
 ```
 
-## Tabs :badge[ext]
+## Tabs
 
 :::tabs
 === npm
@@ -126,7 +126,7 @@ yarn add flowdoc
 :::
 ````
 
-## Code block titles and line highlighting :badge[ext]
+## Code block titles and line highlighting
 
 Add a title and highlight lines with the code fence info string:
 
@@ -154,7 +154,7 @@ export function greet(user: User): string {
 ```
 ````
 
-## Highlighting changes :badge[ext]
+## Highlighting changes
 
 Deleted: {--deleted--}
 
@@ -180,7 +180,7 @@ Highlighted: {==Highlighting==}
 Highlighted: {==Highlighting==}
 ```
 
-## Subscript&superscript :badge[ext]
+## Subscript&superscript
 
 Subscript: H~2~O.
 
