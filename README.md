@@ -16,7 +16,7 @@ Planned capabilities around that vision include:
 
 - **Single-file HTML reports** that can be shared offline, plus matching PDF and DOCX output
 - **Report metadata** (agent, run ID, status, audience, version, sources) and a report cover
-- **Report building blocks** such as status, summary, metrics, decisions, evidence, risks, and action items
+- **Report building blocks** such as status, summary, metrics, decisions, evidence, risks, action items, numbered figures/tables, and cross-references
 - **Machine-readable checks and manifests** (`flowdoc check --json`) so agents can validate and fix their own output
 - **Live preview and agent integration** (`flowdoc serve --watch`, MCP tools, structured render APIs)
 - **Security and trust defaults** for agent-generated HTML, links, and assets
@@ -171,7 +171,7 @@ flowdoc check <input> [--json]
 
 ### Checking documents
 
-`flowdoc check` validates front matter, local links and anchors, images, footnotes, Mermaid diagrams, LaTeX math, tables, container blocks, and URL schemes without writing output:
+`flowdoc check` validates front matter, local links and anchors, cross-references, images, footnotes, Mermaid diagrams, LaTeX math, tables, container blocks, and URL schemes without writing output:
 
 ```sh
 flowdoc check ./content
@@ -262,11 +262,26 @@ Collapsible on the web; expanded in PDF and DOCX.
 
 :::chart type="bar" src="./benchmark.csv" x="metric" y="current" title="Current metrics"
 :::
+
+:::figure id="architecture" caption="Migration architecture"
+![Migration architecture](./architecture.svg)
+:::
+
+:::table id="options" caption="Option comparison"
+| Option | Cost | Risk |
+| --- | ---: | --- |
+| A | Low | High |
+| B | Medium | Low |
+:::
+
+See [@fig:architecture] and [@tab:options].
 ```
 
 `datatable` loads CSV, TSV, or JSON data relative to the Markdown file and renders a sortable table in HTML. JSON supports an array of objects, an array of arrays, or `{ "columns": [...], "rows": [...] }`.
 
 `chart` renders lightweight inline SVG charts from the same data sources with `type="bar"`, `type="line"`, or `type="pie"`; `x` and `y` select columns and default to the first label column and first numeric column. DOCX embeds a rasterized version of the chart.
+
+`figure` and `table` number captioned figures and tables automatically (`Figure 1`, `Table 1`, ...). Give them an `id` to reference them from anywhere in the report with `[@fig:id]` or `[@tab:id]`; without an `id`, the reference uses the number (`[@fig:2]`). `figure` accepts either a nested Markdown image or `src="..."` plus optional `alt="..."`. Tables can also use `caption="..."` directly; cross-references become clickable links in HTML and plain `Figure N` / `Table N` text in PDF/DOCX. `flowdoc check` reports `BROKEN_XREF` for unresolved references and `DUPLICATE_XREF` for repeated explicit ids.
 
 ### Report templates
 

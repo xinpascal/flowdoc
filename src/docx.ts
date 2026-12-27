@@ -27,12 +27,13 @@ import { estimatePageNumbers } from 'docx/layout';
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Table as MdTable, TableCell as MdTableCell, TableRow as MdTableRow } from 'mdast';
 import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, asXref, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import type { ReportMetadata } from './reportMeta.js';
+import { indexXrefs, type XrefState } from './xrefs.js';
 import { headingLabel } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { Rasterizer } from './raster.js';
@@ -87,6 +88,7 @@ interface DocxContext {
   contentWidth: number;
   style: DocxStyle;
   footnotes?: FootnoteState;
+  xrefs?: XrefState;
 }
 
 const HEADINGS = [
@@ -347,6 +349,12 @@ async function inlineNodes(nodes: Nodes[], ctx: DocxContext, style: RunStyle = {
       out.push(...fileCardRuns(ctx, file, style));
       continue;
     }
+    const xref = asXref(node);
+    if (xref) {
+      const entry = ctx.xrefs?.byKey.get(`${xref.kind}:${xref.id}`);
+      out.push(textRun(ctx, entry ? `${xref.kind === 'fig' ? 'Figure' : 'Table'} ${entry.number}` : `[@${xref.kind}:${xref.id}]`, { ...style, color: ctx.style.accent }));
+      continue;
+    }
     if (isFootnoteReference(node)) {
       const number = ctx.footnotes?.numbers.get(node.identifier);
       if (number !== undefined) {
@@ -486,6 +494,36 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
     if (isFootnoteDefinition(node)) continue;
     const report = asReportBlock(node);
     if (report) {
+      if (report.kind === 'figure') {
+        const entry = ctx.xrefs?.byNode.get(node);
+        const caption = report.attrs.caption || report.attrs.title || '';
+        if (report.attrs.src) {
+          const path = localAssetPath(report.attrs.src, ctx.doc);
+          if (path) {
+            try {
+              const file = await ctx.rasterizer.imageFile(path);
+              out.push(paragraph([imageRun(file, report.attrs.alt || caption, ctx.contentWidth)], { alignment: AlignmentType.CENTER }));
+            } catch {
+              out.push(paragraph([textRun(ctx, `[${report.attrs.alt || report.attrs.src}]`, { italics: true, color: ctx.style.muted })], { alignment: AlignmentType.CENTER }));
+            }
+          } else {
+            out.push(paragraph([textRun(ctx, `[${report.attrs.alt || report.attrs.src}]`, { italics: true, color: ctx.style.muted })], { alignment: AlignmentType.CENTER }));
+          }
+        } else {
+          out.push(...(await blockChildren(report.children, ctx, listDepth)));
+        }
+        const label = entry ? `Figure ${entry.number}${caption ? `: ${caption}` : ''}` : caption;
+        if (label) out.push(paragraph([textRun(ctx, label, { size: 18, color: ctx.style.muted, italics: true })], { alignment: AlignmentType.CENTER, spacing: { after: 160, line: 240 } }));
+        continue;
+      }
+      if (report.kind === 'table') {
+        const entry = ctx.xrefs?.byNode.get(node);
+        const caption = report.attrs.caption || report.attrs.title || '';
+        const label = entry ? `Table ${entry.number}${caption ? `: ${caption}` : ''}` : caption;
+        if (label) out.push(paragraph([textRun(ctx, label, { size: 18, color: ctx.style.muted, italics: true, bold: true })], { spacing: { before: 100, after: 60, line: 240 } }));
+        out.push(...(await blockChildren(report.children, ctx, listDepth)));
+        continue;
+      }
       const statusColors: Record<string, string> = {
         draft: '64748B',
         'needs-review': '2563EB',
@@ -826,7 +864,8 @@ export async function buildDocx(site: SiteModel, rasterizer: Rasterizer, outPath
     const doc = site.docs[index];
     if (index > 0) children.push(new Paragraph({ children: [new PageBreak()] }));
     const footnotes = indexFootnotes(doc.mdast);
-    const ctx: DocxContext = { ...ctxTemplate, doc, footnotes };
+    const xrefs = indexXrefs(doc.mdast);
+    const ctx: DocxContext = { ...ctxTemplate, doc, footnotes, xrefs };
     const docTitle = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
     children.push(headingParagraph(ctx, 1, await inlineNodes([{ type: 'text', value: docTitle }], ctx, headingRunStyle(ctx, 1))));
     if (doc.description) {
@@ -979,7 +1018,8 @@ export async function buildReportDocx(
   children.push(new Paragraph({ children: [new PageBreak()] }));
 
   const footnotes = indexFootnotes(reportDoc.mdast);
-  const ctx: DocxContext = { ...ctxTemplate, doc: reportDoc, footnotes };
+  const xrefs = indexXrefs(reportDoc.mdast);
+  const ctx: DocxContext = { ...ctxTemplate, doc: reportDoc, footnotes, xrefs };
   children.push(...(await blockChildren(reportDoc.mdast.children as Nodes[], ctx)));
   if (footnotes.entries.length > 0) {
     children.push(new Paragraph({

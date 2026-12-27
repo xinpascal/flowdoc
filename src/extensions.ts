@@ -51,13 +51,19 @@ export interface FileNode {
   size?: string;
 }
 
-export type ReportBlockKind = 'summary' | 'status' | 'metrics' | 'actions' | 'decision' | 'details' | 'evidence' | 'datatable' | 'chart' | 'risk' | 'assumption' | 'limitation';
+export type ReportBlockKind = 'summary' | 'status' | 'metrics' | 'actions' | 'decision' | 'details' | 'evidence' | 'datatable' | 'chart' | 'risk' | 'assumption' | 'limitation' | 'figure' | 'table';
 
 export interface ReportBlockNode {
   type: 'report-block';
   kind: ReportBlockKind;
   attrs: Record<string, string>;
   children: Nodes[];
+}
+
+export interface XrefNode {
+  type: 'xref';
+  kind: 'fig' | 'tab';
+  id: string;
 }
 
 export const ADMONITION_KINDS: AdmonitionKind[] = ['note', 'tip', 'important', 'warning', 'caution'];
@@ -102,6 +108,10 @@ export function asReportBlock(node: Nodes): ReportBlockNode | undefined {
   return (node as { type: string }).type === 'report-block' ? (node as unknown as ReportBlockNode) : undefined;
 }
 
+export function asXref(node: Nodes): XrefNode | undefined {
+  return (node as { type: string }).type === 'xref' ? (node as unknown as XrefNode) : undefined;
+}
+
 export function collectBadges(node: Nodes): string[] {
   const badge = asBadge(node);
   if (badge) return [badge.value];
@@ -114,8 +124,8 @@ export function collectBadges(node: Nodes): string[] {
 }
 
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
-const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision|details|evidence|datatable|chart|risk|assumption|limitation)(?:\s+(.*?))?\s*$/i;
-const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision', 'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation']);
+const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision|details|evidence|datatable|chart|risk|assumption|limitation|figure|table)(?:\s+(.*?))?\s*$/i;
+const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision', 'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table']);
 const CONTAINER_CLOSE = /^\s{0,3}:::\s*$/;
 const TAB_HEADING = /^\s*===\s+(.+?)\s*$/;
 
@@ -483,8 +493,41 @@ function transformInlineTokens(children: Nodes[], inline: Map<string, Nodes>): v
   }
 }
 
+const XREF_SYNTAX = /\[@(fig|tab|table):([\w-]+)\]/g;
+
+function transformXrefs(children: Nodes[]): void {
+  for (let index = 0; index < children.length; index++) {
+    const child = children[index];
+    if (asXref(child) || child.type === 'code' || child.type === 'inlineCode') continue;
+    if (child.type === 'text') {
+      const value = child.value;
+      if (!value.includes('[@')) continue;
+      const parts: Nodes[] = [];
+      let last = 0;
+      XREF_SYNTAX.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = XREF_SYNTAX.exec(value)) !== null) {
+        if (match.index > last) parts.push({ type: 'text', value: value.slice(last, match.index) } as Nodes);
+        parts.push({ type: 'xref', kind: match[1] === 'fig' ? 'fig' : 'tab', id: match[2] } as unknown as Nodes);
+        last = XREF_SYNTAX.lastIndex;
+      }
+      if (parts.length === 0) continue;
+      if (last < value.length) parts.push({ type: 'text', value: value.slice(last) } as Nodes);
+      children.splice(index, 1, ...parts);
+      index += parts.length - 1;
+      continue;
+    }
+    if ('children' in child && Array.isArray(child.children)) transformXrefs(child.children as Nodes[]);
+    const tabs = (child as { tabs?: { children?: Nodes[] }[] }).tabs;
+    if (Array.isArray(tabs)) {
+      for (const tab of tabs) if (tab.children) transformXrefs(tab.children);
+    }
+  }
+}
+
 export function transformExtensions(root: Root, blocks: Map<string, Nodes>, inline: Map<string, Nodes> = new Map()): void {
   transformChildren(root.children as Nodes[], blocks);
   transformBadges(root.children as Nodes[]);
   transformInlineTokens(root.children as Nodes[], inline);
+  transformXrefs(root.children as Nodes[]);
 }

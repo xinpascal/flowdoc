@@ -104,3 +104,25 @@ All sample rows are representative.
 :::limitation
 The dataset covers only one quarter.
 :::
+
+## Figures, tables, and cross-references
+
+Numbered captions make long reports easier to navigate and let text refer to evidence precisely.
+
+:::figure id="sample-illustration" caption="Sample illustration"
+![Sample illustration](../images/markdown-sample.svg)
+:::
+
+:::table id="migration-options" caption="Migration option comparison"
+| Option | Downtime | Cost |
+| --- | --- | --- |
+| A | High | Low |
+| B | Low | Medium |
+:::
+
+See [@fig:sample-illustration] for the layout and [@tab:migration-options] for the trade-offs.
+
+- `:::figure` wraps an image (or `src="..."` with optional `alt="..."`) and numbers it as `Figure N`.
+- `:::table` wraps a Markdown table and numbers it as `Table N`.
+- `id` is optional; without it a reference can use the number, such as `[@fig:2]`.
+- `flowdoc check` flags unresolved references (`BROKEN_XREF`) and duplicate ids (`DUPLICATE_XREF`).

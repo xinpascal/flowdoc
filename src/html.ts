@@ -1,9 +1,10 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, asXref, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
+import { indexXrefs, type XrefState } from './xrefs.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { headingLabel, plainText } from './markdown.js';
@@ -131,6 +132,7 @@ export interface RenderOptions {
   playgroundHref?: (node: Code) => string | undefined;
   fileSize?: (url: string, doc: ParsedDoc) => number | undefined;
   footnotes?: FootnoteState;
+  xrefs?: XrefState;
 }
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
@@ -146,6 +148,13 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
       if (script) return script.kind === 'sub' ? `<sub>${escapeHtml(script.value)}</sub>` : `<sup>${escapeHtml(script.value)}</sup>`;
       const file = asFile(node);
       if (file) return fileCardHtml(file, doc, options);
+      const xref = asXref(node);
+      if (xref) {
+        const entry = options?.xrefs?.byKey.get(`${xref.kind}:${xref.id}`);
+        if (!entry) return escapeHtml(`[@${xref.kind}:${xref.id}]`);
+        const label = `${xref.kind === 'fig' ? 'Figure' : 'Table'} ${entry.number}`;
+        return `<a class="xref" href="#${escapeHtml(entry.anchorId)}">${label}</a>`;
+      }
       if (isFootnoteReference(node)) {
         const number = options?.footnotes?.numbers.get(node.identifier);
         if (number === undefined) return '';
@@ -325,10 +334,40 @@ function reportChartHtml(node: ReportBlockNode, doc: ParsedDoc): string {
   return `<section class="report-chart">${title}<div class="report-chart-svg">${chart.svg}</div></section>`;
 }
 
+function reportFigureHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const entry = options?.xrefs?.byNode.get(node as unknown as Nodes);
+  const caption = node.attrs.caption || node.attrs.title || '';
+  let content: string;
+  if (node.attrs.src) {
+    const src = options?.imageSrc ? options.imageSrc(node.attrs.src, doc) : node.attrs.src;
+    const alt = node.attrs.alt || caption;
+    content = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" />`;
+  } else {
+    content = node.children.map((child) => renderBlock(child, doc, options)).join('');
+  }
+  const number = entry?.number;
+  const label = number !== undefined ? `Figure ${number}${caption ? `: ${caption}` : ''}` : caption;
+  const id = entry ? ` id="${escapeHtml(entry.anchorId)}"` : '';
+  return `<figure class="report-figure"${id}>${content}${label ? `<figcaption>${escapeHtml(label)}</figcaption>` : ''}</figure>`;
+}
+
+function reportTableBlockHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const entry = options?.xrefs?.byNode.get(node as unknown as Nodes);
+  const caption = node.attrs.caption || node.attrs.title || '';
+  const body = node.children.map((child) => renderBlock(child, doc, options)).join('');
+  const number = entry?.number;
+  const label = number !== undefined ? `Table ${number}${caption ? `: ${caption}` : ''}` : caption;
+  const id = entry ? ` id="${escapeHtml(entry.anchorId)}"` : '';
+  if (!label && !body) return '';
+  return `<figure class="report-table-figure"${id}>${label ? `<figcaption>${escapeHtml(label)}</figcaption>` : ''}${body}</figure>`;
+}
+
 function reportBlockHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
   if (node.kind === 'metrics') return reportMetricsHtml(node, doc, options);
   if (node.kind === 'datatable') return reportDataTableHtml(node, doc, options);
   if (node.kind === 'chart') return reportChartHtml(node, doc);
+  if (node.kind === 'figure') return reportFigureHtml(node, doc, options);
+  if (node.kind === 'table') return reportTableBlockHtml(node, doc, options);
   const body = node.children.map((child) => renderBlock(child, doc, options)).join('');
   if (node.kind === 'status') {
     const state = node.attrs.state || 'draft';
@@ -431,7 +470,8 @@ export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): str
   mermaidCounters.set(doc, { value: 0 });
   tabCounters.set(doc, { value: 0 });
   const footnotes = indexFootnotes(doc.mdast);
-  const renderOptions: RenderOptions = { ...options, footnotes };
+  const xrefs = indexXrefs(doc.mdast);
+  const renderOptions: RenderOptions = { ...options, footnotes, xrefs };
   const children = doc.mdast.children as Nodes[];
   const parts: string[] = [];
   for (let index = 0; index < children.length;) {

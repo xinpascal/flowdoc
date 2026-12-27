@@ -5,7 +5,7 @@ import type { Nodes } from 'mdast';
 import { localAssetPath } from './assets.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable } from './dataTable.js';
-import { asReportBlock } from './extensions.js';
+import { asReportBlock, asXref } from './extensions.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference } from './footnotes.js';
 import { mathHtml } from './math.js';
 import { parseDocFile } from './markdown.js';
@@ -13,6 +13,7 @@ import { renderMermaid } from './mermaid.js';
 import { REPORT_CONFIDENCE, REPORT_STATUSES } from './reportMeta.js';
 import { loadSite } from './site.js';
 import type { ParsedDoc } from './types.js';
+import { indexXrefs } from './xrefs.js';
 
 export type DiagnosticSeverity = 'error' | 'warning';
 
@@ -232,6 +233,22 @@ export function checkInput(input: string): CheckResult {
 
     const footnotes = indexFootnotes(doc.mdast);
     const definedFootnotes = new Set(footnotes.entries.map((entry) => entry.identifier));
+    const xrefs = indexXrefs(doc.mdast);
+    const xrefIds = new Map<string, number>();
+    for (const entry of xrefs.entries) {
+      const key = `${entry.kind}:${entry.id}`;
+      xrefIds.set(key, (xrefIds.get(key) ?? 0) + 1);
+      if (xrefIds.get(key) === 2 && entry.node && asReportBlock(entry.node)?.attrs.id?.trim()) {
+        diagnostics.push({
+          severity: 'warning',
+          code: 'DUPLICATE_XREF',
+          file,
+          ...at(entry.node),
+          message: `Duplicate ${entry.kind === 'fig' ? 'figure' : 'table'} id "${entry.id}".`,
+          hint: 'Give each captioned figure or table a unique id so cross-references resolve predictably.',
+        });
+      }
+    }
 
     walk(doc.mdast as unknown as Nodes, (node) => {
       if (node.type === 'image') {
@@ -369,7 +386,43 @@ export function checkInput(input: string): CheckResult {
         return;
       }
 
+      const xref = asXref(node);
+      if (xref) {
+        if (!xrefs.byKey.has(`${xref.kind}:${xref.id}`)) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'BROKEN_XREF',
+            file,
+            ...at(node),
+            message: `Cross-reference target not found: [@${xref.kind}:${xref.id}]`,
+            hint: `Add id="${xref.id}" to a :::${xref.kind === 'fig' ? 'figure' : 'table'} block, or fix the id.`,
+          });
+        }
+        return;
+      }
+
       const reportBlock = asReportBlock(node);
+      if (reportBlock?.kind === 'figure' && reportBlock.attrs.src) {
+        const src = reportBlock.attrs.src;
+        if (isExternalUrl(src)) {
+          if (!isSafeImageScheme(src)) {
+            diagnostics.push({ severity: 'error', code: 'UNSAFE_URL', file, ...at(node), message: `Unsafe image URL "${src}".` });
+          }
+        } else if (!localAssetPath(src, doc)) {
+          diagnostics.push({ severity: 'error', code: 'MISSING_IMAGE', file, ...at(node), message: `Image not found: ${src}`, hint: 'Check the relative path from the Markdown source file.' });
+        }
+        if (!reportBlock.attrs.alt?.trim()) {
+          diagnostics.push({
+            severity: 'warning',
+            code: 'MISSING_ALT',
+            file,
+            ...at(node),
+            message: `Figure is missing alt text: ${src}`,
+            hint: 'Add alt="..." to the :::figure block for accessibility.',
+          });
+        }
+        return;
+      }
       if ((reportBlock?.kind === 'datatable' || reportBlock?.kind === 'chart') && reportBlock.attrs.src) {
         const loaded = loadDataTable(reportBlock.attrs.src, doc);
         if (loaded.error) {
