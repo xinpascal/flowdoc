@@ -92,6 +92,16 @@ describe('heading numbering', () => {
     expect(print).toContain('>2.1 Start</span>');
   });
 
+  it('supports unnumbered documents without advancing chapter numbers', () => {
+    const cover = parseDocFile('cover.md', '---\ntitle: Cover\nunnumbered: true\n---\n\n## Intro\n', 'cover', 'cover.html');
+    const chapter = parseDocFile('chapter.md', '---\ntitle: Chapter\n---\n\n## Start\n', 'chapter', 'chapter.html');
+    applyHeadingNumbers([cover, chapter]);
+    expect(cover.titleNumber).toBeUndefined();
+    expect(cover.headingNumbers.size).toBe(0);
+    expect(chapter.titleNumber).toBe('1');
+    expect(headingLabel(chapter.headings[0])).toBe('1.1 Start');
+  });
+
   it('can be enabled through loadSite without changing the default', () => {
     expect(loadSite(input).docs[0].titleNumber).toBe('1');
     const plain = loadSite('fixtures/content');

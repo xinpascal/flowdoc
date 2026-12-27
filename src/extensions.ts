@@ -155,7 +155,7 @@ function splitTabs(lines: string[]): { title: string; lines: string[] }[] {
 }
 
 const FILE_SYNTAX = /:file\[([^\]\n]+)\]\(([^)\s]+)\)(?:\{([^}]*)\})?/g;
-const INLINE_SYNTAX = /\{--([\s\S]*?)--\}|\{\+\+([\s\S]*?)\+\+\}|\{~~([\s\S]*?)~>([\s\S]*?)~~\}|\{==([\s\S]*?)==\}|(?<![~])~(?!~)([^\s~](?:[^~\n]*[^\s~])?)~(?!~)|(?<!\^)\^(?!\^)([^\s^](?:[^\^\n]*[^\s^])?)\^(?!\^)/g;
+const INLINE_SYNTAX = /\{--([\s\S]*?)--\}|\{\+\+([\s\S]*?)\+\+\}|\{~~([\s\S]*?)~>([\s\S]*?)~~\}|\{==([\s\S]*?)==\}|(?<![~])~(?!~)([^\s~](?:[^~\n]*[^\s~])?)~(?!~)|(?<![\^\[])\^(?!\^)([^\s^](?:[^\^\n]*[^\s^])?)\^(?!\^)/g;
 
 function protectPlainInline(segment: string, inline: Map<string, Nodes>, next: () => number): string {
   const withFiles = segment.replace(FILE_SYNTAX, (_match, name: string, href: string, attributes?: string) => {

@@ -2,6 +2,7 @@ import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Par
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type FileNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
+import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { headingLabel, plainText } from './markdown.js';
 import { mathHtml } from './math.js';
@@ -127,6 +128,7 @@ export interface RenderOptions {
   headingNumbers?: boolean;
   playgroundHref?: (node: Code) => string | undefined;
   fileSize?: (url: string, doc: ParsedDoc) => number | undefined;
+  footnotes?: FootnoteState;
 }
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
@@ -142,6 +144,14 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
       if (script) return script.kind === 'sub' ? `<sub>${escapeHtml(script.value)}</sub>` : `<sup>${escapeHtml(script.value)}</sup>`;
       const file = asFile(node);
       if (file) return fileCardHtml(file, doc, options);
+      if (isFootnoteReference(node)) {
+        const number = options?.footnotes?.numbers.get(node.identifier);
+        if (number === undefined) return '';
+        const prefix = options?.headingIdPrefix ?? '';
+        const id = `${prefix}fn-${number}`;
+        const refId = `${prefix}fnref-${number}`;
+        return `<sup class="footnote-ref"><a href="#${escapeHtml(id)}" id="${escapeHtml(refId)}">[${number}]</a></sup>`;
+      }
       switch (node.type) {
         case 'text':
           return escapeHtml(node.value);
@@ -311,9 +321,15 @@ function docMermaidCounter(doc: ParsedDoc): { value: number } {
 export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): string {
   mermaidCounters.set(doc, { value: 0 });
   tabCounters.set(doc, { value: 0 });
+  const footnotes = indexFootnotes(doc.mdast);
+  const renderOptions: RenderOptions = { ...options, footnotes };
   const children = doc.mdast.children as Nodes[];
   const parts: string[] = [];
   for (let index = 0; index < children.length;) {
+    if (isFootnoteDefinition(children[index])) {
+      index++;
+      continue;
+    }
     const first = paragraphFileCards(children[index]);
     if (first) {
       const files = [...first];
@@ -324,11 +340,21 @@ export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): str
         files.push(...more);
         index++;
       }
-      parts.push(`<div class="file-grid">${files.map((file) => fileCardHtml(file, doc, options)).join('')}</div>`);
+      parts.push(`<div class="file-grid">${files.map((file) => fileCardHtml(file, doc, renderOptions)).join('')}</div>`);
       continue;
     }
-    parts.push(renderBlock(children[index], doc, options));
+    parts.push(renderBlock(children[index], doc, renderOptions));
     index++;
+  }
+  if (footnotes.entries.length > 0) {
+    const prefix = options?.headingIdPrefix ?? '';
+    const items = footnotes.entries
+      .map((entry) => {
+        const body = entry.node.children.map((child) => renderBlock(child, doc, renderOptions)).join('');
+        return `<li id="${escapeHtml(prefix)}fn-${entry.number}">${body}<a class="footnote-backref" href="#${escapeHtml(prefix)}fnref-${entry.number}" aria-label="Back to reference">↩</a></li>`;
+      })
+      .join('');
+    parts.push(`<section class="footnotes" aria-label="Footnotes"><hr /><ol>${items}</ol></section>`);
   }
   return parts.join('\n');
 }

@@ -24,6 +24,7 @@ export interface ParsedDoc {
   headingIds: Map<Heading, string>;
   headingNumbers: Map<Heading, string>;
   titleNumber?: string;
+  unnumbered?: boolean;
   isHome: boolean;
 }
 

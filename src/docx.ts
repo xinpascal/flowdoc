@@ -29,6 +29,7 @@ import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asScript, asTabs, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
+import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { headingLabel } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { Rasterizer } from './raster.js';
@@ -82,6 +83,7 @@ interface DocxContext {
   rasterizer: Rasterizer;
   contentWidth: number;
   style: DocxStyle;
+  footnotes?: FootnoteState;
 }
 
 const HEADINGS = [
@@ -344,6 +346,19 @@ async function inlineNodes(nodes: Nodes[], ctx: DocxContext, style: RunStyle = {
       out.push(...fileCardRuns(ctx, file, style));
       continue;
     }
+    if (isFootnoteReference(node)) {
+      const number = ctx.footnotes?.numbers.get(node.identifier);
+      if (number !== undefined) {
+        const merged = runStyle(ctx, style);
+        out.push(textRun(ctx, `[${number}]`, {
+          ...style,
+          superScript: true,
+          color: ctx.style.accent,
+          size: Math.max(14, (merged.size ?? 21) - 4),
+        }));
+      }
+      continue;
+    }
     switch (node.type) {
       case 'text': {
         if (node.value) out.push(textRun(ctx, node.value, style));
@@ -438,6 +453,7 @@ function headingRunStyle(ctx: DocxContext, level: number): RunStyle {
 async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): Promise<(Paragraph | Table)[]> {
   const out: (Paragraph | Table)[] = [];
   for (const node of nodes) {
+    if (isFootnoteDefinition(node)) continue;
     const admonition = asAdmonition(node);
     if (admonition) {
       const colors = ctx.style.admonition[admonition.kind];
@@ -507,6 +523,8 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
             spacing: { before: 120, after: 120, line: 280 },
             children: fileCardRuns(ctx, singleFile),
           }));
+        } else if (children.length === 1 && children[0].type === 'image') {
+          out.push(paragraph(await inlineNodes(children, ctx), { alignment: AlignmentType.CENTER }));
         } else {
           out.push(paragraph(await inlineNodes(children, ctx)));
         }
@@ -719,13 +737,34 @@ export async function buildDocx(site: SiteModel, rasterizer: Rasterizer, outPath
   for (let index = 0; index < site.docs.length; index++) {
     const doc = site.docs[index];
     if (index > 0) children.push(new Paragraph({ children: [new PageBreak()] }));
-    const ctx: DocxContext = { ...ctxTemplate, doc };
+    const footnotes = indexFootnotes(doc.mdast);
+    const ctx: DocxContext = { ...ctxTemplate, doc, footnotes };
     const docTitle = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
     children.push(headingParagraph(ctx, 1, await inlineNodes([{ type: 'text', value: docTitle }], ctx, headingRunStyle(ctx, 1))));
     if (doc.description) {
       children.push(paragraph([textRun(ctx, doc.description, { size: 24, color: style.muted })], { spacing: { after: 260 } }));
     }
     children.push(...(await blockChildren(doc.mdast.children as Nodes[], ctx)));
+    if (footnotes.entries.length > 0) {
+      children.push(new Paragraph({
+        spacing: { before: 220, after: 100 },
+        border: { bottom: line(style.lineActive, 4) },
+        children: [textRun(ctx, 'Notes', { bold: true, color: style.primary, size: 21 })],
+      }));
+      for (const entry of footnotes.entries) {
+        const definitionChildren = entry.node.children as Nodes[];
+        for (let childIndex = 0; childIndex < definitionChildren.length; childIndex++) {
+          const child = definitionChildren[childIndex];
+          if (child.type === 'paragraph') {
+            const runs = await inlineNodes(child.children as Nodes[], ctx, { size: 18, color: style.muted });
+            if (childIndex === 0) runs.unshift(textRun(ctx, `[${entry.number}] `, { bold: true, size: 18, color: style.muted }));
+            children.push(paragraph(runs, { indent: { left: 360, hanging: 360 }, spacing: { after: 60, line: 260 } }));
+          } else {
+            children.push(...(await blockChildren([child], ctx)));
+          }
+        }
+      }
+    }
   }
 
   const headingStyle = (level: number) => {

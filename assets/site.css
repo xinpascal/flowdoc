@@ -357,6 +357,7 @@ html[data-theme-preset="material-purple"] .markdown-doc > h4 { color: var(--fg-p
 .markdown-doc blockquote p:last-child { margin-bottom: 0; }
 .markdown-doc hr { margin: 32px 0; border: 0; border-top: 1px solid var(--line); }
 .markdown-doc img { max-width: 100%; height: auto; border-radius: 6px; }
+.markdown-doc p > img:only-child { display: block; margin: 1.2em auto; }
 .markdown-doc code {
   border-radius: 0.35em;
   background: var(--panel);
@@ -623,3 +624,12 @@ html[data-theme="dark"] [data-pele-theme="auto"] svg.pele-kanban .pele-card:hove
 .math-block { margin: 22px 0; overflow-x: auto; text-align: center; }
 .math-block math { font-size: 1.1em; }
 .math-error { color: var(--syntax-red); }
+
+.footnotes { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line-active); color: var(--muted); font-size: 0.88rem; }
+.footnotes hr { display: none; }
+.footnotes ol { margin: 0; padding-inline-start: 1.5em; }
+.footnotes li { margin: 6px 0; }
+.footnotes p { margin: 0 0 8px; }
+.footnotes p:last-child { margin-bottom: 0; }
+.footnote-ref a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.footnote-backref { margin-inline-start: 6px; color: var(--accent); text-decoration: none; }

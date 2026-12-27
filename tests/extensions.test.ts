@@ -94,6 +94,18 @@ describe('Markdown extensions', () => {
     expect(html).toContain('file-card-icon" aria-hidden="true">DOCX</span>');
   });
 
+  it('renders footnotes with references and definitions', () => {
+    const { html } = render('Text[^one] and more[^two].\n\n[^one]: First note.\n[^two]: Second note.\n');
+    expect(html).toContain('class="footnote-ref"');
+    expect(html).toContain('href="#fn-1"');
+    expect(html).toContain('id="fn-1"');
+    expect(html).toContain('First note.');
+    expect(html).toContain('href="#fn-2"');
+    expect(html).toContain('Second note.');
+    expect(html).toContain('class="footnotes"');
+    expect(html).not.toContain('[^one]');
+  });
+
   it('parses code titles and line highlight ranges', () => {
     expect(parseCodeMeta('title="demo.ts" {2,4-6}')).toEqual({
       title: 'demo.ts',

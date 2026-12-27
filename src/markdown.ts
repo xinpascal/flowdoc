@@ -12,6 +12,7 @@ export interface Frontmatter {
   title?: unknown;
   description?: unknown;
   order?: unknown;
+  unnumbered?: unknown;
 }
 
 export function splitFrontmatter(source: string): { data: Frontmatter; body: string } {
@@ -144,9 +145,13 @@ export function collectHeadings(root: Root): { headings: HeadingInfo[]; headingI
 export function applyHeadingNumbers(docs: ParsedDoc[]): void {
   let chapter = 0;
   for (const doc of docs) {
+    doc.headingNumbers.clear();
+    if (doc.unnumbered) {
+      doc.titleNumber = undefined;
+      continue;
+    }
     chapter += 1;
     doc.titleNumber = String(chapter);
-    doc.headingNumbers.clear();
     const counters = [0, 0, 0, 0, 0, 0, 0];
     let unnumberedDepth: number | undefined;
     for (const heading of doc.headings) {
@@ -187,6 +192,7 @@ export function parseDocFile(
   const title = typeof data.title === 'string' && data.title.trim() !== '' ? data.title.trim() : firstHeading || fallbackTitle;
   const description = typeof data.description === 'string' ? data.description.trim() : '';
   const order = typeof data.order === 'number' && Number.isFinite(data.order) ? data.order : 1000;
+  const unnumbered = data.unnumbered === true;
   return {
     slug,
     sourcePath,
@@ -198,6 +204,7 @@ export function parseDocFile(
     headings,
     headingIds,
     headingNumbers: new Map(),
+    unnumbered,
     isHome,
   };
 }
