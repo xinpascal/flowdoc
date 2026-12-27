@@ -966,7 +966,7 @@ export async function buildReportDocx(
 ): Promise<void> {
   const style = docxStyle(theme);
   const ctxTemplate = { rasterizer, contentWidth: 560, style };
-  const children: (Paragraph | Table)[] = [];
+  const children: (Paragraph | Table | TableOfContents)[] = [];
   const title = titleOverride?.trim() || meta.title || reportDoc.title;
   const description = meta.description || reportDoc.description;
   if (meta.logo) {
@@ -1040,6 +1040,15 @@ export async function buildReportDocx(
       spacing: { after: 40, line: 240 },
       children: [new TextRun({ text: line, size: 18, font: style.font, color: style.muted })],
     }));
+  }
+  const tocHeadings = reportDoc.headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
+  if (tocHeadings.length >= 2) {
+    children.push(new Paragraph({
+      spacing: { after: 240 },
+      border: { bottom: line(style.lineActive, 8) },
+      children: [new TextRun({ text: 'Contents', bold: true, size: 36, font: style.font, color: style.primary })],
+    }));
+    children.push(new TableOfContents('Contents', { hyperlink: true, headingStyleRange: '1-3' }));
   }
   children.push(new Paragraph({ children: [new PageBreak()] }));
 

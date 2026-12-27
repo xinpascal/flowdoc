@@ -242,6 +242,8 @@ flowdoc report ./report.md --out ./report-out --format html,pdf,docx --manifest 
 flowdoc report ./report.md --out ./report.html --redact 'sk-[A-Za-z0-9]+' --redact-placeholder '[MASKED]'
 ```
 
+Report HTML inlines CSS/JS/local images and includes a Content Security Policy meta tag; reports with at least two H2/H3 headings get automatic Contents navigation in HTML, a Word TOC field in DOCX, and PDF bookmarks from headings.
+
 Report front matter supports:
 
 ```yaml
