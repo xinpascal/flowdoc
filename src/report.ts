@@ -12,6 +12,7 @@ import { Rasterizer } from './raster.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata, reportFooterText, type ReportMetadata } from './reportMeta.js';
 import { isRemoteUrl } from './sanitize.js';
+import { sourceAnchorId } from './xrefs.js';
 import { resolveSiteThemes, themeCss, type Theme, type ThemeEntry } from './themes.js';
 import type { ParsedDoc } from './types.js';
 
@@ -146,7 +147,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const title = options.title?.trim() || meta.title || doc.title;
-  const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false, allowRawHtml: options.allowRawHtml, blockRemoteImages: options.offline });
+  const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false, allowRawHtml: options.allowRawHtml, blockRemoteImages: options.offline, sources: meta.sources });
   const toc = reportTocHtml(doc);
 
   const metaRows: [string, string][] = [];
@@ -165,11 +166,15 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const organizationHtml = meta.organization ? `<span class="report-eyebrow report-organization">${escapeHtml(meta.organization)}</span>` : '';
   const status = meta.status;
   const statusPill = status ? `<span class="report-status-pill" data-state="${escapeHtml(status)}">${escapeHtml(reportStatusLabel(status))}</span>` : '';
+  const numberedSources = meta.sources?.some((source) => source.id) ?? false;
   const sources = meta.sources?.length
     ? `<section class="report-sources"><h2>Sources</h2><ul>${meta.sources
-        .map((source) => {
+        .map((source, index) => {
           const label = escapeHtml(source.title || source.id || source.href || 'Source');
-          return `<li>${source.href ? `<a href="${escapeHtml(source.href)}">${label}</a>` : label}</li>`;
+          const idAttr = source.id ? ` id="${escapeHtml(sourceAnchorId(source.id))}"` : '';
+          const prefix = numberedSources ? `<span class="report-source-number">[${index + 1}]</span> ` : '';
+          const content = source.href ? `<a href="${escapeHtml(source.href)}">${label}</a>` : label;
+          return `<li${idAttr}>${prefix}${content}</li>`;
         })
         .join('')}</ul></section>`
     : '';

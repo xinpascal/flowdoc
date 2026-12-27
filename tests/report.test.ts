@@ -291,4 +291,15 @@ The dataset covers only one quarter.
     const override = await buildReport({ input, out: join(root, 'lang-override', 'report.html'), lang: 'en-US' });
     expect(readFileSync(override.output, 'utf8')).toContain('<html lang="en-US"');
   });
+
+  it('resolves source citations to numbered front matter sources', async () => {
+    const input = join(root, 'sources.md');
+    writeFileSync(input, '---\ntitle: Sourced Report\nsources:\n  - id: bench\n    title: Benchmark\n    href: https://example.com/bench\n  - id: logs\n    title: Logs\n---\n\nResults are in [@source:bench], see also [@src:logs].\n');
+    const result = await buildReport({ input, out: join(root, 'sources-out', 'report.html') });
+    const html = readFileSync(result.output, 'utf8');
+    expect(html).toContain('<a class="xref xref-source" href="#source-bench">[1]</a>');
+    expect(html).toContain('<a class="xref xref-source" href="#source-logs">[2]</a>');
+    expect(html).toContain('<li id="source-bench"><span class="report-source-number">[1]</span> <a href="https://example.com/bench">Benchmark</a></li>');
+    expect(html).toContain('<li id="source-logs"><span class="report-source-number">[2]</span> Logs</li>');
+  });
 });

@@ -62,7 +62,7 @@ export interface ReportBlockNode {
 
 export interface XrefNode {
   type: 'xref';
-  kind: 'fig' | 'tab';
+  kind: 'fig' | 'tab' | 'src';
   id: string;
 }
 
@@ -566,7 +566,7 @@ function transformInlineTokens(children: Nodes[], inline: Map<string, Nodes>): v
   }
 }
 
-const XREF_SYNTAX = /\[@(fig|tab|table):([\w-]+)\]/g;
+const XREF_SYNTAX = /\[@(fig|tab|table|src|source):([\w-]+)\]/g;
 
 function transformXrefs(children: Nodes[]): void {
   for (let index = 0; index < children.length; index++) {
@@ -581,7 +581,8 @@ function transformXrefs(children: Nodes[]): void {
       let match: RegExpExecArray | null;
       while ((match = XREF_SYNTAX.exec(value)) !== null) {
         if (match.index > last) parts.push({ type: 'text', value: value.slice(last, match.index) } as Nodes);
-        parts.push({ type: 'xref', kind: match[1] === 'fig' ? 'fig' : 'tab', id: match[2] } as unknown as Nodes);
+        const kind = match[1] === 'fig' ? 'fig' : match[1] === 'tab' || match[1] === 'table' ? 'tab' : 'src';
+        parts.push({ type: 'xref', kind, id: match[2] } as unknown as Nodes);
         last = XREF_SYNTAX.lastIndex;
       }
       if (parts.length === 0) continue;

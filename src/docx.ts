@@ -33,7 +33,7 @@ import { renderChartSvg } from './chart.js';
 import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { reportFooterText, type ReportMetadata } from './reportMeta.js';
-import { indexXrefs, type XrefState } from './xrefs.js';
+import { addSourceXrefs, indexXrefs, type XrefState } from './xrefs.js';
 import { headingLabel } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { Rasterizer } from './raster.js';
@@ -352,7 +352,8 @@ async function inlineNodes(nodes: Nodes[], ctx: DocxContext, style: RunStyle = {
     const xref = asXref(node);
     if (xref) {
       const entry = ctx.xrefs?.byKey.get(`${xref.kind}:${xref.id}`);
-      out.push(textRun(ctx, entry ? `${xref.kind === 'fig' ? 'Figure' : 'Table'} ${entry.number}` : `[@${xref.kind}:${xref.id}]`, { ...style, color: ctx.style.accent }));
+      const label = entry ? (entry.kind === 'src' ? `[${entry.number}]` : `${entry.kind === 'fig' ? 'Figure' : 'Table'} ${entry.number}`) : `[@${xref.kind}:${xref.id}]`;
+      out.push(textRun(ctx, label, { ...style, color: ctx.style.accent }));
       continue;
     }
     if (isFootnoteReference(node)) {
@@ -1063,6 +1064,7 @@ export async function buildReportDocx(
 
   const footnotes = indexFootnotes(reportDoc.mdast);
   const xrefs = indexXrefs(reportDoc.mdast);
+  addSourceXrefs(xrefs, meta.sources);
   const ctx: DocxContext = { ...ctxTemplate, doc: reportDoc, footnotes, xrefs };
   children.push(...(await blockChildren(reportDoc.mdast.children as Nodes[], ctx)));
   if (footnotes.entries.length > 0) {
@@ -1091,10 +1093,11 @@ export async function buildReportDocx(
       border: { bottom: line(style.lineActive, 4) },
       children: [textRun(ctx, 'Sources', { bold: true, color: style.primary, size: 21 })],
     }));
-    for (const source of meta.sources) {
+    const numberedSources = meta.sources.some((source) => source.id);
+    meta.sources.forEach((source, index) => {
       const label = [source.title || source.id || source.href || 'Source', source.href && source.title ? source.href : undefined].filter(Boolean).join(' — ');
-      children.push(paragraph([textRun(ctx, label, { size: 18, color: style.muted })], { spacing: { after: 60, line: 260 } }));
-    }
+      children.push(paragraph([textRun(ctx, `${numberedSources ? `[${index + 1}] ` : ''}${label}`, { size: 18, color: style.muted })], { spacing: { after: 60, line: 260 } }));
+    });
   }
 
   const headingStyle = (level: number) => {

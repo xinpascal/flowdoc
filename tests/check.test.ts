@@ -118,4 +118,13 @@ describe('flowdoc check', () => {
     expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'MISSING_IMAGE' && diagnostic.message.includes('Logo'))).toBe(true);
     expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_REPORT_METADATA' && /footer/.test(diagnostic.message))).toBe(true);
   });
+
+  it('validates source citations against front matter sources', () => {
+    const file = join(root, 'source-cite.md');
+    writeFileSync(file, '---\ntitle: Sources\nsources:\n  - id: bench\n    title: Benchmark\n---\n\nSee [@source:bench] and [@source:missing].\n');
+    const result = checkInput(file);
+    const broken = result.diagnostics.filter((diagnostic) => diagnostic.code === 'BROKEN_XREF');
+    expect(broken).toHaveLength(1);
+    expect(broken[0].message).toContain('[@source:missing]');
+  });
 });

@@ -2,17 +2,28 @@ import type { Nodes, Root } from 'mdast';
 import { asReportBlock } from './extensions.js';
 
 export interface XrefEntry {
-  kind: 'fig' | 'tab';
+  kind: 'fig' | 'tab' | 'src';
   number: number;
   id: string;
   anchorId: string;
-  node: Nodes;
+  node?: Nodes;
 }
 
 export interface XrefState {
   entries: XrefEntry[];
   byNode: Map<Nodes, XrefEntry>;
   byKey: Map<string, XrefEntry>;
+}
+
+export function sourceAnchorId(id: string): string {
+  return `source-${id.replace(/[^\w-]+/g, '-')}`;
+}
+
+export function addSourceXrefs(xrefs: XrefState, sources: Array<{ id?: string }> = []): void {
+  sources.forEach((source, index) => {
+    if (!source.id) return;
+    xrefs.byKey.set(`src:${source.id}`, { kind: 'src', number: index + 1, id: source.id, anchorId: sourceAnchorId(source.id) });
+  });
 }
 
 export function indexXrefs(root: Root): XrefState {

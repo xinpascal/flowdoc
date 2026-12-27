@@ -252,6 +252,15 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
       // Missing source is reported by the loader; keep checking AST if available.
     }
     const frontmatterData = checkFrontmatter(raw, file, diagnostics);
+    const sourceIds = new Set<string>();
+    if (Array.isArray(frontmatterData?.sources)) {
+      for (const item of frontmatterData.sources) {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          const id = (item as { id?: unknown }).id;
+          if (typeof id === 'string' && id.trim()) sourceIds.add(id.trim());
+        }
+      }
+    }
     const logoValue = typeof frontmatterData?.logo === 'string' ? frontmatterData.logo.trim() : '';
     if (logoValue) {
       if (isExternalUrl(logoValue)) {
@@ -469,14 +478,15 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
 
       const xref = asXref(node);
       if (xref) {
-        if (!xrefs.byKey.has(`${xref.kind}:${xref.id}`)) {
+        const exists = xref.kind === 'src' ? sourceIds.has(xref.id) : xrefs.byKey.has(`${xref.kind}:${xref.id}`);
+        if (!exists) {
           diagnostics.push({
             severity: 'error',
             code: 'BROKEN_XREF',
             file,
             ...at(node),
-            message: `Cross-reference target not found: [@${xref.kind}:${xref.id}]`,
-            hint: `Add id="${xref.id}" to a :::${xref.kind === 'fig' ? 'figure' : 'table'} block, or fix the id.`,
+            message: `Cross-reference target not found: [@${xref.kind === 'src' ? 'source' : xref.kind}:${xref.id}]`,
+            hint: xref.kind === 'src' ? `Add id: ${xref.id} to a sources entry in front matter, or fix the id.` : `Add id="${xref.id}" to a :::${xref.kind === 'fig' ? 'figure' : 'table'} block, or fix the id.`,
           });
         }
         return;

@@ -5,7 +5,8 @@ import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
 import { isRemoteUrl, isSafeImageUrl, isSafeLinkUrl, sanitizeRawHtml } from './sanitize.js';
-import { indexXrefs, type XrefState } from './xrefs.js';
+import { addSourceXrefs, indexXrefs, type XrefState } from './xrefs.js';
+import type { ReportSource } from './reportMeta.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { headingLabel, plainText } from './markdown.js';
@@ -136,6 +137,7 @@ export interface RenderOptions {
   fileSize?: (url: string, doc: ParsedDoc) => number | undefined;
   footnotes?: FootnoteState;
   xrefs?: XrefState;
+  sources?: ReportSource[];
   allowRawHtml?: boolean;
   blockRemoteImages?: boolean;
 }
@@ -165,7 +167,8 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
       if (xref) {
         const entry = options?.xrefs?.byKey.get(`${xref.kind}:${xref.id}`);
         if (!entry) return escapeHtml(`[@${xref.kind}:${xref.id}]`);
-        const label = `${xref.kind === 'fig' ? 'Figure' : 'Table'} ${entry.number}`;
+        if (entry.kind === 'src') return `<a class="xref xref-source" href="#${escapeHtml(entry.anchorId)}">[${entry.number}]</a>`;
+        const label = `${entry.kind === 'fig' ? 'Figure' : 'Table'} ${entry.number}`;
         return `<a class="xref" href="#${escapeHtml(entry.anchorId)}">${label}</a>`;
       }
       if (isFootnoteReference(node)) {
@@ -527,6 +530,7 @@ export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): str
   tabCounters.set(doc, { value: 0 });
   const footnotes = indexFootnotes(doc.mdast);
   const xrefs = indexXrefs(doc.mdast);
+  addSourceXrefs(xrefs, options?.sources);
   const renderOptions: RenderOptions = { ...options, footnotes, xrefs };
   const children = doc.mdast.children as Nodes[];
   const parts: string[] = [];

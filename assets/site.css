@@ -783,3 +783,6 @@ a.xref:hover { text-decoration: underline; }
 @media print {
   .report-tools, .slides-tools { display: none !important; }
 }
+
+.report-source-number { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
+.report-sources li { scroll-margin-top: 16px; }
