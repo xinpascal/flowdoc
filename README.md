@@ -1,70 +1,161 @@
 # flowdoc
 
-Convert a directory of Markdown documentation into:
+**flowdoc** turns a directory of Markdown files into three publishing outputs from one source:
 
-- a static documentation website inspired by the Pele website (sidebar navigation, page TOC, code highlighting, light/dark theme toggle)
-- a PDF with a cover, table of contents, page numbers, and vector Mermaid diagrams
-- a DOCX with a Word table of contents (with page numbers), styled headings, tables, code blocks, and rasterized Mermaid diagrams
+- a static documentation website with sidebar navigation, page TOC, code highlighting, themes, and optional Playground
+- a PDF with a cover, interactive table of contents, bookmarks, page numbers, vector Mermaid diagrams, and LaTeX math
+- a DOCX with a Word table of contents, themed headings and tables, embedded Mermaid diagrams, math equations, and footer page numbers
 
-Mermaid fenced blocks are rendered with [`@flowdoc/pele`](https://www.npmjs.com/package/@flowdoc/pele), a Pele fork published from [xinpascal/pele](https://github.com/xinpascal/pele), so diagrams use the same renderer and website theme rules as the Pele site.
+flowdoc is a standalone Node.js CLI project. Mermaid diagrams are rendered with [`@flowdoc/pele`](https://www.npmjs.com/package/@flowdoc/pele), a published fork of [Pele](https://github.com/obsidianmd/pele) maintained at [xinpascal/pele](https://github.com/xinpascal/pele). The npm dependency is installed with `npm install`; a local Pele checkout is not required for normal use.
+
+## Requirements
+
+- Node.js 22 or newer.
+- Google Chrome or Chromium for PDF and DOCX generation. flowdoc checks common Chrome locations, or set `CHROME` to the browser executable. You can also run `npx playwright install chromium`.
 
 ## Install and build
+
+Run from the flowdoc repository:
 
 ```sh
 npm install
 npm run build
-node dist/cli.js build <content-dir> --out <out-dir>
 ```
 
-During development:
+After building, run the CLI directly:
+
+```sh
+node dist/cli.js build ./content --out ./dist
+```
+
+For continuous local use, link the binary and call `flowdoc` directly:
+
+```sh
+npm link
+flowdoc build ./content --out ./dist
+```
+
+During development you can skip the build step:
 
 ```sh
 npm run dev -- build fixtures/content --out fixtures/out
 ```
 
-PDF and DOCX generation need Chrome/Chromium. The CLI checks common Chrome locations, or set `CHROME` to the browser executable. You can also install Playwright's Chromium with `npx playwright install chromium`.
+## Quick start
+
+```sh
+# Build all formats
+flowdoc build ./content --out ./dist
+
+# Website only, with a specific theme
+flowdoc build ./content --out ./dist --format web --theme classic-serif
+
+# PDF and DOCX with heading numbering and the Mermaid Playground
+flowdoc build ./content --out ./dist --format pdf,docx --heading-numbers --playground
+```
+
+The CLI writes a summary of generated outputs and exits non-zero on invalid options or generation errors.
 
 ## Input layout
 
-A content directory can look like Pele's `website/src/content`:
+A content directory looks like this:
 
 ```text
 content/
-  docs.config.json         Optional: { "title": "My Docs", "theme": "material-blue" }
-  pages/index.md           Optional home page
+  docs.config.json
+  pages/
+    index.md
   docs/
-    api.md
-    theming.md
     guide/
       getting-started.md
+      configuration.md
+    markdown/
+      syntax.md
+      extensions.md
+    mermaid/
+      support.md
+    images/
+      diagram.png
 ```
 
-If there is no `docs/` folder, Markdown files directly under the input directory are used. Without `pages/index.md`, `docs/index.md` is used as the home page.
+- `docs.config.json` is optional site configuration.
+- `pages/index.md` is the optional home page. Without it, `docs/index.md` is used as the home page.
+- Other Markdown files under `docs/` become documentation pages, grouped into sidebar sections by their first directory (for example `docs/guide/` becomes **Guide**).
+- If there is no `docs/` folder, Markdown files directly under the input directory are used.
+- Non-Markdown files such as images are copied to the web output with relative paths preserved.
+- Files and folders starting with `.` or `_` are ignored.
 
-Markdown front matter:
+### Front matter
+
+Each Markdown document can start with YAML front matter:
 
 ```yaml
 ---
-title: API
-description: Functions and options provided by the tool.
+title: Configuration
+description: Configure flowdoc with docs.config.json, CLI options, and front matter.
 order: 2
 ---
 ```
 
-- `title` defaults to the first `#` heading, then the filename.
-- `description` is shown under the page title and on the PDF/DOCX cover.
-- `order` controls navigation order within the same directory (lower first; default `1000`).
-- Subdirectories become sidebar sections.
-- Links to other `.md` files are rewritten to the generated `.html` pages.
+- `title` sets the page title and navigation label. It defaults to the first `#` heading, then the filename.
+- `description` is shown below the page title and used on the PDF/DOCX cover.
+- `order` controls ordering within the same directory (lower first; default `1000`).
+- Links to other `.md` files are rewritten to the generated `.html` paths.
+- Headings are grouped into the active page's sidebar TOC and the PDF/DOCX table of contents.
+
+## Configuration
+
+Create `docs.config.json` at the root of the content directory:
+
+```json
+{
+  "title": "My Docs",
+  "theme": "material-blue",
+  "headingNumbers": true,
+  "playground": true
+}
+```
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `title` | string | Site title used in the website header, PDF/DOCX cover, and document metadata. Defaults to the content folder name. |
+| `theme` | string or object | Preset name, path to a JSON theme file, or inline custom theme object. Defaults to `flexoki`. |
+| `headingNumbers` | boolean | Number document titles and headings automatically. Defaults to `false`. |
+| `playground` | boolean | Generate the static Mermaid Playground page in web output. Defaults to `false`. |
+
+Command-line options override `docs.config.json`. `docs.config.json` is not copied to the output directory.
+
+### CLI options
+
+```text
+flowdoc build <input> [options]
+
+  -o, --out <dir>        Output directory (default: ./dist)
+  -f, --format <list>    Comma-separated formats: web,pdf,docx (default: all)
+  --title <title>        Site/document title
+  --name <name>          Base name for PDF/DOCX files (default: docs)
+  --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
+  --heading-numbers      Number headings automatically
+  --playground           Generate a static Mermaid playground page (web output)
+  -h, --help             Show help
+```
 
 ## Themes
 
-Every theme defines both a light and a dark palette; the website theme toggle switches between them (and follows the system preference by default). The static website bundles **all preset themes plus any custom theme** and shows a row of theme dots in the sidebar and mobile header (each dot is a solid circle filled with its theme's primary foreground), so readers can switch themes on the page without rebuilding. Each Material theme has its own heading decoration (filled blocks, full-width underlines, centered titles with full-width solid or gradient lines running through the middle behind a title mask, offset shadows, or outlined badges); Flexoki and Classic Serif keep plain headings. The theme specified in `docs.config.json` or `--theme` is the default; a reader's choice is saved in `localStorage`. PDF and DOCX output use the default theme's light palette.
+Every theme defines a light and a dark palette. The website switch follows the system preference by default and supports light, dark, and system modes. The static website bundles **all preset themes plus any custom theme** and shows a row of theme dots in the sidebar and mobile header:
+
+- each dot is a solid circle filled with that theme's primary foreground color
+- readers can switch themes without rebuilding the site
+- the theme selected in `docs.config.json` or with `--theme` is the default for new visitors
+- a reader's theme choices are remembered in `localStorage`
+- PDF and DOCX output use the selected theme's light palette
+
+Each Material theme gives headings a distinct decoration (filled blocks, full-width underlines, centered titles with lines behind a title mask, offset shadows, outlined badges, or gradient lines). Flexoki and Classic Serif keep plain headings. The DOCX output mirrors these heading styles.
 
 ### Presets
 
-- `flexoki` (default)
-- `classic-serif` (Flexoki-style warm paper palette with Times-family fonts for formal documents)
+- `flexoki` (default) — warm neutral paper palette with a black primary foreground
+- `classic-serif` — Flexoki-style warm paper palette with Times New Roman / Courier New fonts
 - `material-blue`
 - `material-indigo`
 - `material-green`
@@ -84,7 +175,7 @@ Select a preset in `docs.config.json`:
 Or override it on the command line:
 
 ```sh
-flowdoc build ./content --out ./dist --theme material-teal
+flowdoc build ./content --out ./dist --theme classic-serif
 ```
 
 ### Custom themes
@@ -96,6 +187,7 @@ Create a JSON theme file (or pass the object directly as `theme` in `docs.config
   "extends": "material-blue",
   "name": "my-brand",
   "fontSans": "Georgia, serif",
+  "fontMono": "Courier New, monospace",
   "light": {
     "ink": "#ffffff",
     "panel": "#f5f5f5",
@@ -116,47 +208,31 @@ Create a JSON theme file (or pass the object directly as `theme` in `docs.config
 }
 ```
 
-Then reference the file from `docs.config.json`:
+Reference the file from `docs.config.json`:
 
 ```json
 { "theme": "./my-theme.json" }
 ```
 
-or with `--theme ./my-theme.json`.
+or with `flowdoc build ... --theme ./my-theme.json`. Invalid theme names, unknown tokens, and malformed diagram series report errors.
 
 Supported palette keys:
 
-- Site: `ink`, `panel`, `line`, `lineHover`, `lineActive`, `faint`, `muted`, `foreground` (primary foreground: titles and headings; presets use a vivid theme color), `foregroundSecondary` (secondary foreground: body text and other content; presets use neutral black/white/gray), `accent`, `selection`
-- Legacy aliases are still accepted: `paper` maps to `foreground`, `body` maps to `foregroundSecondary`
-- `syntax`: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `magenta`, `muted`, `comment`
-- `diagram`: `bg`, `fg`, `fgOnLight`, `fgOnDark`, `muted`, `line`, `surface`, `surfaceAlt`, `border`, `accent`, `critical`, `series` (array of 8 colors), `divider`, `cardBorder`
-- Typography: `fontSans`, `fontMono`
+- **Site**: `ink`, `panel`, `line`, `lineHover`, `lineActive`, `faint`, `muted`, `foreground` (primary foreground for titles and headings), `foregroundSecondary` (secondary foreground for body content), `accent`, `selection`
+- **Legacy aliases**: `paper` maps to `foreground`, `body` maps to `foregroundSecondary`
+- **Syntax**: `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `magenta`, `muted`, `comment`
+- **Diagram**: `bg`, `fg`, `fgOnLight`, `fgOnDark`, `muted`, `line`, `surface`, `surfaceAlt`, `border`, `accent`, `critical`, `series` (array of 8 colors), `divider`, `cardBorder`
+- **Typography**: `fontSans`, `fontMono`
 
+## Markdown support
 
-## Playground
+Standard Markdown support includes headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, footnotes, and horizontal rules. LaTeX math uses `$...$` for inline math and `$$...$$` for display math. Mermaid fenced blocks are rendered with `@flowdoc/pele`.
 
-Enable the static Mermaid playground with `--playground` or `"playground": true` in `docs.config.json`. The web build then writes `playground.html` plus `assets/playground.js`, `assets/playground.css`, and Pele's browser bundle `assets/pele.global.js`.
+### Markdown extensions
 
-- Edit Mermaid source on the left and see the Pele SVG live on the right.
-- Samples are collected from all Mermaid diagrams in the docs; every diagram in the site also gets an **Open in Playground** link.
-- The preview follows the site's light/dark mode and theme presets; copy the source or SVG, or download the SVG.
-- The playground is entirely client-side and does not affect PDF/DOCX output.
+Non-standard extensions are supported across HTML, PDF, and DOCX. Sections marked with the `ext` badge in the example docs use these extensions:
 
-## Markdown extensions
-
-In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, flowdoc supports several popular Markdown extensions across HTML, PDF, and DOCX:
-
-- **Admonitions**: container blocks (GitHub Alerts `> [!NOTE]` are also supported for compatibility):
-  ```markdown
-  :::note
-  Useful information.
-  :::
-
-  :::tip Custom title
-  Containers also support custom titles.
-  :::
-  ```
-  Supported kinds: `note`, `tip`, `important`, `warning`, `caution`.
+- **Admonitions** (`:::note`, `:::tip`, `:::important`, `:::warning`, `:::caution`), with optional custom titles. GitHub Alerts (`> [!NOTE]`) are also parsed for compatibility.
 - **Tabs / code groups**:
   ````markdown
   :::tabs
@@ -170,103 +246,103 @@ In addition to GitHub Flavored Markdown, LaTeX math, and Mermaid blocks, flowdoc
   ```
   :::
   ````
-  The website shows tabs interactively; PDF and DOCX show every tab's content.
-- **Code block titles and line highlighting**: add a title and line ranges in the fence info string:
-  ````markdown
-  ```ts title="example.ts" {2,4-6}
-  const a = 1;
-  const b = 2;
-  ```
-  ````
-- **Table of contents directive**: put `[TOC]` (or `[[toc]]`) on its own line to render a local table of contents.
+  The website switches tabs interactively; PDF and DOCX show every tab's content.
+- **Code block titles and line highlighting**: ```` ```ts title="example.ts" {2,4-6} ````
+- **Table of contents directive**: put `[TOC]` or `[[toc]]` on its own line.
 - **Custom heading IDs**: append `{#custom-id}` to a heading; it becomes the anchor ID used by links, sidebars, and PDF/DOCX TOCs.
-- **Badges**: use inline `:badge[ext]` badges in text or headings; badges in headings also appear in the sidebar, `[TOC]`, PDF, and DOCX tables of contents.
-- **Highlighting changes**: CriticMarkup-style inline markup: `{--deleted--}` (red, strikethrough), `{++added++}` (green, underline), `{~~old~>new~~}` (red strikethrough to green underline), and `{==highlighted==}` (yellow background).
+- **Badges**: inline `:badge[ext]` badges; badges in headings also appear in sidebars, `[TOC]`, and PDF/DOCX tables of contents.
+- **Highlighting changes**: `{--deleted--}` (red, strikethrough), `{++added++}` (green, underline), `{~~old~>new~~}` (red strikethrough to green underline), `{==highlighted==}` (yellow background).
 - **Subscript & superscript**: `H~2~O` for subscript and `A^T^A` for superscript.
+- **Heading numbering**: enable with `"headingNumbers": true` or `--heading-numbers`; document titles become `1`, `2`, ... and headings `1.1`, `1.1.1`, ... across the website, PDF, and DOCX. Append `<!-- no-number -->` or `{#no-number}` to exclude a heading and its subheadings from numbering.
 
-## Heading numbering
+## Playground
 
-Enable automatic numbering with `"headingNumbers": true` in `docs.config.json` or `--heading-numbers` on the command line. Document titles become top-level chapters (`1`, `2`, ...) and Markdown headings are numbered by depth (`1.1`, `1.1.1`, ...) across the website, PDF (including the TOC and bookmarks), and DOCX.
+Enable the static Mermaid Playground with `--playground` or `"playground": true` in `docs.config.json`. Web builds write `playground.html` and copy `assets/playground.js`, `assets/playground.css`, and Pele's browser bundle `assets/pele.global.js`.
 
-To exclude a heading from numbering, append `<!-- no-number -->` or `{#no-number}` to it:
-
-```markdown
-## Appendix <!-- no-number -->
-
-### Subheading
-```
-
-The marked heading and its subheadings keep no numbers and do not advance the counters of following headings.
-
-Supported Markdown: headings, emphasis, strikethrough, inline code, links, images, lists, task lists, block quotes, tables, fenced code blocks, raw HTML, LaTeX math (`$...$` and `$$...$$`), `mermaid` fenced blocks, admonitions, tabs, code block titles/line highlighting, `[TOC]`, and custom heading IDs.
-
-The `fixtures/content` directory is a complete example documentation site:
-
-- `pages/index.md` — home page and overview
-- `docs/guide/` — getting started, configuration, outputs, themes, and heading numbering
-- `docs/markdown/syntax.md` — standard headings, formatting, links, lists, tables, images, code blocks, and LaTeX math
-- `docs/markdown/extensions.md` — non-standard extensions with rendered examples and source
-- `docs/mermaid/support.md` — examples for every Mermaid diagram type supported by Pele
+- Edit Mermaid source on the left and see the live Pele SVG preview on the right.
+- Samples are collected from all Mermaid blocks in the documentation.
+- Every diagram in the site gets an **Open in Playground** link, and the sidebar includes a Playground child entry under Mermaid support.
+- The preview follows the site's light/dark mode and theme presets; copy the source or SVG, or download a standalone SVG file.
+- The Playground is completely client-side and does not affect PDF or DOCX output.
 
 ## Outputs
 
 ### Static website
 
-`--format web` writes `<slug>.html` pages, `index.html` for the home page, and `assets/site.css` + `assets/site.js`.
+`--format web` writes `<slug>.html` pages, `index.html` for the home page, and assets under `assets/`:
 
-Features:
-
-- responsive sidebar navigation with the current page's heading TOC
-- light/dark/system theme toggle (saved in `localStorage`)
+- responsive sidebar navigation with sections, active-page TOC, and previous/next links
+- light/dark/system color modes and runtime theme-preset switching
 - syntax highlighting for Mermaid, TypeScript/JavaScript, shell, CSS, and XML
 - copy buttons on code blocks
-- inline Pele SVG diagrams
-- previous/next page links
-
-Local non-Markdown files (images, etc.) in the content directory are copied to the output preserving relative paths.
+- inline Pele SVG diagrams with optional Playground links
+- math typeset with Temml
+- local non-Markdown files copied with relative paths preserved
 
 ### PDF
 
-`--format pdf` renders a print HTML document through headless Chromium to `<out>/docs.pdf` (change the name with `--name`).
+`--format pdf` renders a print HTML document through headless Chromium to `<out>/docs.pdf` (change the name with `--name`):
 
 - cover page
-- table of contents page with clickable links to documents and `##` sections
-- PDF outline/bookmarks from the headings
-- page numbers in the footer
-- Mermaid diagrams are inline SVG, so they stay sharp
+- clickable table of contents page with document and `##` section links
+- PDF outline/bookmarks from document headings
+- footer page numbers
+- A4 layout with print margins and background colors preserved
+- vector Mermaid SVGs, embedded images, LaTeX math, and print-friendly tab layouts
 
 ### DOCX
 
-`--format docx` writes `<out>/docs.docx` using the `docx` library.
+`--format docx` writes `<out>/docs.docx` using the `docx` library:
 
-- Mermaid diagrams are rendered by Pele to SVG, rasterized to PNG in Chromium at 2x, and embedded as images
-- Word TOC field with estimated page numbers (pre-populated using `docx/layout`; Word can update it further)
-- headings, paragraphs, inline styles, lists, tables, block quotes, code blocks, links, images, and LaTeX equations
-- footer page numbers (`current / total`)
+- title page content and a Word table of contents field
+- headings with theme fonts, colors, and Material heading decorations
+- paragraphs, lists, task lists, tables with grid borders, block quotes, admonitions, tabs, code blocks, links, and images
+- Mermaid diagrams rendered by `@flowdoc/pele` to SVG, rasterized to PNG in Chromium at 2x, and embedded
+- LaTeX equations rasterized and embedded as images
+- footer page numbers in `current / total` format
 
-## CLI options
+## Project structure
 
 ```text
-flowdoc build <input> [options]
-
-  -o, --out <dir>        Output directory (default: ./dist)
-  -f, --format <list>    Comma-separated formats: web,pdf,docx (default: all)
-  --title <title>        Site/document title
-  --name <name>          Base name for PDF/DOCX files (default: docs)
-  --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
-  --heading-numbers      Number headings automatically
-  --playground           Generate a static Mermaid playground page (web output)
-  -h, --help             Show help
+flowdoc/
+  src/            TypeScript source for parsing, rendering, and CLI
+  assets/         Browser CSS/JS assets for generated sites and Playground
+  fixtures/       Example documentation content used by the build and tests
+  tests/          Vitest test suites
+  package.json    Package metadata and scripts
 ```
 
-## Tests
+`flowdoc` depends on `@flowdoc/pele` from npm; `flowdoc` releases are independent from the Pele repository.
+
+## Example documentation project
+
+The `fixtures/content` directory is a complete example documentation site:
+
+- `pages/index.md` — home page and overview
+- `docs/guide/` — getting started, configuration, outputs, themes, and heading numbering
+- `docs/markdown/syntax.md` — standard Markdown syntax with rendered examples and source
+- `docs/markdown/extensions.md` — flowdoc extensions with rendered examples and source
+- `docs/mermaid/support.md` — examples for every Mermaid diagram type supported by Pele
+
+Build it with:
 
 ```sh
-npm test
+flowdoc build fixtures/content --out fixtures/out --theme material-blue --playground
+```
+
+## Development
+
+```sh
+npm run typecheck   # strict TypeScript check
+npm test            # run Vitest suites
+npm run build       # compile TypeScript to dist/
+npm run dev -- build fixtures/content --out fixtures/out
 ```
 
 ## Notes and limitations
 
-- PDF printed table-of-contents page has clickable links rather than printed page numbers; page numbers are in the footer and PDF outline. Exact printed page numbers in the TOC would require a paged-media layout pass (for example Paged.js).
-- Local images in the web output keep their relative URLs. In PDF/DOCX they are resolved relative to the Markdown file.
-- DOCX internal links between pages are rendered as plain text; the TOC field is hyperlinked.
+- PDF table-of-contents entries are clickable links; printed page numbers are in the footer and PDF outline. Exact printed page numbers in the TOC would require a paged-media layout pass such as Paged.js.
+- Local images in web output keep their relative URLs. PDF and DOCX resolve them relative to the source Markdown file.
+- DOCX internal links between pages are rendered as plain text; the DOCX table of contents field is hyperlinked.
+- PDF and DOCX generation require Chrome/Chromium.
+- `@flowdoc/pele` is the published fork of Pele used for deterministic diagram rendering and website theme rules.

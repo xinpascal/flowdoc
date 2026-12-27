@@ -50,7 +50,7 @@ Word can update the table of contents field when the document is opened.
 
 ## Mermaid and math
 
-Mermaid fenced blocks are rendered with [Pele](https://github.com/obsidianmd/pele):
+Mermaid fenced blocks are rendered with [`@flowdoc/pele`](https://github.com/xinpascal/pele), a published Pele fork:
 
 ```mermaid
 flowchart TD

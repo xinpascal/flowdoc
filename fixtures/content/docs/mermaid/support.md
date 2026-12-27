@@ -4,7 +4,7 @@ description: Examples of the diagram types supported by Pele and rendered by flo
 order: 6
 ---
 
-flowdoc renders fenced `mermaid` blocks with [Pele](https://github.com/obsidianmd/pele).
+flowdoc renders fenced `mermaid` blocks with [`@flowdoc/pele`](https://github.com/xinpascal/pele), a published fork of Pele, so the same diagram source works across the website, PDF, and DOCX.
 The website and PDF embed the generated SVG, while DOCX embeds a high-resolution PNG.
 
 ## Flowchart

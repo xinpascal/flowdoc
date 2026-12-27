@@ -3,7 +3,7 @@ title: Introduction
 description: Turn a Markdown content directory into a static website, PDF, and DOCX.
 ---
 
-`flowdoc` converts a directory of Markdown files into a static documentation website, a print-ready PDF, and a styled Word document. Diagrams are rendered with [Pele](https://github.com/obsidianmd/pele), and the same source can be published to all three formats.
+`flowdoc` converts a directory of Markdown files into a static documentation website, a print-ready PDF, and a styled Word document. Diagrams are rendered with [`@flowdoc/pele`](https://www.npmjs.com/package/@flowdoc/pele), a Pele fork, and the same source can be published to all three formats.
 
 ## What you get
 

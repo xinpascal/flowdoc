@@ -12,6 +12,8 @@ order: 1
 - Google Chrome or Chromium for PDF and DOCX generation. Set `CHROME` to the browser executable if it is not in a standard location, or install Playwright's Chromium with `npx playwright install chromium`.
 - Web output and SVG diagram rendering have no runtime dependencies.
 
+Mermaid diagrams are rendered with the [`@flowdoc/pele`](https://www.npmjs.com/package/@flowdoc/pele) npm package. It is installed automatically by `npm install`; a local Pele checkout is not required.
+
 ## Install and build
 
 Install dependencies and build the CLI:
@@ -21,16 +23,24 @@ npm install
 npm run build
 ```
 
-Run a build directly from the repository during development:
+Run the built CLI directly:
+
+```shell
+node dist/cli.js build ./content --out ./dist
+```
+
+For regular local use, link the binary so `flowdoc` is on your PATH:
+
+```shell
+npm link
+flowdoc --help
+flowdoc build ./content --out ./dist
+```
+
+Skip the TypeScript build during development:
 
 ```shell
 npm run dev -- build fixtures/content --out fixtures/out
-```
-
-Or use the built CLI:
-
-```shell
-flowdoc build ./content --out ./dist
 ```
 
 ## Content layout
@@ -45,6 +55,12 @@ content/
   docs/
     guide/
       getting-started.md
+      configuration.md
+    markdown/
+      syntax.md
+      extensions.md
+    mermaid/
+      support.md
     images/
       diagram.png
 ```
@@ -52,6 +68,7 @@ content/
 - `docs.config.json` is optional site configuration.
 - `pages/index.md` is the optional home page. If it is missing, `docs/index.md` is used instead.
 - All other Markdown files under `docs/` become documentation pages. If there is no `docs/` directory, Markdown files directly under the input directory are used.
+- Subdirectories become sidebar sections. For example, `docs/guide/` appears under **Guide**.
 - Non-Markdown files such as images are copied to the web output preserving relative paths.
 - Files and folders whose names start with `.` or `_` are ignored.
 
@@ -92,6 +109,27 @@ sequenceDiagram
   CLI->>Pele: render Mermaid source
   Pele-->>CLI: SVG
   CLI-->>User: web, PDF, DOCX
+```
+
+## Development workflow
+
+Inside the flowdoc repository:
+
+```shell
+npm run typecheck      # strict TypeScript check
+npm test               # run Vitest suites
+npm run build          # compile TypeScript to dist/
+npm run dev -- build fixtures/content --out fixtures/out
+```
+
+The repository layout is:
+
+```text
+flowdoc/
+  src/          TypeScript source for parsing, rendering, and CLI
+  assets/       Browser CSS/JS assets and Playground runtime
+  fixtures/     Example documentation site
+  tests/        Vitest suites
 ```
 
 ## Next steps
