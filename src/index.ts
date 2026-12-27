@@ -1,3 +1,4 @@
+export { addRegistryBlock, getRegistryBlock, listRegistryBlocks, type AddBlockOptions, type AddBlockResult, type RegistryBlock, type RegistryBlockAttribute } from './blockRegistry.js';
 export { buildProject, type BuildResult } from './build.js';
 export { checkInput, type CheckResult, type Diagnostic, type DiagnosticSeverity } from './check.js';
 export { diffReports, renderDiffHtml, renderDiffText, type DiffHtmlOptions, type DiffHunk, type DiffLine, type MetadataChange, type ReportDiff } from './diff.js';

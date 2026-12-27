@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "blocks": [
+    {
+      "name": "timeline",
+      "title": "Timeline",
+      "version": "0.1.0",
+      "category": "report-blocks",
+      "description": "Chronological milestones and incident timelines with time labels and descriptions.",
+      "status": "pilot",
+      "trust": "official",
+      "targets": ["html", "pdf", "docx", "slides"],
+      "attrs": {
+        "title": {
+          "type": "string",
+          "optional": true,
+          "description": "Timeline heading; defaults to Timeline"
+        }
+      },
+      "files": [
+        "blocks/timeline/block.mjs",
+        "blocks/timeline/README.md",
+        "blocks/timeline/example.md"
+      ],
+      "plugin": "blocks/timeline/block.mjs",
+      "example": "blocks/timeline/example.md"
+    }
+  ]
+}

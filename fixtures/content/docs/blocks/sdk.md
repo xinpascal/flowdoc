@@ -39,7 +39,7 @@ flowdoc check ./report.md --plugin ./plugins/callout.mjs --json
 | --- | --- |
 | `name` | Block container name, e.g. `callout` for `:::callout`; unique, must not conflict with built-ins |
 | `label` | Optional fallback label/heading used in DOCX |
-| `renderHtml(ctx)` | Returns trusted HTML for HTML/PDF/slides; receives `attrs`, `childrenHtml`, `doc`, `escapeHtml` |
+| `renderHtml(ctx)` | Returns trusted HTML for HTML/PDF/slides; receives `attrs`, `childrenHtml`, `children`, `plainText`, `doc`, `escapeHtml` |
 | Markdown body | Parsed normally, so links are checked and figures/xrefs/sources still work inside |
 | DOCX fallback | Renders `label` or `attrs.title` followed by the block body |
 | Opening attributes | `key="value"` pairs are parsed into `attrs`; a bare title becomes `attrs.title` |
@@ -62,13 +62,13 @@ flowdoc check ./report.md --plugin ./plugins/callout.mjs --json
 | --- | --- | --- |
 | One plugin exporting multiple blocks | Available | Export an array of block definitions |
 | Block attributes (`key="value"`, title shorthand) | Available | Parsed from the opening `:::` line |
-| Manifest / version / compatibility metadata | Planned | Needed for reusable packages and registries |
+| Manifest / version / compatibility metadata | Pilot | `registry/index.json` describes official pilot blocks; schema will evolve |
 | Attribute schema + `flowdoc check` validation | Planned | Catch invalid attrs with clear diagnostics |
 | SDK helpers (`defineBlock` / `definePlugin`) | Planned | Thin wrappers over the current plugin contract |
 | Explicit `renderDocx` / renderer targets | Planned | Current fallback renders label/title plus children |
-| Block preview and test helpers | Planned | Preview examples and contract tests |
+| Block preview and test helpers | Pilot | Gallery page shows previews; automated preview helpers planned |
 
-The current plugin contract stays compatible as SDK helpers are introduced.
+The current plugin contract stays compatible as SDK helpers are introduced. The official `timeline` pilot block in `blocks/timeline/` demonstrates the current context API and registry metadata.
 
 ## What a reusable block package should include
 
@@ -84,6 +84,7 @@ For blocks shared across teams, keep the plugin together with:
 ## Related
 
 - [Blocks overview](./overview.md)
+- [Block gallery](./gallery.md)
 - [Report blocks reference](./report-blocks.md)
 - [Solution packs](./solution-packs.md)
 - [Agent reporting](../agents/agent-reporting.md)

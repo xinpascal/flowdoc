@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { registerBlockPlugin, type BlockPlugin } from './extensions.js';
 
@@ -43,4 +44,21 @@ export async function loadBlockPlugins(paths: string[]): Promise<LoadedPluginRes
     results.push({ path: absolute, plugins: registered });
   }
   return results;
+}
+
+export async function loadConfigPlugins(inputDir: string): Promise<LoadedPluginResult[]> {
+  const configPath = join(inputDir, 'docs.config.json');
+  if (!existsSync(configPath)) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(configPath, 'utf8'));
+  } catch {
+    return [];
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
+  const plugins = (parsed as { plugins?: unknown }).plugins;
+  if (!Array.isArray(plugins)) return [];
+  const paths = plugins.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => resolve(inputDir, item.trim()));
+  if (paths.length === 0) return [];
+  return loadBlockPlugins(paths);
 }

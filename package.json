@@ -47,6 +47,8 @@
   "files": [
     "dist",
     "assets",
+    "blocks",
+    "registry",
     "README.md",
     "templates"
   ],

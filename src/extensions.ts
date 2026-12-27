@@ -83,6 +83,8 @@ export interface PluginBlockContext {
   kind: string;
   attrs: Record<string, string>;
   childrenHtml: string;
+  children: Nodes[];
+  plainText: (node: Nodes) => string;
   doc: unknown;
   renderChildren?: () => string;
   escapeHtml: (value: string) => string;

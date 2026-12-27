@@ -1,7 +1,7 @@
 ---
 title: Solution packs
 description: Planned scenario bundles that combine blocks, templates, themes, review conventions, and agent guidance.
-order: 4
+order: 5
 ---
 
 **Status: planned.** Solution packs are the planned layer above individual blocks and plugins. They package everything needed for a scenario, rather than exposing a single block or template in isolation. No pack installer or registry is implemented yet; the structure below describes the intended direction.
@@ -54,5 +54,6 @@ See [Examples and workflows](../agents/overview.md) for current runnable pilots 
 
 - [Blocks overview](./overview.md)
 - [Block SDK and plugins](./sdk.md)
+- [Block gallery](./gallery.md)
 - [Report blocks reference](./report-blocks.md)
 - [Agent integration](../agents/agent-integration.md)

@@ -20,9 +20,9 @@ flowchart LR
 | **Block** | Author-facing semantic unit written as `:::kind` with attributes and a render contract | Available: built-in report blocks + custom blocks | [Report blocks reference](./report-blocks.md) |
 | **Plugin** | Developer-facing JavaScript package loaded with `--plugin`; currently registers one or more custom blocks | Available | [Block SDK and plugins](./sdk.md) |
 | **Block SDK** | Contract, schema, helpers, preview, and testing conventions for authoring blocks and plugins | Minimal plugin contract available; richer SDK helpers/schema planned | [Block SDK and plugins](./sdk.md) |
-| **Block Kit** | Curated official set of common high-value blocks distributed together | Incremental / planned | Built-in [report blocks](./report-blocks.md) today |
+| **Block Kit** | Curated official set of common high-value blocks distributed together | Pilot: `timeline`; built-in report blocks available today | [Block gallery](./gallery.md) |
 | **Solution Pack** | Scenario bundle combining blocks/plugins, templates, theme, review conventions, agent guidance, and CI scripts | Planned | [Solution packs](./solution-packs.md) |
-| **Registry / marketplace** | Future discovery and distribution layer over plugins and packs; not part of the current build pipeline | Future | Local plugins remain explicit and trusted today |
+| **Registry / marketplace** | Static official block registry today; future discovery and distribution layer over plugins and packs | Static official registry + copy-in CLI available; marketplace future | [Block gallery](./gallery.md) |
 
 Blocks vs plugins in one sentence: **a block is what the document uses; a plugin is the code package that supplies custom blocks.** Built-in blocks do not require a plugin.
 
@@ -48,6 +48,7 @@ Blocks vs plugins in one sentence: **a block is what the document uses; a plugin
 
 ## Related
 
+- [Block gallery](./gallery.md)
 - [Report blocks reference](./report-blocks.md)
 - [Block SDK and plugins](./sdk.md)
 - [Solution packs](./solution-packs.md)

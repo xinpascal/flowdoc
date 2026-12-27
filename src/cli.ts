@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, extname, resolve } from 'node:path';
 import { buildProject } from './build.js';
 import { checkInput } from './check.js';
 import { diffReports, renderDiffHtml, renderDiffText } from './diff.js';
 import { initProject, listTemplates } from './init.js';
 import { startMcpServer } from './mcp.js';
-import { loadBlockPlugins } from './plugins.js';
+import { addRegistryBlock, getRegistryBlock, listRegistryBlocks } from './blockRegistry.js';
+import { loadBlockPlugins, loadConfigPlugins } from './plugins.js';
 import { VERSION } from './version.js';
 import { serveProject } from './serve.js';
 import { buildReport, type ReportFormat } from './report.js';
@@ -23,6 +24,7 @@ Usage:
   flowdoc serve <input-dir> [options]
   flowdoc init <dir> --template <name>
   flowdoc mcp
+  flowdoc block <list|show|add> [options]
   flowdoc --version
 
 Options:
@@ -95,6 +97,12 @@ Serve options:
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
   --asset-root <dir>     Allow local assets only inside this directory (report previews)
   --open                 Open the preview URL in the default browser
+
+Block options:
+  flowdoc block list [--json]            List blocks in the official registry
+  flowdoc block show <name> [--json]     Show block metadata and attributes
+  flowdoc block add <name> [--out <dir>] [--force]
+                                         Copy a registry block into a project
 
 Check options:
   --json                 Print machine-readable diagnostics
@@ -332,6 +340,66 @@ async function main(): Promise<void> {
     }
     return;
   }
+  if (command === 'block') {
+    const sub = args.shift();
+    const rest = args;
+    const json = rest.includes('--json');
+    const flagValue = (flag: string): string | undefined => {
+      const index = rest.indexOf(flag);
+      if (index === -1) return undefined;
+      const value = rest[index + 1];
+      if (value === undefined) throw new Error(`Missing value for ${flag}`);
+      return value;
+    };
+    try {
+      if (!sub || sub === 'list') {
+        const blocks = listRegistryBlocks();
+        if (json) {
+          console.log(JSON.stringify({ blocks }, null, 2));
+        } else if (blocks.length === 0) {
+          console.log('No blocks in the official registry.');
+        } else {
+          for (const block of blocks) console.log(`${block.name.padEnd(14)} ${block.version.padEnd(8)} ${block.status.padEnd(8)} ${block.description}`);
+        }
+        return;
+      }
+      if (sub === 'show') {
+        const name = rest.find((arg) => !arg.startsWith('-'));
+        if (!name) throw new Error('Usage: flowdoc block show <name> [--json]');
+        const block = getRegistryBlock(name);
+        if (json) {
+          console.log(JSON.stringify(block, null, 2));
+        } else {
+          console.log(`${block.title} (${block.name}) v${block.version}`);
+          console.log(`Status: ${block.status} · Trust: ${block.trust} · Targets: ${block.targets.join(', ')}`);
+          console.log(block.description);
+          if (block.attrs && Object.keys(block.attrs).length > 0) {
+            console.log('Attributes:');
+            for (const [key, attr] of Object.entries(block.attrs)) console.log(`  ${key} (${attr.type ?? 'string'}${attr.optional ? ', optional' : ''}) — ${attr.description ?? ''}`);
+          }
+          console.log(`Plugin: ${block.plugin}`);
+          if (block.example) console.log(`Example: ${block.example}`);
+        }
+        return;
+      }
+      if (sub === 'add') {
+        const out = flagValue('--out') ?? flagValue('-o');
+        const positional = rest.filter((arg, index) => !arg.startsWith('-') && index === 0);
+        const name = positional[0] ?? rest.find((arg, index) => !arg.startsWith('-') && rest[index - 1] !== '--out' && rest[index - 1] !== '-o');
+        if (!name) throw new Error('Usage: flowdoc block add <name> [--out <dir>] [--force]');
+        const result = addRegistryBlock(name, { out, force: rest.includes('--force') });
+        console.log(`Added ${result.name} to ${result.target}`);
+        for (const file of result.files) console.log(`  ${file}`);
+        console.log(`Load with: --plugin ${result.plugin}`);
+        return;
+      }
+      throw new Error(`Unknown block command "${sub}". Use list, show, or add.`);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    }
+    return;
+  }
   if (command === 'init') {
     let target: string | undefined;
     let template: string | undefined;
@@ -532,7 +600,17 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = checkInput(resolve(input), { allowRawHtml, assetRoot, strict });
+    const resolvedInput = resolve(input);
+    if (existsSync(resolvedInput) && statSync(resolvedInput).isDirectory()) {
+      try {
+        await loadConfigPlugins(resolvedInput);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+        return;
+      }
+    }
+    const result = checkInput(resolvedInput, { allowRawHtml, assetRoot, strict });
     if (json) {
       console.log(JSON.stringify(result, null, 2));
     } else if (result.diagnostics.length === 0) {

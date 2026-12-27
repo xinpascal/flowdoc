@@ -539,6 +539,8 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
         get childrenHtml() {
           return renderPluginChildren();
         },
+        children: pluginBlock.children,
+        plainText,
         doc,
         renderChildren: renderPluginChildren,
         escapeHtml,

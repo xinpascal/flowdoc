@@ -410,6 +410,25 @@ flowdoc diff report.v1.md report.v2.md --json
 - `--out changes.json` (or `--json`) returns structured metadata changes, stats, report-block changes, and numbered hunks
 - unchanged reports report `No changes.` and `"identical": true`
 
+### Block registry and copy-in blocks
+
+The official block registry is a static JSON index (`registry/index.json`) with preview-first metadata and copy-in source files:
+
+```sh
+flowdoc block list
+flowdoc block show timeline
+flowdoc block add timeline --out ./blocks/timeline
+flowdoc report ./blocks/timeline/example.md --out ./timeline.html --plugin ./blocks/timeline/block.mjs
+```
+
+`flowdoc block add` copies the plugin source, README, and example into your project so the block can be customized and versioned locally. For docs builds, list copied plugins in `docs.config.json`:
+
+```json
+{ "plugins": ["./blocks/timeline/block.mjs"] }
+```
+
+The registry currently starts with one pilot block, `timeline`; more high-value blocks will be added incrementally after validation.
+
 ### Block SDK and custom block plugins
 
 A **block** is a semantic content unit in Markdown; a **plugin** is the JavaScript package that registers custom blocks. Pass `--plugin <file.mjs>` (repeatable) to `build`, `report`, `slides`, `serve`, `check`, or `mcp` to extend flowdoc with custom `:::kind` containers:

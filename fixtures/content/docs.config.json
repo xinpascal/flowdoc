@@ -1,5 +1,6 @@
 {
   "title": "flowdoc",
   "theme": "flexoki",
-  "sectionOrder": ["guide", "markdown", "mermaid", "blocks", "agents"]
+  "sectionOrder": ["guide", "markdown", "mermaid", "blocks", "agents"],
+  "plugins": ["../../blocks/timeline/block.mjs"]
 }

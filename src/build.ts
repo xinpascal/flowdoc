@@ -8,6 +8,7 @@ import { themeCatalogCss, themeCss } from './themes.js';
 import { buildDocx } from './docx.js';
 import { renderPageHtml } from './html.js';
 import { renderLlmsFullTxt, renderLlmsTxt } from './llms.js';
+import { loadConfigPlugins } from './plugins.js';
 import { buildPdf } from './pdf.js';
 import { renderPlaygroundHtml } from './playground.js';
 import { Rasterizer } from './raster.js';
@@ -97,6 +98,7 @@ function writeBuildManifest(options: BuildOptions, site: ReturnType<typeof loadS
 }
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
+  await loadConfigPlugins(resolve(options.input));
   const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground, options.allowRawHtml, options.offline, options.lang);
   const out = options.out;
   const formats = new Set(options.formats);
