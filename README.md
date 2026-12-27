@@ -12,7 +12,7 @@ flowdoc is a standalone Node.js CLI project. Mermaid diagrams are rendered with 
 
 flowdoc is built to become the presentation layer for AI-native agents: an agent finishes a research step, analysis, experiment, or implementation task, writes structured Markdown, and flowdoc turns it into a report an expert can directly read, review, and act on.
 
-Planned capabilities around that vision include:
+Capabilities around that vision include:
 
 - **Single-file HTML reports** that can be shared offline, plus matching PDF and DOCX output
 - **Report metadata** (agent, run ID, status, audience, version, sources) and a report cover

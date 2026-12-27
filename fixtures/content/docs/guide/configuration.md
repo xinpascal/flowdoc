@@ -25,6 +25,9 @@ Add `docs.config.json` at the root of the content directory:
 | `theme` | string or object | Theme preset name, path to a JSON theme file, or inline custom theme object. Defaults to `flexoki`. |
 | `headingNumbers` | boolean | Number document titles and headings automatically in PDF and DOCX output. Defaults to `false`. |
 | `playground` | boolean | Generate the static Mermaid Playground page in web output. Defaults to `false`. |
+| `allowRawHtml` | boolean | Trust raw HTML in Markdown and skip sanitization/warnings. Defaults to `false`. |
+| `offline` | boolean | Block remote images in web/PDF output (replace with alt text). Defaults to `false`. |
+| `lang` | string | HTML `lang` attribute for web/PDF output. Defaults to `en`. |
 
 `docs.config.json` is not copied to the output directory.
 
@@ -79,6 +82,7 @@ order: 2
 | `title` | Page title and navigation label. Defaults to the first `#` heading, then the filename. |
 | `description` | Shown below the page title and used on the PDF/DOCX cover. |
 | `order` | Sort order within the same directory (lower first; default `1000`). |
+| `unnumbered` | Exclude this page and its headings from heading numbering without consuming a number. |
 
 ## Ordering and sections
 

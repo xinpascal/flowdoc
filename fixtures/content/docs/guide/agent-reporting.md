@@ -26,7 +26,8 @@ logo: ./logo.svg
 footer: Confidential · Acme Research
 review: true
 sources:
-  - title: Benchmark 原始结果
+  - id: benchmark
+    title: Benchmark 原始结果
     href: ./benchmark.csv
 ```
 
@@ -34,8 +35,9 @@ sources:
 
 ```shell
 flowdoc report ./report.md --out ./report.html
-flowdoc report ./report.md --out ./report-out --format html,pdf,docx
-flowdoc check ./report.md --json
+flowdoc report ./report.md --out ./report-out --format html,pdf,docx --manifest --json
+flowdoc report ./report.md --out ./report.html --offline --redact 'sk-[A-Za-z0-9]+'
+flowdoc check ./report.md --json --strict
 flowdoc mcp
 ```
 
