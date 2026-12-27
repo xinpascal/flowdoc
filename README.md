@@ -479,9 +479,12 @@ Available templates: `status-report`, `decision-memo`, `research-report`, `exper
 flowdoc serve ./content --port 3000 --watch
 flowdoc serve ./content --port 3000 --playground --theme material-blue
 flowdoc serve ./report.md --port 3000 --watch
+flowdoc serve ./report.md --port 3000 --open
 ```
 
 - previews a content directory, or a single Markdown report file
+- `--open` opens the preview URL in the default browser
+- for reports with `review: true`, the preview shows the latest saved review decision, comment, and section comments on reload
 - binds to `127.0.0.1` by default
 - serves `index.html`, pretty extensionless routes such as `/guide/getting-started`, and assets
 - injects a live-reload client through `/__flowdoc/events`

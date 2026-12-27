@@ -215,6 +215,47 @@
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
+    const latestEl = reviewForm.querySelector('[data-review-latest]');
+    const decisionLabels = { approved: 'Approved', 'changes-requested': 'Changes requested' };
+    const renderLatestReview = (review) => {
+      if (!(latestEl instanceof HTMLElement) || !review) return;
+      latestEl.textContent = '';
+      const title = document.createElement('strong');
+      title.textContent = `Latest review: ${decisionLabels[review.decision] || review.decision || 'Saved'}`;
+      latestEl.appendChild(title);
+      const metaParts = [review.reviewer, review.reviewedAt].filter(Boolean);
+      if (metaParts.length > 0) {
+        const meta = document.createElement('span');
+        meta.className = 'report-review-latest-meta';
+        meta.textContent = ` · ${metaParts.join(' · ')}`;
+        latestEl.appendChild(meta);
+      }
+      if (review.comment) {
+        const comment = document.createElement('p');
+        comment.textContent = review.comment;
+        latestEl.appendChild(comment);
+      }
+      const comments = Array.isArray(review.sectionComments) ? review.sectionComments : [];
+      if (comments.length > 0) {
+        const list = document.createElement('ul');
+        comments.forEach((item) => {
+          const li = document.createElement('li');
+          const section = item.section || item.headingId || 'Section';
+          li.textContent = `${section}: ${item.comment}`;
+          list.appendChild(li);
+        });
+        latestEl.appendChild(list);
+      }
+      latestEl.hidden = false;
+    };
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      fetch('/__flowdoc/review')
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (data && data.ok && data.exists && data.review) renderLatestReview(data.review);
+        })
+        .catch(() => {});
+    }
     const reportBody = document.querySelector('.report-body');
     if (reportBody) {
       reportBody.querySelectorAll('h2[id], h3[id]').forEach((heading) => {
@@ -294,6 +335,7 @@
             if (response.ok && data && data.ok) {
               saved = true;
               setStatus(`Review saved to ${data.path || downloadName}.`, decision);
+              if (data.review) renderLatestReview(data.review);
             }
           } catch {}
         }

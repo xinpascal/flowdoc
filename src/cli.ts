@@ -80,6 +80,7 @@ Serve options:
   --heading-numbers      Number headings automatically in build metadata
   --playground           Generate the Mermaid Playground page
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
+  --open                 Open the preview URL in the default browser
 
 Check options:
   --json                 Print machine-readable diagnostics
@@ -183,6 +184,7 @@ async function main(): Promise<void> {
     let headingNumbers = false;
     let playground = false;
     let allowRawHtml = false;
+    let open = false;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -202,6 +204,7 @@ async function main(): Promise<void> {
         else if (arg === '--heading-numbers') headingNumbers = true;
         else if (arg === '--playground') playground = true;
         else if (arg === '--allow-raw-html') allowRawHtml = true;
+        else if (arg === '--open') open = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
         else throw new Error(`Unexpected argument ${arg}`);
@@ -225,6 +228,7 @@ async function main(): Promise<void> {
       headingNumbers,
       playground,
       allowRawHtml,
+      open,
     });
     console.log(`Preview: ${handle.url}`);
     const shutdown = (): void => {

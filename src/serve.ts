@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
@@ -31,6 +32,18 @@ const MIME: Record<string, string> = {
 const LIVE_RELOAD = `<script>(() => { const events = new EventSource('/__flowdoc/events'); events.addEventListener('refresh', () => location.reload()); })();</script>`;
 
 const MAX_REVIEW_BYTES = 64 * 1024;
+
+function openInBrowser(url: string): void {
+  const command = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
+  const args = process.platform === 'win32' ? ['/c', 'start', '', url] : [url];
+  try {
+    const child = spawn(command, args, { stdio: 'ignore', detached: true });
+    child.on('error', () => {});
+    child.unref();
+  } catch {
+    // Opening the browser is best-effort.
+  }
+}
 
 function sendJson(response: ServerResponse, status: number, value: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
@@ -77,6 +90,7 @@ export interface ServeOptions {
   headingNumbers?: boolean;
   playground?: boolean;
   allowRawHtml?: boolean;
+  open?: boolean;
 }
 
 export interface ServeHandle {
@@ -314,5 +328,7 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
     await new Promise<void>((resolveClose) => server.close(() => resolveClose()));
   };
 
-  return { url: `http://${host}:${port}/`, port, rebuild, close };
+  const url = `http://${host}:${port}/`;
+  if (options.open) openInBrowser(url);
+  return { url, port, rebuild, close };
 }

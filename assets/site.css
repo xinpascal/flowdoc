@@ -770,3 +770,10 @@ a.xref:hover { text-decoration: underline; }
 @media print {
   .review-comment-toggle, .review-comment-note { display: none !important; }
 }
+
+.report-review-latest { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--ink); color: var(--fg-secondary); font-size: 0.85rem; line-height: 1.5; }
+.report-review-latest strong { color: var(--fg-primary); }
+.report-review-latest-meta { color: var(--muted); font-size: 0.8rem; }
+.report-review-latest p { margin: 6px 0 0; }
+.report-review-latest ul { margin: 6px 0 0; padding-inline-start: 1.2em; }
+.report-review-latest li { margin: 2px 0; }

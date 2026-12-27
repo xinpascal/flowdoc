@@ -83,6 +83,7 @@ describe('flowdoc serve', () => {
     try {
       const html = await (await fetch(handle.url)).text();
       expect(html).toContain('<section class="report-review"');
+      expect(html).toContain('data-review-latest');
 
       const missing = await fetch(`${handle.url}__flowdoc/review`);
       expect(missing.status).toBe(200);

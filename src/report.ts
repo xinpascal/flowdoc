@@ -173,6 +173,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   <section class="report-review" data-review-form data-report="${escapeHtml(basename(inputPath))}" data-title="${escapeHtml(title)}" data-version="${escapeHtml(meta.version ?? '')}">
     <h2>Review</h2>
     <p class="report-review-hint">Approve the report or request changes. Under <code>flowdoc serve</code> the review is saved next to the report; standalone files download a JSON review file.</p>
+    <div class="report-review-latest" data-review-latest hidden></div>
     <div class="report-review-fields">
       <label>Reviewer<input type="text" name="reviewer" autocomplete="name" placeholder="Your name" /></label>
       <label>Comment<textarea name="comment" rows="3" placeholder="Decision, questions, or requested changes"></textarea></label>
