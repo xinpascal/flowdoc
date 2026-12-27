@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -195,5 +196,36 @@ The dataset covers only one quarter.
     expect(html).toContain('<a href="#next-steps">Next steps</a>');
     expect(html).toContain('id="summary"');
     expect(html).toContain('id="next-steps"');
+  });
+
+  it('writes a deterministic manifest with input and output hashes', async () => {
+    const source = '---\ntitle: Manifest Report\nversion: v1\n---\n\nBody.\n';
+    const input = join(root, 'manifest.md');
+    writeFileSync(input, source);
+    const result = await buildReport({ input, out: join(root, 'manifest-out', 'report.html'), manifest: true });
+    expect(result.manifestPath).toBe(join(root, 'manifest-out', 'report.manifest.json'));
+    const manifest = JSON.parse(readFileSync(result.manifestPath!, 'utf8')) as {
+      tool: string;
+      version: string;
+      input: { path: string; bytes: number; sha256: string };
+      metadata: { title?: string; version?: string };
+      options: { theme: string; formats: string[]; allowRawHtml: boolean; noScript: boolean; title: string };
+      outputs: Array<{ format: string; path: string; bytes: number; sha256: string }>;
+    };
+    expect(manifest.tool).toBe('flowdoc');
+    expect(manifest.input).toMatchObject({ path: 'manifest.md', bytes: Buffer.byteLength(source) });
+    expect(manifest.input.sha256).toBe(createHash('sha256').update(source).digest('hex'));
+    expect(manifest.metadata).toMatchObject({ title: 'Manifest Report', version: 'v1' });
+    expect(manifest.options).toMatchObject({ theme: 'flexoki', formats: ['html'], allowRawHtml: false, noScript: false, title: 'Manifest Report' });
+    expect(manifest.outputs).toHaveLength(1);
+    const htmlBytes = readFileSync(result.output);
+    expect(manifest.outputs[0]).toMatchObject({
+      format: 'html',
+      path: 'report.html',
+      bytes: htmlBytes.length,
+      sha256: createHash('sha256').update(htmlBytes).digest('hex'),
+    });
+    expect(result.outputs[0].sha256).toBe(manifest.outputs[0].sha256);
+    expect(readFileSync(result.manifestPath!, 'utf8')).toBe(`${JSON.stringify(manifest, null, 2)}\n`);
   });
 });

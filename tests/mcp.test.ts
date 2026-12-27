@@ -38,6 +38,12 @@ describe('flowdoc MCP server', () => {
     expect(existsSync(out)).toBe(true);
     expect(JSON.parse(rendered.text).outputs[0].format).toBe('html');
 
+    const manifestOut = join(root, 'out', 'manifest.html');
+    const withManifest = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'render_report', arguments: { path: report, out: manifestOut, manifest: true } } }));
+    expect(withManifest.isError).toBe(false);
+    expect(JSON.parse(withManifest.text).manifest).toBe(join(root, 'out', 'manifest.manifest.json'));
+    expect(existsSync(join(root, 'out', 'manifest.manifest.json'))).toBe(true);
+
     const strictOut = join(root, 'out', 'strict.html');
     const strict = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'render_report', arguments: { path: report, out: strictOut, noScript: true } } }));
     expect(strict.isError).toBe(false);

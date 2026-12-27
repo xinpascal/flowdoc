@@ -204,6 +204,7 @@ flowdoc report ./report.md --out ./report.html
 flowdoc report ./report.md --out ./report-out --format html,pdf,docx --theme classic-serif --json
 flowdoc report ./report.md --out ./report.html --allow-raw-html
 flowdoc report ./report.md --out ./report.html --no-script
+flowdoc report ./report.md --out ./report-out --format html,pdf,docx --manifest --json
 ```
 
 Report front matter supports:

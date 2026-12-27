@@ -38,6 +38,7 @@ Report options:
   --title <title>        Override the report title
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   --no-script            Omit scripts and use a strict no-script CSP (HTML)
+  --manifest             Write a .manifest.json next to outputs with hashes and options
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -276,6 +277,7 @@ async function main(): Promise<void> {
     let title: string | undefined;
     let allowRawHtml = false;
     let noScript = false;
+    let manifest = false;
     let json = false;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
@@ -291,6 +293,7 @@ async function main(): Promise<void> {
         else if (arg === '--title') title = take();
         else if (arg === '--allow-raw-html') allowRawHtml = true;
         else if (arg === '--no-script') noScript = true;
+        else if (arg === '--manifest') manifest = true;
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -306,11 +309,12 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript });
+    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest });
     if (json) {
-      console.log(JSON.stringify({ ok: true, outputs: result.outputs }, null, 2));
+      console.log(JSON.stringify({ ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
       for (const output of result.outputs) console.log(`${output.format.toUpperCase()}: ${output.path}`);
+      if (result.manifestPath) console.log(`Manifest: ${result.manifestPath}`);
     }
     return;
   }

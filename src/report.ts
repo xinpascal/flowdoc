@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright-core';
 import { dataUrlFor } from './assets.js';
@@ -24,12 +25,29 @@ export interface ReportBuildOptions {
   formats?: ReportFormat[];
   allowRawHtml?: boolean;
   noScript?: boolean;
+  manifest?: boolean;
 }
 
 export interface ReportOutput {
   format: ReportFormat;
   path: string;
   bytes: number;
+  sha256: string;
+}
+
+export interface ReportManifest {
+  tool: 'flowdoc';
+  version: string;
+  input: { path: string; bytes: number; sha256: string };
+  metadata: ReportMetadata;
+  options: {
+    theme: string;
+    title: string;
+    formats: ReportFormat[];
+    allowRawHtml: boolean;
+    noScript: boolean;
+  };
+  outputs: Array<{ format: ReportFormat; path: string; bytes: number; sha256: string }>;
 }
 
 export interface ReportBuildResult {
@@ -37,7 +55,11 @@ export interface ReportBuildResult {
   bytes: number;
   html: string;
   outputs: ReportOutput[];
+  manifestPath?: string;
+  manifest?: ReportManifest;
 }
+
+const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
 
 interface PreparedReport {
   inputPath: string;
@@ -261,17 +283,50 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
       mkdirSync(dirname(path), { recursive: true });
       if (format === 'html') {
         writeFileSync(path, prepared.html);
-        outputs.push({ format, path, bytes: Buffer.byteLength(prepared.html) });
+        const data = Buffer.from(prepared.html);
+        outputs.push({ format, path, bytes: data.length, sha256: sha256(data) });
       } else if (format === 'pdf') {
         await writeReportPdf(prepared.html, path, browser!, prepared.entry.theme);
-        outputs.push({ format, path, bytes: statSync(path).size });
+        const data = readFileSync(path);
+        outputs.push({ format, path, bytes: data.length, sha256: sha256(data) });
       } else {
         await writeReportDocx(prepared, path, browser!, options.title);
-        outputs.push({ format, path, bytes: statSync(path).size });
+        const data = readFileSync(path);
+        outputs.push({ format, path, bytes: data.length, sha256: sha256(data) });
       }
     }
   } finally {
     await browser?.close();
+  }
+
+  let manifestPath: string | undefined;
+  let manifest: ReportManifest | undefined;
+  if (options.manifest && outputs.length > 0) {
+    const first = outputs[0].path;
+    const extension = extname(first).toLowerCase();
+    const base = ['.html', '.htm', '.pdf', '.docx'].includes(extension) ? first.slice(0, -extension.length) : first;
+    manifestPath = `${base}.manifest.json`;
+    manifest = {
+      tool: 'flowdoc',
+      version: '0.2.0',
+      input: { path: basename(inputPath), bytes: Buffer.byteLength(raw), sha256: sha256(raw) },
+      metadata: prepared.meta,
+      options: {
+        theme: prepared.entry.id,
+        title: prepared.title,
+        formats,
+        allowRawHtml: options.allowRawHtml === true,
+        noScript: options.noScript === true,
+      },
+      outputs: outputs.map((output) => ({
+        format: output.format,
+        path: relative(dirname(manifestPath!), output.path).replace(/\\/g, '/'),
+        bytes: output.bytes,
+        sha256: output.sha256,
+      })),
+    };
+    mkdirSync(dirname(manifestPath), { recursive: true });
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   }
 
   return {
@@ -279,5 +334,7 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
     bytes: outputs[0]?.bytes ?? 0,
     html: prepared.html,
     outputs,
+    manifestPath,
+    manifest,
   };
 }

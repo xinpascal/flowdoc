@@ -38,6 +38,7 @@ const TOOLS = [
         title: { type: 'string', description: 'Override the report title.' },
         allowRawHtml: { type: 'boolean', description: 'Trust raw HTML and render it without sanitizing.' },
         noScript: { type: 'boolean', description: 'Emit HTML without scripts and with a strict no-script CSP.' },
+        manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs with input/output hashes and options.' },
       },
       required: ['path'],
     },
@@ -91,8 +92,9 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       title: typeof args.title === 'string' ? args.title : undefined,
       allowRawHtml: args.allowRawHtml === true,
       noScript: args.noScript === true,
+      manifest: args.manifest === true,
     });
-    return { ok: true, outputs: result.outputs };
+    return { ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
   }
   if (name === 'list_templates') {
     return { templates: listTemplates() };
