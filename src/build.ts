@@ -1,6 +1,6 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, extname, join } from 'node:path';
+import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.js';
 import { themeCatalogCss, themeCss } from './themes.js';
@@ -10,7 +10,7 @@ import { buildPdf } from './pdf.js';
 import { renderPlaygroundHtml } from './playground.js';
 import { Rasterizer } from './raster.js';
 import { docsRoot, loadSite } from './site.js';
-import type { BuildOptions } from './types.js';
+import type { BuildOptions, ParsedDoc } from './types.js';
 
 function copyContentAssets(from: string, to: string, skip: Set<string> = new Set()): void {
   if (!existsSync(from)) return;
@@ -43,35 +43,8 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
   const result: BuildResult = { site: site.title, pages: [] };
   mkdirSync(out, { recursive: true });
 
-  if (formats.has('web')) {
-    for (const doc of site.docs) {
-      const path = join(out, doc.outFile);
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, renderPageHtml(site, doc));
-      result.pages.push(path);
-    }
-    const assetsDir = join(out, 'assets');
-    mkdirSync(assetsDir, { recursive: true });
-    const toolAssets = fileURLToPath(new URL('../assets', import.meta.url));
-    cpSync(join(toolAssets, 'site.css'), join(assetsDir, 'site.css'));
-    cpSync(join(toolAssets, 'site.js'), join(assetsDir, 'site.js'));
-    cpSync(join(toolAssets, 'temml.css'), join(assetsDir, 'temml.css'));
-    writeFileSync(join(assetsDir, 'theme.css'), themeCatalogCss(site.themes));
-    if (site.playground) {
-      cpSync(join(toolAssets, 'playground.css'), join(assetsDir, 'playground.css'));
-      cpSync(join(toolAssets, 'playground.js'), join(assetsDir, 'playground.js'));
-      const require = createRequire(import.meta.url);
-      cpSync(require.resolve('@flowdoc/pele/global'), join(assetsDir, 'pele.global.js'));
-      writeFileSync(join(out, 'playground.html'), renderPlaygroundHtml(site));
-    }
-    const { docsDir, homeDir } = docsRoot(options.input);
-    copyContentAssets(docsDir, out);
-    if (homeDir) copyContentAssets(homeDir, out);
-    if (docsDir !== options.input) copyContentAssets(options.input, out, new Set(['docs', 'pages']));
-  }
-
-  const needsBrowser = formats.has('pdf') || formats.has('docx');
   const fileName = options.fileName?.trim() || 'docs';
+  const needsBrowser = formats.has('pdf') || formats.has('docx');
   if (needsBrowser) {
     const browser = await launchBrowser();
     try {
@@ -92,6 +65,49 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
       }
     } finally {
       await browser.close();
+    }
+  }
+
+  if (formats.has('web')) {
+    const outRoot = resolve(out);
+    const { docsDir, homeDir } = docsRoot(options.input);
+    copyContentAssets(docsDir, out);
+    if (homeDir) copyContentAssets(homeDir, out);
+    if (docsDir !== options.input) copyContentAssets(options.input, out, new Set(['docs', 'pages']));
+
+    const fileSize = (url: string, doc: ParsedDoc): number | undefined => {
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(url)) return undefined;
+      const clean = url.split(/[?#]/)[0];
+      let decoded = clean;
+      try { decoded = decodeURIComponent(clean); } catch {}
+      const target = resolve(outRoot, dirname(doc.outFile), decoded);
+      if (target !== outRoot && !target.startsWith(`${outRoot}${sep}`)) return undefined;
+      try {
+        return statSync(target).size;
+      } catch {
+        return undefined;
+      }
+    };
+
+    for (const doc of site.docs) {
+      const path = join(out, doc.outFile);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, renderPageHtml(site, doc, { fileSize }));
+      result.pages.push(path);
+    }
+    const assetsDir = join(out, 'assets');
+    mkdirSync(assetsDir, { recursive: true });
+    const toolAssets = fileURLToPath(new URL('../assets', import.meta.url));
+    cpSync(join(toolAssets, 'site.css'), join(assetsDir, 'site.css'));
+    cpSync(join(toolAssets, 'site.js'), join(assetsDir, 'site.js'));
+    cpSync(join(toolAssets, 'temml.css'), join(assetsDir, 'temml.css'));
+    writeFileSync(join(assetsDir, 'theme.css'), themeCatalogCss(site.themes));
+    if (site.playground) {
+      cpSync(join(toolAssets, 'playground.css'), join(assetsDir, 'playground.css'));
+      cpSync(join(toolAssets, 'playground.js'), join(assetsDir, 'playground.js'));
+      const require = createRequire(import.meta.url);
+      cpSync(require.resolve('@flowdoc/pele/global'), join(assetsDir, 'pele.global.js'));
+      writeFileSync(join(out, 'playground.html'), renderPlaygroundHtml(site));
     }
   }
   return result;

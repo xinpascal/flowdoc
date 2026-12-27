@@ -81,6 +81,17 @@ describe('Markdown extensions', () => {
     expect(html).not.toContain('temml-error');
   });
 
+  it('renders file cards with type, filename, and size', () => {
+    const { html } = render(':file[docs.pdf](../docs.pdf){size="1.9 MB"}\n\n:file[docs.docx](../docs.docx)\n');
+    expect(html).toContain('class="file-card file-card-pdf"');
+    expect(html).toContain('<span class="file-card-icon" aria-hidden="true">PDF</span>');
+    expect(html).toContain('<span class="file-card-name">docs.pdf</span>');
+    expect(html).toContain('<span class="file-card-size">1.9 MB</span>');
+    expect(html).toContain('href="../docs.pdf" download');
+    expect(html).toContain('class="file-card file-card-docx"');
+    expect(html).toContain('file-card-icon" aria-hidden="true">DOCX</span>');
+  });
+
   it('parses code titles and line highlight ranges', () => {
     expect(parseCodeMeta('title="demo.ts" {2,4-6}')).toEqual({
       title: 'demo.ts',

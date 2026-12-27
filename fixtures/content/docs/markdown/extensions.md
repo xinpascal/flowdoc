@@ -14,6 +14,22 @@ Inline badges can be placed in text or headings: :badge[new]
 Inline badges can be placed in text or headings: :badge[new]
 ```
 
+## File cards
+
+Render a downloadable file card with a type logo, filename, and automatically detected file size:
+
+:file[docs.pdf](../docs.pdf)
+
+:file[docs.docx](../docs.docx)
+
+```markdown title="Markdown"
+:file[docs.pdf](../docs.pdf)
+
+:file[docs.docx](../docs.docx)
+```
+
+Pass an explicit size with `:file[handbook.pdf](./files/handbook.pdf){size="1.9 MB"}` when the file is not in the build output.
+
 ## Table of contents
 
 Place `[TOC]` on its own line to render a table of contents for the current document.

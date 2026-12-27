@@ -1,6 +1,7 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type TabsNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type FileNode, type TabsNode } from './extensions.js';
+import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
 import { headingLabel, plainText } from './markdown.js';
 import { mathHtml } from './math.js';
@@ -15,6 +16,14 @@ export function escapeHtml(value: string): string {
 
 export function badgeHtml(label: string): string {
   return `<span class="badge">${escapeHtml(label)}</span>`;
+}
+
+function fileCardHtml(file: FileNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const { href, external } = rewriteLink(file.href, doc);
+  const info = fileTypeInfo(file.name || file.href);
+  const size = file.size?.trim() || formatFileSize(options?.fileSize?.(file.href, doc));
+  const linkAttrs = external ? ' target="_blank" rel="noopener noreferrer"' : ' download';
+  return `<a class="file-card file-card-${info.key}" href="${escapeHtml(href)}"${linkAttrs}><span class="file-card-icon" aria-hidden="true">${escapeHtml(info.label)}</span><span class="file-card-info"><span class="file-card-name">${escapeHtml(file.name)}</span>${size ? `<span class="file-card-size">${escapeHtml(size)}</span>` : ''}</span></a>`;
 }
 
 function criticHtml(critic: CriticNode): string {
@@ -105,6 +114,7 @@ export interface RenderOptions {
   diagramMaxWidth?: number;
   headingNumbers?: boolean;
   playgroundHref?: (node: Code) => string | undefined;
+  fileSize?: (url: string, doc: ParsedDoc) => number | undefined;
 }
 
 const lazyImageAttr = (options?: RenderOptions): string => (options?.lazyImages === false ? '' : ' loading="lazy"');
@@ -118,6 +128,8 @@ export function renderInline(nodes: Nodes[], doc: ParsedDoc, options?: RenderOpt
       if (critic) return criticHtml(critic);
       const script = asScript(node);
       if (script) return script.kind === 'sub' ? `<sub>${escapeHtml(script.value)}</sub>` : `<sup>${escapeHtml(script.value)}</sup>`;
+      const file = asFile(node);
+      if (file) return fileCardHtml(file, doc, options);
       switch (node.type) {
         case 'text':
           return escapeHtml(node.value);
@@ -343,9 +355,9 @@ function renderNav(site: SiteModel, doc: ParsedDoc): string {
   return parts.join('\n');
 }
 
-export function renderPageHtml(site: SiteModel, doc: ParsedDoc): string {
+export function renderPageHtml(site: SiteModel, doc: ParsedDoc, options?: RenderOptions): string {
   const samples = site.playground ? mermaidSamples(site) : undefined;
-  const bodyOptions: RenderOptions = { headingNumbers: false };
+  const bodyOptions: RenderOptions = { ...options, headingNumbers: false };
   if (samples) {
     bodyOptions.playgroundHref = (node) => {
       const index = samples.index.get(node);

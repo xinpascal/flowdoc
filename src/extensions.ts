@@ -44,6 +44,13 @@ export interface ScriptNode {
   value: string;
 }
 
+export interface FileNode {
+  type: 'file';
+  name: string;
+  href: string;
+  size?: string;
+}
+
 export const ADMONITION_KINDS: AdmonitionKind[] = ['note', 'tip', 'important', 'warning', 'caution'];
 
 export const ADMONITION_LABELS: Record<AdmonitionKind, string> = {
@@ -76,6 +83,10 @@ export function asCritic(node: Nodes): CriticNode | undefined {
 
 export function asScript(node: Nodes): ScriptNode | undefined {
   return (node as { type: string }).type === 'script' ? (node as unknown as ScriptNode) : undefined;
+}
+
+export function asFile(node: Nodes): FileNode | undefined {
+  return (node as { type: string }).type === 'file' ? (node as unknown as FileNode) : undefined;
 }
 
 export function collectBadges(node: Nodes): string[] {
@@ -143,10 +154,20 @@ function splitTabs(lines: string[]): { title: string; lines: string[] }[] {
   return tabs;
 }
 
+const FILE_SYNTAX = /:file\[([^\]\n]+)\]\(([^)\s]+)\)(?:\{([^}]*)\})?/g;
 const INLINE_SYNTAX = /\{--([\s\S]*?)--\}|\{\+\+([\s\S]*?)\+\+\}|\{~~([\s\S]*?)~>([\s\S]*?)~~\}|\{==([\s\S]*?)==\}|(?<![~])~(?!~)([^\s~](?:[^~\n]*[^\s~])?)~(?!~)|(?<!\^)\^(?!\^)([^\s^](?:[^\^\n]*[^\s^])?)\^(?!\^)/g;
 
 function protectPlainInline(segment: string, inline: Map<string, Nodes>, next: () => number): string {
-  return segment.replace(INLINE_SYNTAX, (_match, deleted, added, oldValue, newValue, highlighted, subscript, superscript) => {
+  const withFiles = segment.replace(FILE_SYNTAX, (_match, name: string, href: string, attributes?: string) => {
+    const id = next();
+    const token = `\uE000${id}\uE001`;
+    const sizeMatch = attributes?.match(/size\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s}]+))/i);
+    const size = (sizeMatch?.[1] ?? sizeMatch?.[2] ?? sizeMatch?.[3])?.trim() || undefined;
+    const node: FileNode = { type: 'file', name: name.trim(), href: href.trim(), size };
+    inline.set(token, node as unknown as Nodes);
+    return token;
+  });
+  return withFiles.replace(INLINE_SYNTAX, (_match, deleted, added, oldValue, newValue, highlighted, subscript, superscript) => {
     const id = next();
     const token = `\uE000${id}\uE001`;
     let node: CriticNode | ScriptNode;

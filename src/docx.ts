@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { statSync, writeFileSync } from 'node:fs';
 import {
   AlignmentType,
   BorderStyle,
@@ -27,7 +27,8 @@ import { estimatePageNumbers } from 'docx/layout';
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Table as MdTable, TableCell as MdTableCell, TableRow as MdTableRow } from 'mdast';
 import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asScript, asTabs, isToc, type AdmonitionKind } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asScript, asTabs, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
+import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { headingLabel } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { Rasterizer } from './raster.js';
@@ -286,6 +287,30 @@ function badgeRun(ctx: DocxContext, value: string, referenceSize = 21): TextRun 
   });
 }
 
+function fileCardSize(ctx: DocxContext, file: FileNode): string | undefined {
+  if (file.size?.trim()) return file.size.trim();
+  const path = localAssetPath(file.href, ctx.doc);
+  if (!path) return undefined;
+  try {
+    return formatFileSize(statSync(path).size);
+  } catch {
+    return undefined;
+  }
+}
+
+function fileCardRuns(ctx: DocxContext, file: FileNode, style: RunStyle = {}): ParagraphChild[] {
+  const info = fileTypeInfo(file.name || file.href);
+  const merged = runStyle(ctx, style);
+  const small = Math.max(14, (merged.size ?? 21) - 4);
+  const size = fileCardSize(ctx, file);
+  const runs: ParagraphChild[] = [
+    new TextRun({ text: ` ${info.label} `, font: ctx.style.font, size: small, bold: true, color: 'FFFFFF', shading: fill(info.color) }),
+    textRun(ctx, `  ${file.name}`, { ...style, bold: true, color: style.color ?? ctx.style.primary }),
+  ];
+  if (size) runs.push(textRun(ctx, `  ${size}`, { ...style, color: ctx.style.muted, size: small }));
+  return runs;
+}
+
 async function inlineNodes(nodes: Nodes[], ctx: DocxContext, style: RunStyle = {}): Promise<ParagraphChild[]> {
   const out: ParagraphChild[] = [];
   for (const node of nodes) {
@@ -312,6 +337,11 @@ async function inlineNodes(nodes: Nodes[], ctx: DocxContext, style: RunStyle = {
     const script = asScript(node);
     if (script) {
       out.push(textRun(ctx, script.value, { ...style, ...(script.kind === 'sub' ? { subScript: true } : { superScript: true }) }));
+      continue;
+    }
+    const file = asFile(node);
+    if (file) {
+      out.push(...fileCardRuns(ctx, file, style));
       continue;
     }
     switch (node.type) {
@@ -468,7 +498,18 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
     }
     switch (node.type) {
       case 'paragraph': {
-        out.push(paragraph(await inlineNodes(node.children as Nodes[], ctx)));
+        const children = node.children as Nodes[];
+        const singleFile = children.length === 1 ? asFile(children[0]) : undefined;
+        if (singleFile) {
+          out.push(new Paragraph({
+            border: allBorders(ctx.style.lineActive, 4),
+            shading: fill(ctx.style.panel),
+            spacing: { before: 120, after: 120, line: 280 },
+            children: fileCardRuns(ctx, singleFile),
+          }));
+        } else {
+          out.push(paragraph(await inlineNodes(children, ctx)));
+        }
         break;
       }
       case 'heading': {
