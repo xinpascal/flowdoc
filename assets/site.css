@@ -786,3 +786,5 @@ a.xref:hover { text-decoration: underline; }
 
 .report-source-number { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 600; }
 .report-sources li { scroll-margin-top: 16px; }
+
+.report-review-stale { color: #d97706; font-size: 0.8rem; font-weight: 600; }

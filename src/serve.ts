@@ -198,12 +198,15 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
       }
       const reviewPath = reviewPathFor(inputPath);
       if (request.method === 'GET') {
+        const currentHash = createHash('sha256').update(readFileSync(inputPath, 'utf8')).digest('hex');
         if (!existsSync(reviewPath)) {
-          sendJson(response, 200, { ok: true, exists: false, path: reviewPath, review: null });
+          sendJson(response, 200, { ok: true, exists: false, path: reviewPath, review: null, currentHash });
           return;
         }
         try {
-          sendJson(response, 200, { ok: true, exists: true, path: reviewPath, review: JSON.parse(readFileSync(reviewPath, 'utf8')) });
+          const savedReview = JSON.parse(readFileSync(reviewPath, 'utf8')) as Record<string, unknown>;
+          const stale = typeof savedReview.reportHash === 'string' && savedReview.reportHash !== currentHash;
+          sendJson(response, 200, { ok: true, exists: true, path: reviewPath, review: savedReview, currentHash, stale });
         } catch {
           sendJson(response, 500, { ok: false, error: 'Unable to read the saved review.' });
         }
@@ -257,7 +260,7 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
             savedAt: new Date().toISOString(),
           };
           writeFileSync(reviewPath, `${JSON.stringify(review, null, 2)}\n`);
-          sendJson(response, 200, { ok: true, path: reviewPath, review });
+          sendJson(response, 200, { ok: true, path: reviewPath, review, currentHash: review.reportHash, stale: false });
         })
         .catch((error: unknown) => {
           sendJson(response, 400, { ok: false, error: error instanceof Error ? error.message : 'Invalid review request.' });

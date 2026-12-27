@@ -118,7 +118,11 @@ describe('flowdoc serve', () => {
       expect(readFileSync(saved.path, 'utf8')).toContain('Clarify risk section.');
 
       const fetched = await fetch(`${handle.url}__flowdoc/review`);
-      expect(await fetched.json()).toMatchObject({ ok: true, exists: true, review: { decision: 'changes-requested' } });
+      expect(await fetched.json()).toMatchObject({ ok: true, exists: true, stale: false, review: { decision: 'changes-requested' } });
+
+      writeFileSync(report, '---\ntitle: Reviewable Report\nversion: v4\nstatus: needs-review\nreview: true\n---\n\nBody changed.\n');
+      const stale = await fetch(`${handle.url}__flowdoc/review`);
+      expect(await stale.json()).toMatchObject({ ok: true, exists: true, stale: true });
 
       const invalid = await fetch(`${handle.url}__flowdoc/review`, {
         method: 'POST',

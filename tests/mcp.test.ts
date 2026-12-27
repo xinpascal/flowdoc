@@ -61,9 +61,9 @@ describe('flowdoc MCP server', () => {
     const noReview = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'read_review', arguments: { path: report } } }));
     expect(JSON.parse(noReview.text)).toMatchObject({ ok: true, exists: false, review: null });
 
-    writeFileSync(join(root, 'report.review.json'), JSON.stringify({ decision: 'approved', reviewer: 'Alice' }));
+    writeFileSync(join(root, 'report.review.json'), JSON.stringify({ decision: 'approved', reviewer: 'Alice', reportHash: 'stale-hash' }));
     const review = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'read_review', arguments: { path: report } } }));
-    expect(JSON.parse(review.text)).toMatchObject({ ok: true, exists: true, review: { decision: 'approved', reviewer: 'Alice' } });
+    expect(JSON.parse(review.text)).toMatchObject({ ok: true, exists: true, stale: true, review: { decision: 'approved', reviewer: 'Alice' } });
 
     const nextReport = join(root, 'report-v2.md');
     writeFileSync(nextReport, '---\ntitle: MCP Report\nstatus: approved\n---\n\n:::summary\nUpdated.\n:::\n');

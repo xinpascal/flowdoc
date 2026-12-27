@@ -217,12 +217,19 @@
     };
     const latestEl = reviewForm.querySelector('[data-review-latest]');
     const decisionLabels = { approved: 'Approved', 'changes-requested': 'Changes requested' };
-    const renderLatestReview = (review) => {
+    const renderLatestReview = (review, stale = false) => {
       if (!(latestEl instanceof HTMLElement) || !review) return;
       latestEl.textContent = '';
+      latestEl.dataset.stale = stale ? 'true' : 'false';
       const title = document.createElement('strong');
       title.textContent = `Latest review: ${decisionLabels[review.decision] || review.decision || 'Saved'}`;
       latestEl.appendChild(title);
+      if (stale) {
+        const staleNote = document.createElement('span');
+        staleNote.className = 'report-review-stale';
+        staleNote.textContent = ' · report changed since this review';
+        latestEl.appendChild(staleNote);
+      }
       const metaParts = [review.reviewer, review.reviewedAt].filter(Boolean);
       if (metaParts.length > 0) {
         const meta = document.createElement('span');
@@ -252,7 +259,7 @@
       fetch('/__flowdoc/review')
         .then((response) => (response.ok ? response.json() : null))
         .then((data) => {
-          if (data && data.ok && data.exists && data.review) renderLatestReview(data.review);
+          if (data && data.ok && data.exists && data.review) renderLatestReview(data.review, data.stale === true);
         })
         .catch(() => {});
     }
@@ -335,7 +342,7 @@
             if (response.ok && data && data.ok) {
               saved = true;
               setStatus(`Review saved to ${data.path || downloadName}.`, decision);
-              if (data.review) renderLatestReview(data.review);
+              if (data.review) renderLatestReview(data.review, false);
             }
           } catch {}
         }

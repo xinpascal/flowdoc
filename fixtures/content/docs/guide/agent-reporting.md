@@ -85,7 +85,7 @@ Use `--redact '<regex>'` (repeatable) with `flowdoc report` or `flowdoc slides` 
 
 ## Review and approval
 
-Set `review: true` in report front matter to add an Approve / Request changes form to the report; in `flowdoc serve`, the page also displays the latest saved review on reload. Each H2/H3 heading also gets a **Comment** button so reviewers can attach feedback to specific sections (`sectionComments` in the saved JSON). When the report is previewed with `flowdoc serve`, the reviewer's decision, overall comment, and section comments are written to `<report>.review.json` next to the Markdown file, with a hash of the reviewed source. Standalone HTML reports download the same JSON payload instead. Agents can read the saved decision with the MCP `read_review` tool.
+Set `review: true` in report front matter to add an Approve / Request changes form to the report; in `flowdoc serve`, the page also displays the latest saved review on reload. Each H2/H3 heading also gets a **Comment** button so reviewers can attach feedback to specific sections (`sectionComments` in the saved JSON). When the report is previewed with `flowdoc serve`, the reviewer's decision, overall comment, and section comments are written to `<report>.review.json` next to the Markdown file, with a hash of the reviewed source. If the Markdown changes afterwards, `GET /__flowdoc/review` and MCP `read_review` report `stale: true` and the preview shows that the review is out of date. Standalone HTML reports download the same JSON payload instead. Agents can read the saved decision with the MCP `read_review` tool.
 
 ## Compare versions
 

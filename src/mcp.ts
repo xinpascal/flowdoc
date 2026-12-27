@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -297,8 +298,11 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   if (name === 'read_review') {
     const path = resolve(requireString(args.path, 'path'));
     const reviewPath = join(dirname(path), `${basename(path).replace(/\.md$/i, '')}.review.json`);
-    if (!existsSync(reviewPath)) return { ok: true, exists: false, path: reviewPath, review: null };
-    return { ok: true, exists: true, path: reviewPath, review: JSON.parse(readFileSync(reviewPath, 'utf8')) };
+    const currentHash = existsSync(path) ? createHash('sha256').update(readFileSync(path, 'utf8')).digest('hex') : undefined;
+    if (!existsSync(reviewPath)) return { ok: true, exists: false, path: reviewPath, review: null, currentHash };
+    const review = JSON.parse(readFileSync(reviewPath, 'utf8')) as Record<string, unknown>;
+    const stale = Boolean(currentHash && typeof review.reportHash === 'string' && review.reportHash !== currentHash);
+    return { ok: true, exists: true, path: reviewPath, review, currentHash, stale };
   }
   throw new Error(`Unknown tool: ${name}`);
 }
