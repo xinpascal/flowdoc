@@ -702,3 +702,10 @@ html[data-theme="dark"] .report-decision { --report-decision-color: #f59e0b; }
 .report-chart { margin: 20px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
 .report-chart-svg { overflow-x: auto; }
 .report-chart-svg svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+
+.report-admonition { --report-admonition-color: #64748b; margin: 20px 0; padding: 14px 18px; border-left: 4px solid var(--report-admonition-color); border-radius: 8px; background: color-mix(in srgb, var(--report-admonition-color) 8%, var(--ink)); }
+.report-admonition .report-block-label { color: var(--report-admonition-color); }
+.report-risk { --report-admonition-color: #dc2626; }
+.report-assumption { --report-admonition-color: #7c3aed; }
+.report-limitation { --report-admonition-color: #d97706; }
+.report-admonition > :last-child { margin-bottom: 0; }

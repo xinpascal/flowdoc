@@ -51,7 +51,7 @@ export interface FileNode {
   size?: string;
 }
 
-export type ReportBlockKind = 'summary' | 'status' | 'metrics' | 'actions' | 'decision' | 'details' | 'evidence' | 'datatable' | 'chart';
+export type ReportBlockKind = 'summary' | 'status' | 'metrics' | 'actions' | 'decision' | 'details' | 'evidence' | 'datatable' | 'chart' | 'risk' | 'assumption' | 'limitation';
 
 export interface ReportBlockNode {
   type: 'report-block';
@@ -114,8 +114,8 @@ export function collectBadges(node: Nodes): string[] {
 }
 
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
-const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision|details|evidence|datatable|chart)(?:\s+(.*?))?\s*$/i;
-const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision', 'details', 'evidence', 'datatable', 'chart']);
+const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision|details|evidence|datatable|chart|risk|assumption|limitation)(?:\s+(.*?))?\s*$/i;
+const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision', 'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation']);
 const CONTAINER_CLOSE = /^\s{0,3}:::\s*$/;
 const TAB_HEADING = /^\s*===\s+(.+?)\s*$/;
 

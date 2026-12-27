@@ -236,6 +236,18 @@ Waiting for the migration window to be approved.
 Approve migration on Saturday?
 :::
 
+:::risk
+Legacy validation is the main risk.
+:::
+
+:::assumption
+All sample rows are representative.
+:::
+
+:::limitation
+The dataset covers only one quarter.
+:::
+
 :::details title="Raw logs"
 Collapsible on the web; expanded in PDF and DOCX.
 :::

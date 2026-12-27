@@ -77,6 +77,18 @@ Hidden detail content.
 :::chart type="bar" src="./data.csv" x="name" y="score" title="Score chart"
 :::
 
+:::risk
+Legacy validation is the main risk.
+:::
+
+:::assumption
+All sample rows are representative.
+:::
+
+:::limitation
+The dataset covers only one quarter.
+:::
+
 ![Logo](./logo.svg)
 `
     );
@@ -120,6 +132,12 @@ Hidden detail content.
     expect(html).toContain('class="report-chart"');
     expect(html).toContain('aria-label="bar chart"');
     expect(html).toContain('<div class="report-block-label">Score chart</div>');
+    expect(html).toContain('class="report-admonition report-risk"');
+    expect(html).toContain('Legacy validation is the main risk.');
+    expect(html).toContain('class="report-admonition report-assumption"');
+    expect(html).toContain('All sample rows are representative.');
+    expect(html).toContain('class="report-admonition report-limitation"');
+    expect(html).toContain('The dataset covers only one quarter.');
   });
 
   it('writes report.html into an output directory', async () => {

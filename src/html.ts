@@ -349,6 +349,11 @@ function reportBlockHtml(node: ReportBlockNode, doc: ParsedDoc, options?: Render
     const title = node.attrs.title || 'Evidence';
     return `<section class="report-evidence"><div class="report-block-label">${escapeHtml(title)}</div>${body}</section>`;
   }
+  if (node.kind === 'risk' || node.kind === 'assumption' || node.kind === 'limitation') {
+    const defaults = { risk: 'Risk', assumption: 'Assumption', limitation: 'Limitation' };
+    const title = node.attrs.title || defaults[node.kind];
+    return `<aside class="report-admonition report-${node.kind}"><div class="report-block-label">${escapeHtml(title)}</div>${body}</aside>`;
+  }
   const owner = node.attrs.owner;
   return `<section class="report-decision"><div class="report-decision-label">Decision required${owner ? ` · ${escapeHtml(owner)}` : ''}</div>${body}</section>`;
 }

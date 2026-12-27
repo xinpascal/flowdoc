@@ -498,6 +498,9 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
       else if (report.kind === 'evidence') label = report.attrs.title || 'Evidence';
       else if (report.kind === 'datatable') label = report.attrs.title || 'Data';
       else if (report.kind === 'chart') label = report.attrs.title || 'Chart';
+      else if (report.kind === 'risk') label = report.attrs.title || 'Risk';
+      else if (report.kind === 'assumption') label = report.attrs.title || 'Assumption';
+      else if (report.kind === 'limitation') label = report.attrs.title || 'Limitation';
       let color = ctx.style.primary;
       if (report.kind === 'status') {
         const state = report.attrs.state || 'draft';
@@ -506,6 +509,12 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
       } else if (report.kind === 'decision') {
         color = 'D97706';
         if (report.attrs.owner) label = `${label} · ${report.attrs.owner}`;
+      } else if (report.kind === 'risk') {
+        color = 'DC2626';
+      } else if (report.kind === 'assumption') {
+        color = '7C3AED';
+      } else if (report.kind === 'limitation') {
+        color = 'D97706';
       }
       out.push(new Paragraph({
         shading: fill(report.kind === 'status' ? mixHex(color, ctx.style.ink, 0.12) : ctx.style.panel),

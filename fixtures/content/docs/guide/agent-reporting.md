@@ -92,3 +92,15 @@ The hidden content is collapsed in the website and expanded in PDF/DOCX.
 
 :::chart type="bar" src="./benchmark.csv" x="metric" y="current" title="Current metrics"
 :::
+
+:::risk
+Legacy validation is the main risk.
+:::
+
+:::assumption
+All sample rows are representative.
+:::
+
+:::limitation
+The dataset covers only one quarter.
+:::
