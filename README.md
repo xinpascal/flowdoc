@@ -452,11 +452,13 @@ organization: Acme Research
 ```sh
 flowdoc slides ./deck.md --out ./deck.html
 flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme classic-serif
+flowdoc slides ./deck.md --out ./deck-out --format html,pdf --manifest
 ```
 
 - HTML: arrow keys / Space / PageUp / PageDown / Home / End navigate, `F` toggles fullscreen, swipe-free nav buttons and a progress bar are included, and the current slide is kept in the URL hash
 - PDF: one 16:9 landscape page per slide, ready to present or print
 - Inline CSS/JS, theme variables, local images, Mermaid SVGs, math, and report blocks are supported; raw HTML is sanitized by default and `--allow-raw-html` / `--no-script` / `--offline` behave like `flowdoc report`
+- `--manifest` writes `<output-base>.manifest.json` next to the deck with input/output SHA-256 hashes, deck metadata, resolved options, and slide count
 - `render_slides` is available as an MCP tool
 
 ### Report templates

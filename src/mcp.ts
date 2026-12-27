@@ -67,6 +67,7 @@ const TOOLS = [
         redact: { type: 'array', items: { type: 'string' }, description: 'Regex patterns to replace in the source before rendering.' },
         redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
         offline: { type: 'boolean', description: 'Block remote images and tighten CSP for offline handoff.' },
+        manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs.' },
       },
       required: ['path'],
     },
@@ -140,8 +141,9 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
       redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
       offline: args.offline === true,
+      manifest: args.manifest === true,
     });
-    return { ok: true, slides: result.slides, outputs: result.outputs };
+    return { ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
   }
   if (name === 'list_templates') {
     return { templates: listTemplates() };

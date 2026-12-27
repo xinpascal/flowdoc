@@ -49,7 +49,7 @@ flowdoc slides ./deck.md --out ./deck.html
 flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme material-blue
 ```
 
-The HTML deck is self-contained and theme-aware with keyboard navigation, a progress bar, slide counter, and `F` fullscreen toggle. PDF output produces one 16:9 landscape page per slide. Report blocks, Mermaid diagrams, math, and local images work in slides too.
+The HTML deck is self-contained and theme-aware with keyboard navigation, a progress bar, slide counter, and `F` fullscreen toggle. PDF output produces one 16:9 landscape page per slide. Report blocks, Mermaid diagrams, math, and local images work in slides too. Add `--manifest` to write a JSON manifest with deck metadata, options, and output hashes.
 
 ## Custom block plugins
 

@@ -89,4 +89,27 @@ describe('flowdoc slides', () => {
     expect(html).toContain("img-src data: blob: 'self' file:");
     expect(html).not.toContain('https: http:');
   });
+
+  it('writes a deterministic manifest with deck metadata and output hashes', async () => {
+    const input = join(root, 'manifest-deck.md');
+    const source = '---\ntitle: Manifest Deck\ndescription: Demo deck\norganization: Acme\n---\n\n# One\n\nHello\n\n---\n\n# Two\n\nBye\n';
+    writeFileSync(input, source);
+    const result = await buildSlides({ input, out: join(root, 'manifest-out', 'deck.html'), manifest: true });
+    expect(result.manifestPath).toBe(join(root, 'manifest-out', 'deck.manifest.json'));
+    const manifest = JSON.parse(readFileSync(result.manifestPath!, 'utf8')) as {
+      tool: string;
+      input: { path: string; bytes: number; sha256: string };
+      metadata: { title?: string; organization?: string };
+      options: { theme: string; formats: string[]; allowRawHtml: boolean; noScript: boolean; offline: boolean; redact: string[] };
+      slides: number;
+      outputs: Array<{ format: string; path: string; bytes: number; sha256: string }>;
+    };
+    expect(manifest.tool).toBe('flowdoc');
+    expect(manifest.input).toMatchObject({ path: 'manifest-deck.md', bytes: Buffer.byteLength(source) });
+    expect(manifest.metadata).toMatchObject({ title: 'Manifest Deck', organization: 'Acme' });
+    expect(manifest.options).toMatchObject({ theme: 'flexoki', formats: ['html'], allowRawHtml: false, noScript: false, offline: false, redact: [] });
+    expect(manifest.slides).toBe(3);
+    expect(manifest.outputs[0]).toMatchObject({ format: 'html', path: 'deck.html', bytes: readFileSync(result.output).length });
+    expect(result.outputs[0].sha256).toBe(manifest.outputs[0].sha256);
+  });
 });

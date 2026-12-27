@@ -52,9 +52,10 @@ describe('flowdoc MCP server', () => {
     const deck = join(root, 'deck.md');
     writeFileSync(deck, '---\ntitle: MCP Deck\n---\n\n# Slide One\n\nHello.\n\n---\n\n# Slide Two\n\nBye.\n');
     const deckOut = join(root, 'out', 'deck.html');
-    const slides = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'render_slides', arguments: { path: deck, out: deckOut } } }));
+    const slides = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 10, method: 'tools/call', params: { name: 'render_slides', arguments: { path: deck, out: deckOut, manifest: true } } }));
     expect(slides.isError).toBe(false);
     expect(JSON.parse(slides.text)).toMatchObject({ ok: true, slides: 3, outputs: [{ format: 'html' }] });
+    expect(existsSync(join(root, 'out', 'deck.manifest.json'))).toBe(true);
     expect(readFileSync(deckOut, 'utf8')).toContain('slide-cover');
 
     const noReview = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'read_review', arguments: { path: report } } }));

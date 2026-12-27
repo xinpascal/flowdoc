@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Root } from 'mdast';
 import type { Browser } from 'playwright-core';
@@ -28,6 +28,7 @@ export interface SlidesBuildOptions {
   redact?: string[];
   redactPlaceholder?: string;
   offline?: boolean;
+  manifest?: boolean;
 }
 
 export interface SlidesOutput {
@@ -37,12 +38,33 @@ export interface SlidesOutput {
   sha256: string;
 }
 
+export interface SlidesManifest {
+  tool: 'flowdoc';
+  version: string;
+  input: { path: string; bytes: number; sha256: string };
+  metadata: Record<string, unknown>;
+  options: {
+    theme: string;
+    title: string;
+    formats: SlidesFormat[];
+    allowRawHtml: boolean;
+    noScript: boolean;
+    redact: string[];
+    redactPlaceholder?: string;
+    offline: boolean;
+  };
+  slides: number;
+  outputs: Array<{ format: SlidesFormat; path: string; bytes: number; sha256: string }>;
+}
+
 export interface SlidesBuildResult {
   output: string;
   bytes: number;
   html: string;
   outputs: SlidesOutput[];
   slides: number;
+  manifestPath?: string;
+  manifest?: SlidesManifest;
 }
 
 export interface RenderSlidesOptions {
@@ -309,11 +331,50 @@ export async function buildSlides(options: SlidesBuildOptions): Promise<SlidesBu
   } finally {
     await browser?.close();
   }
+  let manifestPath: string | undefined;
+  let manifest: SlidesManifest | undefined;
+  if (options.manifest && outputs.length > 0) {
+    const first = outputs[0].path;
+    const extension = extname(first).toLowerCase();
+    const base = ['.html', '.htm', '.pdf'].includes(extension) ? first.slice(0, -extension.length) : first;
+    manifestPath = `${base}.manifest.json`;
+    const { data: rawData } = splitFrontmatter(raw);
+    const data = redactData(rawData as Record<string, unknown>, options.redact, options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER);
+    const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
+    const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
+    manifest = {
+      tool: 'flowdoc',
+      version: '0.2.0',
+      input: { path: basename(inputPath), bytes: Buffer.byteLength(raw), sha256: sha256(raw) },
+      metadata: data,
+      options: {
+        theme: entry.id,
+        title: rendered.title,
+        formats,
+        allowRawHtml: options.allowRawHtml === true,
+        noScript: options.noScript === true,
+        redact: options.redact ?? [],
+        ...(options.redact && options.redact.length > 0 ? { redactPlaceholder: options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER } : {}),
+        offline: options.offline === true,
+      },
+      slides: rendered.slides,
+      outputs: outputs.map((output) => ({
+        format: output.format,
+        path: relative(dirname(manifestPath!), output.path).replace(/\\/g, '/'),
+        bytes: output.bytes,
+        sha256: output.sha256,
+      })),
+    };
+    mkdirSync(dirname(manifestPath), { recursive: true });
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  }
   return {
     output: outputs[0]?.path ?? '',
     bytes: outputs[0]?.bytes ?? 0,
     html: rendered.html,
     outputs,
     slides: rendered.slides,
+    manifestPath,
+    manifest,
   };
 }

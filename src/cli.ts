@@ -59,6 +59,7 @@ Slides options:
   --redact <pattern>     Replace regex matches in the source before rendering (repeatable)
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
   --offline              Block remote images and tighten CSP for offline handoff
+  --manifest             Write a .manifest.json next to outputs with hashes and options
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -355,6 +356,7 @@ async function main(): Promise<void> {
     const redact: string[] = [];
     let redactPlaceholder: string | undefined;
     let offline = false;
+    let manifest = false;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -372,6 +374,7 @@ async function main(): Promise<void> {
         else if (arg === '--redact') redact.push(take());
         else if (arg === '--redact-placeholder') redactPlaceholder = take();
         else if (arg === '--offline') offline = true;
+        else if (arg === '--manifest') manifest = true;
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -387,11 +390,12 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline });
+    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline, manifest });
     if (json) {
-      console.log(JSON.stringify({ ok: true, slides: result.slides, outputs: result.outputs }, null, 2));
+      console.log(JSON.stringify({ ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
       for (const output of result.outputs) console.log(`${output.format.toUpperCase()}: ${output.path}`);
+      if (result.manifestPath) console.log(`Manifest: ${result.manifestPath}`);
     }
     return;
   }
