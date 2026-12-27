@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="AI-native SDLC illustration">
+  <rect width="640" height="400" fill="#f3efe6"/>
+  <path d="M44 160h116l22 40-22 40H44l22-40z" fill="#205ea6" opacity="0.16" stroke="#205ea6" stroke-width="2"/>
+  <path d="M182 160h116l22 40-22 40H182l22-40z" fill="#24837b" opacity="0.16" stroke="#24837b" stroke-width="2"/>
+  <path d="M320 160h116l22 40-22 40H320l22-40z" fill="#ad8301" opacity="0.16" stroke="#ad8301" stroke-width="2"/>
+  <path d="M458 160h116l22 40-22 40H458l22-40z" fill="#bc5215" opacity="0.16" stroke="#bc5215" stroke-width="2"/>
+  <text x="126" y="206" text-anchor="middle" font-family="system-ui,sans-serif" font-size="19" font-weight="700" fill="#205ea6">Plan</text>
+  <text x="264" y="206" text-anchor="middle" font-family="system-ui,sans-serif" font-size="19" font-weight="700" fill="#24837b">Design</text>
+  <text x="402" y="206" text-anchor="middle" font-family="system-ui,sans-serif" font-size="19" font-weight="700" fill="#ad8301">Build</text>
+  <text x="540" y="206" text-anchor="middle" font-family="system-ui,sans-serif" font-size="19" font-weight="700" fill="#bc5215">Verify</text>
+  <rect x="252" y="72" width="136" height="54" rx="12" fill="#ffffff" stroke="#d8d2c6" stroke-width="2"/>
+  <circle cx="280" cy="99" r="12" fill="#2f7d4f" opacity="0.16"/>
+  <path d="M274 99l5 5 9-10" fill="none" stroke="#2f7d4f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="300" y="90" width="66" height="8" rx="4" fill="#1c1b1a" opacity="0.7"/>
+  <rect x="300" y="104" width="44" height="6" rx="3" fill="#d8d2c6"/>
+  <path d="M320 126v24" stroke="#8a857a" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <rect x="188" y="274" width="264" height="58" rx="14" fill="#ffffff" stroke="#d8d2c6" stroke-width="2"/>
+  <circle cx="218" cy="303" r="14" fill="#bc5215" opacity="0.16"/>
+  <path d="M212 303h12M218 297v12" stroke="#bc5215" stroke-width="3" stroke-linecap="round"/>
+  <rect x="242" y="290" width="132" height="10" rx="5" fill="#1c1b1a" opacity="0.72"/>
+  <rect x="242" y="308" width="182" height="8" rx="4" fill="#d8d2c6"/>
+  <path d="M320 250v24" stroke="#8a857a" stroke-width="2.5" stroke-dasharray="5 5"/>
+  <rect x="520" y="92" width="84" height="84" rx="16" fill="#ffffff" stroke="#2f7d4f" stroke-width="2.5"/>
+  <circle cx="562" cy="134" r="24" fill="#2f7d4f" opacity="0.15"/>
+  <path d="M551 134l8 8 14-16" fill="none" stroke="#2f7d4f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

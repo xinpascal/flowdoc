@@ -24,6 +24,27 @@ flowchart LR
 | Review | Ask a human to approve or request changes | `flowdoc serve` / MCP `preview_report` + `read_review` | `<report>.review.json` with `decision`, `comment`, `sectionComments`, `stale` |
 | Revise | Compare versions and address comments | `flowdoc diff` / MCP `diff_reports` | Text/HTML/JSON diff plus updated report |
 
+## Scenario gallery
+
+:::gallery
+- [![Simple web app loop](../images/scenarios/simple-web-loop.svg)](./simple-web-loop.md)
+  Feature report, strict check, and human review gate in a small web app loop.
+- [![Flowdoc self-loop](../images/scenarios/flowdoc-self-loop.svg)](./flowdoc-self-loop.md)
+  Dogfooding the report, review, and diff loop while maintaining flowdoc itself.
+- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](./ai-native-sdlc.md)
+  Stage reports and approval gates across requirements, design, verification, and release.
+- [![Deep research agents](../images/scenarios/deep-research.svg)](./frontier-scenarios.md#deep-research)
+  Sources, citations, assumptions, and limitations for research briefs.
+- [![Coding and SWE agents](../images/scenarios/coding-swe.svg)](./frontier-scenarios.md#coding-swe)
+  Feature and code review reports attached to PRs with approval gates.
+- [![Data and experiment agents](../images/scenarios/data-experiment.svg)](./frontier-scenarios.md#data-experiment)
+  Metrics, charts, limitations, and rollout or stop decisions.
+- [![Chip and hardware development](../images/scenarios/chip-development.svg)](./frontier-scenarios.md#chip-development)
+  Verification summaries, coverage metrics, waiver risks, and sign-off evidence.
+- [![Multi-agent orchestration](../images/scenarios/multi-agent.svg)](./frontier-scenarios.md#multi-agent)
+  Consolidated decision memos linking specialist findings and evidence.
+:::
+
 ## Example tiers
 
 | Tier | Status | Page | What it demonstrates |
@@ -31,8 +52,7 @@ flowchart LR
 | Pilot (runnable) | Ready | [Simple web app loop](./simple-web-loop.md) | Feature report in a small web tool development loop |
 | Pilot (runnable) | Ready | [Flowdoc self-loop](./flowdoc-self-loop.md) | Using flowdoc to report and review its own feature changes |
 | Pattern guide | Outline | [AI-native SDLC](./ai-native-sdlc.md) | Stage gates across requirements, design, implementation, verification, and release |
-| Domain placeholder | Planned | [Hardware verification](./hardware-verification.md) | Sign-off reports for chip/hardware/software verification flows |
-| Frontier scenarios | Placeholder | [Frontier AI-native scenarios](./frontier-scenarios.md) | Where report/review artifacts fit in research, coding, ops, multi-agent, and other loops |
+| Frontier scenarios | Placeholder | [Frontier AI-native scenarios](./frontier-scenarios.md) | Where report/review artifacts fit in research, coding, data, chip/hardware development, multi-agent, and other loops |
 
 ## What flowdoc owns — and what it does not
 

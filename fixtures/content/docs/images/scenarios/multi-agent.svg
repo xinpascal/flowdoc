@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Multi-agent orchestration illustration">
+  <rect width="640" height="400" fill="#f3efe6"/>
+  <circle cx="238" cy="200" r="72" fill="#ffffff" stroke="#205ea6" stroke-width="3"/>
+  <circle cx="238" cy="200" r="46" fill="#205ea6" opacity="0.14"/>
+  <path d="M222 200h32M238 184v32" stroke="#205ea6" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="104" cy="104" r="32" fill="#ffffff" stroke="#24837b" stroke-width="2.5"/>
+  <rect x="88" y="94" width="32" height="20" rx="4" fill="#24837b" opacity="0.3"/>
+  <circle cx="104" cy="296" r="32" fill="#ffffff" stroke="#ad8301" stroke-width="2.5"/>
+  <path d="M90 296h28M104 282v28" stroke="#ad8301" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="372" cy="104" r="32" fill="#ffffff" stroke="#bc5215" stroke-width="2.5"/>
+  <rect x="356" y="94" width="32" height="20" rx="4" fill="#bc5215" opacity="0.3"/>
+  <circle cx="372" cy="296" r="32" fill="#ffffff" stroke="#5e409d" stroke-width="2.5"/>
+  <path d="M358 296h28M372 282v28" stroke="#5e409d" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#d8d2c6" stroke-width="4" stroke-linecap="round">
+    <path d="M134 116l56 48M174 122l36 40"/>
+    <path d="M134 284l56-48M174 278l36-40"/>
+    <path d="M342 116l-56 48M302 122l-36 40"/>
+    <path d="M342 284l-56-48M302 278l-36-40"/>
+  </g>
+  <path d="M432 200h44" stroke="#1c1b1a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M464 186l18 14-18 14" fill="none" stroke="#1c1b1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="486" y="102" width="110" height="196" rx="16" fill="#ffffff" stroke="#2f7d4f" stroke-width="2.5"/>
+  <rect x="506" y="124" width="70" height="12" rx="6" fill="#1c1b1a" opacity="0.75"/>
+  <rect x="506" y="150" width="62" height="8" rx="4" fill="#d8d2c6"/>
+  <rect x="506" y="168" width="70" height="8" rx="4" fill="#d8d2c6"/>
+  <rect x="506" y="186" width="52" height="8" rx="4" fill="#d8d2c6"/>
+  <rect x="506" y="216" width="70" height="34" rx="9" fill="#2f7d4f" opacity="0.14"/>
+  <path d="M516 233l6 6 10-12" fill="none" stroke="#2f7d4f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="538" y="228" width="26" height="7" rx="3.5" fill="#2f7d4f" opacity="0.65"/>
+  <rect x="506" y="264" width="58" height="8" rx="4" fill="#d8d2c6"/>
+</svg>

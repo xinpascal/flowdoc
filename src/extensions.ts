@@ -66,6 +66,12 @@ export interface XrefNode {
   id: string;
 }
 
+export interface GalleryNode {
+  type: 'gallery';
+  attrs: Record<string, string>;
+  children: Nodes[];
+}
+
 export interface PluginBlockNode {
   type: 'plugin-block';
   kind: string;
@@ -91,7 +97,7 @@ export interface BlockPlugin {
 const PLUGIN_BLOCKS = new Map<string, BlockPlugin>();
 const RESERVED_PLUGIN_NAMES = new Set([
   'note', 'tip', 'important', 'warning', 'caution', 'tabs', 'summary', 'status', 'metrics', 'actions', 'decision',
-  'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table', 'toc',
+  'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table', 'toc', 'gallery',
 ]);
 
 export function registerBlockPlugin(plugin: BlockPlugin): void {
@@ -160,6 +166,10 @@ export function asXref(node: Nodes): XrefNode | undefined {
   return (node as { type: string }).type === 'xref' ? (node as unknown as XrefNode) : undefined;
 }
 
+export function asGallery(node: Nodes): GalleryNode | undefined {
+  return (node as { type: string }).type === 'gallery' ? (node as unknown as GalleryNode) : undefined;
+}
+
 export function asPluginBlock(node: Nodes): PluginBlockNode | undefined {
   return (node as { type: string }).type === 'plugin-block' ? (node as unknown as PluginBlockNode) : undefined;
 }
@@ -178,7 +188,7 @@ export function collectBadges(node: Nodes): string[] {
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
 const CONTAINER_OPEN = /^\s{0,3}:::\s*([a-zA-Z][\w-]*)(?:\s+(.*?))?\s*$/;
 const BUILTIN_CONTAINERS = new Set([
-  'note', 'tip', 'important', 'warning', 'caution', 'tabs', 'summary', 'status', 'metrics', 'actions', 'decision',
+  'note', 'tip', 'important', 'warning', 'caution', 'tabs', 'gallery', 'summary', 'status', 'metrics', 'actions', 'decision',
   'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table',
 ]);
 const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision', 'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table']);
@@ -403,6 +413,12 @@ export function preprocessExtensions(
         children: parse(tab.lines.join('\n')).children as Nodes[],
       }));
       node = { type: 'tabs', tabs: panels } as unknown as Nodes;
+    } else if (kind === 'gallery') {
+      node = {
+        type: 'gallery',
+        attrs: parseAttributes(open[2]),
+        children: parse(body.join('\n')).children as Nodes[],
+      } as unknown as Nodes;
     } else if (isPluginBlockName(kind)) {
       const attrs = parseAttributes(open[2]);
       const title = cleanTitle(open[2]);
@@ -495,7 +511,7 @@ function transformChildren(children: Nodes[], blocks: Map<string, Nodes>): void 
         continue;
       }
     }
-    if ((child as { type: string }).type === 'admonition' || (child as { type: string }).type === 'tabs' || (child as { type: string }).type === 'toc' || (child as { type: string }).type === 'report-block' || (child as { type: string }).type === 'plugin-block') {
+    if ((child as { type: string }).type === 'admonition' || (child as { type: string }).type === 'tabs' || (child as { type: string }).type === 'gallery' || (child as { type: string }).type === 'toc' || (child as { type: string }).type === 'report-block' || (child as { type: string }).type === 'plugin-block') {
       continue;
     }
     if ('children' in child && Array.isArray(child.children)) transformChildren(child.children as Nodes[], blocks);

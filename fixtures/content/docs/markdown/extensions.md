@@ -142,6 +142,30 @@ yarn add flowdoc
 :::
 ````
 
+## Gallery
+
+Image-link cards for overview pages and scenario galleries:
+
+:::gallery
+- [![Simple web app loop](../images/scenarios/simple-web-loop.svg)](../examples/simple-web-loop.md)
+  Feature report and review gate in a small web app loop.
+- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](../examples/ai-native-sdlc.md)
+  Stage reports and approval gates across a software lifecycle.
+- [![Chip and hardware development](../images/scenarios/chip-development.svg)](../examples/frontier-scenarios.md#chip-development)
+  Verification summaries and sign-off evidence for hardware flows.
+:::
+
+````markdown title="Markdown"
+:::gallery
+- [![Simple web app loop](../images/scenarios/simple-web-loop.svg)](../examples/simple-web-loop.md)
+  Feature report and review gate in a small web app loop.
+- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](../examples/ai-native-sdlc.md)
+  Stage reports and approval gates across a software lifecycle.
+:::
+````
+
+Each list item uses its linked image as the thumbnail; the image alt text becomes the card title and the remaining item text becomes the description.
+
 ## Code block titles and line highlighting
 
 Add a title and highlight lines with the code fence info string:

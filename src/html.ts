@@ -1,6 +1,6 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asGallery, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionNode, type CriticNode, type FileNode, type GalleryNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { chartSizeAttr, renderChartSvg } from './chart.js';
 import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
@@ -265,6 +265,80 @@ function tabCounter(doc: ParsedDoc): { value: number } {
   return counter;
 }
 
+function galleryItemText(node: Nodes): string {
+  if (node.type === 'image') return '';
+  if (node.type === 'link') {
+    const children = node.children as Nodes[];
+    if (children.length > 0 && children.every((child) => child.type === 'image')) return '';
+    return children.map(galleryItemText).join('');
+  }
+  if (node.type === 'text' || node.type === 'inlineCode' || node.type === 'code') return node.value;
+  if ('children' in node && Array.isArray(node.children)) return (node.children as Nodes[]).map(galleryItemText).join('');
+  return '';
+}
+
+function galleryHtml(node: GalleryNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const items: ListItem[] = [];
+  const collectItems = (children: Nodes[]): void => {
+    for (const child of children) {
+      if (child.type === 'listItem') items.push(child as ListItem);
+      else if ('children' in child && Array.isArray(child.children)) collectItems(child.children as Nodes[]);
+    }
+  };
+  collectItems(node.children);
+  if (items.length === 0) return node.children.map((child) => renderBlock(child, doc, options)).join('');
+  const cards = items.map((item) => {
+    let image: Image | undefined;
+    let enclosingHref: string | undefined;
+    let firstHref: string | undefined;
+    const visit = (child: Nodes, href?: string): void => {
+      if (child.type === 'image') {
+        if (!image) {
+          image = child as Image;
+          enclosingHref = href;
+        }
+        return;
+      }
+      if (child.type === 'link') {
+        const link = child as Link;
+        const children = link.children as Nodes[];
+        if (children.length > 0 && children.every((grandchild) => grandchild.type === 'image')) {
+          visit(children[0], link.url);
+          return;
+        }
+        if (!firstHref) firstHref = link.url;
+        for (const grandchild of children) visit(grandchild, href);
+        return;
+      }
+      if ('children' in child && Array.isArray(child.children)) {
+        for (const grandchild of child.children as Nodes[]) visit(grandchild, href);
+      }
+    };
+    for (const child of item.children as Nodes[]) visit(child);
+    const rawDescription = (item.children as Nodes[]).map(galleryItemText).join(' ').replace(/\s+/g, ' ').trim().replace(/^[\-–—:|•]+\s*/, '');
+    const title = image?.alt?.trim() || rawDescription;
+    const description = title === rawDescription ? '' : rawDescription;
+    const alt = image?.alt?.trim() || 'Gallery image';
+    let media = '';
+    if (image && isSafeImageUrl(image.url) && !(options?.blockRemoteImages && isRemoteUrl(image.url))) {
+      const src = options?.imageSrc ? options.imageSrc(image.url, doc) : image.url;
+      if (src !== '') media = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}"${lazyImageAttr(options)} />`;
+    }
+    if (!media) media = `<span class="gallery-card-placeholder">${escapeHtml(alt)}</span>`;
+    const hrefRaw = enclosingHref ?? firstHref;
+    let href: string | undefined;
+    let external = false;
+    if (hrefRaw && isSafeLinkUrl(hrefRaw)) {
+      const rewritten = rewriteLink(hrefRaw, doc);
+      href = options?.linkHref ? options.linkHref(hrefRaw, doc) : rewritten.href;
+      external = rewritten.external;
+    }
+    const body = `<div class="gallery-card-media">${media}</div><div class="gallery-card-body"><div class="gallery-card-title">${escapeHtml(title)}</div>${description ? `<p class="gallery-card-description">${escapeHtml(description)}</p>` : ''}</div>`;
+    return href ? `<a class="gallery-card" href="${escapeHtml(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${body}</a>` : `<div class="gallery-card">${body}</div>`;
+  }).join('');
+  return `<section class="gallery" aria-label="Gallery">${cards}</section>`;
+}
+
 function admonitionHtml(node: AdmonitionNode, doc: ParsedDoc, options?: RenderOptions): string {
   const title = node.title ?? ADMONITION_LABELS[node.kind];
   return `<aside class="admonition admonition-${node.kind}" role="note"><p class="admonition-title">${escapeHtml(title)}</p><div class="admonition-body">${node.children.map((child) => renderBlock(child, doc, options)).join('')}</div></aside>`;
@@ -447,6 +521,8 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
   const tabs = asTabs(node);
   if (tabs) return tabsHtml(tabs, doc, options);
   if (isToc(node)) return tocHtml(doc, options);
+  const gallery = asGallery(node);
+  if (gallery) return galleryHtml(gallery, doc, options);
   const pluginBlock = asPluginBlock(node);
   if (pluginBlock) {
     let childrenHtml: string | undefined;

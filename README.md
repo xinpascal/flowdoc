@@ -655,6 +655,7 @@ Non-standard extensions are supported across HTML, PDF, and DOCX. Sections marke
   :::
   ````
   The website switches tabs interactively; PDF and DOCX show every tab's content.
+- **Gallery**: `:::gallery` container whose list items with linked images render as responsive image-entry cards (image alt text = title, remaining item text = description).
 - **Code block titles and line highlighting**: ```` ```ts title="example.ts" {2,4-6} ````
 - **Table of contents directive**: put `[TOC]` or `[[toc]]` on its own line.
 - **Custom heading IDs**: append `{#custom-id}` to a heading; it becomes the anchor ID used by links, sidebars, and PDF/DOCX TOCs.
