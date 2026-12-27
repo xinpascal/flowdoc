@@ -275,8 +275,10 @@ Available templates: `status-report`, `decision-memo`, `research-report`, `code-
 ```sh
 flowdoc serve ./content --port 3000 --watch
 flowdoc serve ./content --port 3000 --playground --theme material-blue
+flowdoc serve ./report.md --port 3000 --watch
 ```
 
+- previews a content directory, or a single Markdown report file
 - binds to `127.0.0.1` by default
 - serves `index.html`, pretty extensionless routes such as `/guide/getting-started`, and assets
 - injects a live-reload client through `/__flowdoc/events`

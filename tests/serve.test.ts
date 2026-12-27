@@ -52,4 +52,27 @@ describe('flowdoc serve', () => {
       await handle.close();
     }
   });
+
+  it('previews a single Markdown report with live reload', async () => {
+    const report = join(root, 'report.md');
+    writeFileSync(report, '---\ntitle: Live Report\nstatus: draft\n---\n\n:::summary\nFirst version.\n:::\n');
+    const handle = await serveProject({ input: report, out: join(root, 'report-preview'), port: 0, watch: true });
+    try {
+      const first = await fetch(handle.url);
+      expect(first.status).toBe(200);
+      const html = await first.text();
+      expect(html).toContain('<title>Live Report</title>');
+      expect(html).toContain('First version.');
+      expect(html).toContain('/__flowdoc/events');
+
+      writeFileSync(report, '---\ntitle: Live Report\nstatus: draft\n---\n\n:::summary\nSecond version.\n:::\n');
+      const updated = await waitFor(async () => {
+        const response = await fetch(handle.url);
+        return response.ok && (await response.text()).includes('Second version.');
+      });
+      expect(updated).toBe(true);
+    } finally {
+      await handle.close();
+    }
+  });
 });

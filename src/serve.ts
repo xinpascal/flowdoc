@@ -1,8 +1,9 @@
 import { existsSync, readFileSync, statSync, watch, type FSWatcher } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
-import { extname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { buildProject } from './build.js';
+import { buildReport } from './report.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -45,22 +46,33 @@ export interface ServeHandle {
 }
 
 export async function serveProject(options: ServeOptions): Promise<ServeHandle> {
-  const input = resolve(options.input);
-  if (!existsSync(input) || !statSync(input).isDirectory()) {
-    throw new Error(`flowdoc serve expects a directory: ${options.input}`);
+  const inputPath = resolve(options.input);
+  if (!existsSync(inputPath)) throw new Error(`flowdoc serve input not found: ${options.input}`);
+  const inputStat = statSync(inputPath);
+  const isReportFile = inputStat.isFile();
+  if (isReportFile && !/\.md$/i.test(inputPath)) {
+    throw new Error(`flowdoc serve expects a directory or a Markdown report file: ${options.input}`);
   }
+  const watchDir = isReportFile ? dirname(inputPath) : inputPath;
   const out = resolve(options.out ?? '.flowdoc/preview');
   const host = options.host ?? '127.0.0.1';
   const requestedPort = options.port ?? 3000;
 
-  const build = (): Promise<unknown> => buildProject({
-    input,
-    out,
-    formats: ['web'],
-    theme: options.theme,
-    headingNumbers: options.headingNumbers,
-    playground: options.playground,
-  });
+  const build = (): Promise<unknown> => (isReportFile
+    ? buildReport({
+        input: inputPath,
+        out: join(out, 'index.html'),
+        formats: ['html'],
+        theme: options.theme,
+      })
+    : buildProject({
+        input: inputPath,
+        out,
+        formats: ['web'],
+        theme: options.theme,
+        headingNumbers: options.headingNumbers,
+        playground: options.playground,
+      }));
 
   const clients = new Set<ServerResponse>();
   let rebuilding = false;
@@ -158,17 +170,23 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
   let watcher: FSWatcher | undefined;
   let changeTimer: NodeJS.Timeout | undefined;
   if (options.watch !== false) {
-    const outRelative = relative(input, out);
+    const outRelative = relative(watchDir, out);
     const ignorePrefix = outRelative && !outRelative.startsWith('..') ? outRelative : undefined;
+    const onChange = (filename: string | null): void => {
+      if (isReportFile && filename && filename !== basename(inputPath)) return;
+      if (ignorePrefix && filename && (filename === ignorePrefix || filename.startsWith(`${ignorePrefix}${sep}`))) return;
+      clearTimeout(changeTimer);
+      changeTimer = setTimeout(() => { void rebuild(); }, 120);
+    };
     try {
-      watcher = watch(input, { recursive: true }, (_event, filename) => {
-        if (ignorePrefix && filename && (filename === ignorePrefix || filename.startsWith(`${ignorePrefix}${sep}`))) return;
-        clearTimeout(changeTimer);
-        changeTimer = setTimeout(() => { void rebuild(); }, 120);
-      });
+      if (isReportFile) {
+        watcher = watch(watchDir, (_event, filename) => onChange(filename ? String(filename) : null));
+      } else {
+        watcher = watch(inputPath, { recursive: true }, (_event, filename) => onChange(filename ? String(filename) : null));
+      }
       watcher.on('error', () => {});
     } catch {
-      // Recursive file watching may be unavailable on some platforms; initial build still works.
+      // File watching may be unavailable on some platforms; initial build still works.
     }
   }
 
