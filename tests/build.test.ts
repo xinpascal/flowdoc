@@ -66,4 +66,37 @@ describe('buildProject web output', () => {
       rmSync(playgroundOut, { recursive: true, force: true });
     }
   });
+
+  it('writes a deterministic build manifest with input and output hashes', async () => {
+    const dirA = mkdtempSync(join(tmpdir(), 'flowdoc-manifest-a-'));
+    const dirB = mkdtempSync(join(tmpdir(), 'flowdoc-manifest-b-'));
+    try {
+      const result = await buildProject({ input: 'fixtures/content', out: dirA, formats: ['web'], manifest: true });
+      expect(result.manifest).toBe(join(dirA, 'manifest.json'));
+      const manifest = JSON.parse(readFileSync(result.manifest!, 'utf8')) as {
+        tool: string;
+        version: string;
+        input: { path: string; files: Array<{ path: string; bytes: number; sha256: string }> };
+        options: { title: string; theme: string; formats: string[]; fileName: string; headingNumbers: boolean; playground: boolean; allowRawHtml: boolean };
+        outputs: Array<{ path: string; bytes: number; sha256: string }>;
+      };
+      expect(manifest.tool).toBe('flowdoc');
+      expect(manifest.input.path).toBe('content');
+      const inputIndex = manifest.input.files.find((file) => file.path === 'docs/guide/getting-started.md');
+      expect(inputIndex).toBeDefined();
+      expect(inputIndex!.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(manifest.options).toMatchObject({ title: 'flowdoc', theme: 'flexoki', formats: ['web'], fileName: 'docs', headingNumbers: false, playground: false, allowRawHtml: false });
+      const outputIndex = manifest.outputs.find((file) => file.path === 'index.html');
+      expect(outputIndex).toBeDefined();
+      expect(outputIndex!.bytes).toBe(readFileSync(join(dirA, 'index.html')).length);
+      expect(manifest.outputs.some((file) => file.path === 'manifest.json')).toBe(false);
+      expect(manifest.outputs.some((file) => file.path === 'llms.txt')).toBe(true);
+
+      await buildProject({ input: 'fixtures/content', out: dirB, formats: ['web'], manifest: true });
+      expect(readFileSync(join(dirB, 'manifest.json'), 'utf8')).toBe(readFileSync(result.manifest!, 'utf8'));
+    } finally {
+      rmSync(dirA, { recursive: true, force: true });
+      rmSync(dirB, { recursive: true, force: true });
+    }
+  });
 });

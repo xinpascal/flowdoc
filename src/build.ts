@@ -1,6 +1,7 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, extname, join, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './browser.js';
 import { themeCatalogCss, themeCss } from './themes.js';
@@ -35,6 +36,61 @@ export interface BuildResult {
   pages: string[];
   pdf?: string;
   docx?: string;
+  manifest?: string;
+}
+
+interface ManifestFileEntry {
+  path: string;
+  bytes: number;
+  sha256: string;
+}
+
+function walkFiles(root: string, skipTop?: (name: string) => boolean): string[] {
+  const files: string[] = [];
+  const visit = (dir: string, depth: number): void => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (depth === 0 && skipTop?.(entry.name)) continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) visit(path, depth + 1);
+      else if (entry.isFile()) files.push(path);
+    }
+  };
+  visit(root, 0);
+  return files;
+}
+
+function manifestEntries(root: string, skipTop?: (name: string) => boolean, exclude?: Set<string>): ManifestFileEntry[] {
+  return walkFiles(root, skipTop)
+    .map((file) => {
+      const rel = relative(root, file).replace(/\\/g, '/');
+      const data = readFileSync(file);
+      return { path: rel, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex') };
+    })
+    .filter((entry) => !exclude?.has(entry.path));
+}
+
+function writeBuildManifest(options: BuildOptions, site: ReturnType<typeof loadSite>, out: string, formats: Set<string>, fileName: string): string {
+  const manifestPath = join(out, 'manifest.json');
+  const inputFiles = manifestEntries(options.input, (name) => name.startsWith('.') || name.startsWith('_') || name === 'node_modules');
+  const outputFiles = manifestEntries(out, undefined, new Set(['manifest.json']));
+  const manifest = {
+    tool: 'flowdoc',
+    version: '0.2.0',
+    input: { path: basename(resolve(options.input)), files: inputFiles },
+    options: {
+      title: site.title,
+      theme: site.defaultTheme,
+      formats: [...formats],
+      fileName,
+      headingNumbers: site.headingNumbers,
+      playground: site.playground,
+      allowRawHtml: site.allowRawHtml,
+    },
+    outputs: outputFiles,
+  };
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  return manifestPath;
 }
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
@@ -112,6 +168,9 @@ export async function buildProject(options: BuildOptions): Promise<BuildResult> 
       cpSync(require.resolve('@flowdoc/pele/global'), join(assetsDir, 'pele.global.js'));
       writeFileSync(join(out, 'playground.html'), renderPlaygroundHtml(site));
     }
+  }
+  if (options.manifest) {
+    result.manifest = writeBuildManifest(options, site, out, formats, fileName);
   }
   return result;
 }

@@ -84,6 +84,10 @@ With `--playground` or `"playground": true`, web builds also write `playground.h
 
 The Playground is entirely client-side and does not affect PDF or DOCX output.
 
+## Build manifest
+
+With `--manifest`, `flowdoc build` writes `<out>/manifest.json` listing every input file and generated output file with `bytes` and `sha256`, plus the resolved build options. The manifest is deterministic and excludes itself, so it can be used to verify deployments or detect stale artifacts.
+
 ## Notes and limitations
 
 - PDF table-of-contents entries are clickable links; printed page numbers are shown in the footer and PDF outline.

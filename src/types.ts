@@ -58,4 +58,5 @@ export interface BuildOptions {
   headingNumbers?: boolean;
   playground?: boolean;
   allowRawHtml?: boolean;
+  manifest?: boolean;
 }

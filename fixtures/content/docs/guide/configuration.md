@@ -40,6 +40,9 @@ flowdoc build <input> [options]
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   --heading-numbers      Number headings automatically
   --playground           Generate a static Mermaid playground page
+  --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
+  --plugin <file>        Load a custom block plugin module (repeatable)
+  --manifest             Write manifest.json in the output with hashes and options
   -h, --help             Show help
 ```
 

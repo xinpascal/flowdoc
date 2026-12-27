@@ -168,6 +168,7 @@ flowdoc build <input> [options]
   --playground           Generate a static Mermaid playground page (web output)
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   --plugin <file>        Load a custom block plugin module (repeatable)
+  --manifest             Write manifest.json in the output with input/output hashes and options
   -h, --help             Show help
 
 flowdoc check <input> [--json]
@@ -186,6 +187,16 @@ flowdoc check ./report.md --json
 ```
 
 Diagnostics include file, line/column, severity, stable code, message, and fix hint. The command exits with status `1` when errors are found, making it suitable for agent loops and CI.
+
+### Build manifest
+
+`flowdoc build --manifest` writes `<out>/manifest.json` with:
+
+- every input file under the content directory (`path`, `bytes`, `sha256`)
+- resolved options (`title`, `theme`, `formats`, `fileName`, `headingNumbers`, `playground`, `allowRawHtml`)
+- every generated output file (`path`, `bytes`, `sha256`), excluding the manifest itself
+
+The manifest is deterministic (no timestamps) and can be used to verify a static deployment or fingerprint build outputs.
 
 ### Raw HTML
 

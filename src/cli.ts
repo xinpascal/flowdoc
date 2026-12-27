@@ -33,6 +33,7 @@ Options:
   --playground           Generate a static Mermaid playground page (web output)
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
   --plugin <file>        Load a custom block plugin module (repeatable)
+  --manifest             Write manifest.json in the build output with hashes and options
   -h, --help             Show this help
 
 Report options:
@@ -491,6 +492,7 @@ async function main(): Promise<void> {
   let headingNumbers: boolean | undefined;
   let playground: boolean | undefined;
   let allowRawHtml: boolean | undefined;
+  let manifest = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const take = (): string => {
@@ -507,6 +509,7 @@ async function main(): Promise<void> {
       else if (arg === '--heading-numbers') headingNumbers = true;
       else if (arg === '--playground') playground = true;
       else if (arg === '--allow-raw-html') allowRawHtml = true;
+      else if (arg === '--manifest') manifest = true;
       else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
       else if (input === undefined) input = arg;
       else throw new Error(`Unexpected argument ${arg}`);
@@ -521,10 +524,11 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground, allowRawHtml });
+  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground, allowRawHtml, manifest });
   if (result.pages.length > 0) console.log(`Web: ${result.pages.length} page(s) written to ${resolve(out)}`);
   if (result.pdf) console.log(`PDF: ${result.pdf}`);
   if (result.docx) console.log(`DOCX: ${result.docx}`);
+  if (result.manifest) console.log(`Manifest: ${result.manifest}`);
 }
 
 main().catch((error) => {
