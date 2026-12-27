@@ -1,7 +1,7 @@
 ---
 title: AI-native SDLC
 description: Pattern outline for embedding flowdoc report and review gates across a software delivery lifecycle.
-order: 4
+order: 7
 ---
 
 **Pattern outline.** This page describes where flowdoc fits in a multi-stage, agent-driven software development lifecycle. A runnable multi-agent sample is planned; the gate model below can already be implemented with the current CLI/MCP tools.
@@ -46,4 +46,4 @@ A future example will wire these stages with a small agent orchestrator:
 4. Require an approved review JSON before the release step.
 5. Produce a post-release report and diff against the planned metrics.
 
-For now, use the [templates](./../agents/agent-integration.md#templates) and the [simple web app loop](./simple-web-loop.md) as building blocks.
+For now, use the [templates](./agent-integration.md#templates) and the [simple web app loop](./simple-web-app-loop.md) as building blocks.

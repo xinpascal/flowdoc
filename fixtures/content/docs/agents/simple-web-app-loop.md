@@ -1,7 +1,7 @@
 ---
 title: Simple web app loop
 description: Embed flowdoc in a small web tool development loop, from feature work to human approval.
-order: 2
+order: 5
 ---
 
 **Pilot status: runnable.** This example follows a small tool app through one feature change: add CSV export. The agent implements and tests the feature, writes a feature report, validates it, and asks a maintainer to review the result before merge.
@@ -19,7 +19,7 @@ flowchart LR
 
 ## Files and commands
 
-The sample report lives at `examples/simple-web-loop/report.md`.
+The sample report lives at `examples/simple-web-app-loop/report.md`.
 
 | Step | Command / action | Output |
 | --- | --- | --- |

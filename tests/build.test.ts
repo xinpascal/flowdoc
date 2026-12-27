@@ -33,9 +33,9 @@ describe('buildProject web output', () => {
     expect(reportBlocks).toContain('class="report-actions"');
     expect(reportBlocks).toContain('class="report-decision"');
     const home = readFileSync(join(out, 'index.html'), 'utf8');
-    expect(home).toContain('href="./examples/overview.html"');
+    expect(home).toContain('href="./agents/overview.html"');
     expect(home).toContain('href="./agents/agent-reporting.html"');
-    expect(readFileSync(join(out, 'examples', 'simple-web-loop.html'), 'utf8')).toContain('Feature');
+    expect(readFileSync(join(out, 'agents', 'simple-web-app-loop.html'), 'utf8')).toContain('Feature');
     expect(home).toContain('>Agents<');
     const sectionOrder = ['>Guide<', '>Markdown<', '>Mermaid<', '>Agents<'].map((label) => home.indexOf(label));
     expect(sectionOrder.every((position) => position >= 0)).toBe(true);

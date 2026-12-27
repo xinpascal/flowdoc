@@ -147,19 +147,19 @@ yarn add flowdoc
 Image-link cards for overview pages and scenario galleries:
 
 :::gallery
-- [![Simple web app loop](../images/scenarios/simple-web-loop.svg)](../examples/simple-web-loop.md)
+- [![Simple web app loop](../images/scenarios/simple-web-app-loop.svg)](../agents/simple-web-app-loop.md)
   Feature report and review gate in a small web app loop.
-- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](../examples/ai-native-sdlc.md)
+- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](../agents/ai-native-sdlc.md)
   Stage reports and approval gates across a software lifecycle.
-- [![Chip and hardware development](../images/scenarios/chip-development.svg)](../examples/frontier-scenarios.md#chip-development)
+- [![Chip and hardware development](../images/scenarios/chip-development.svg)](../agents/frontier-scenarios.md#chip-development)
   Verification summaries and sign-off evidence for hardware flows.
 :::
 
 ````markdown title="Markdown"
 :::gallery
-- [![Simple web app loop](../images/scenarios/simple-web-loop.svg)](../examples/simple-web-loop.md)
+- [![Simple web app loop](../images/scenarios/simple-web-app-loop.svg)](../agents/simple-web-app-loop.md)
   Feature report and review gate in a small web app loop.
-- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](../examples/ai-native-sdlc.md)
+- [![AI-native SDLC](../images/scenarios/ai-native-sdlc.svg)](../agents/ai-native-sdlc.md)
   Stage reports and approval gates across a software lifecycle.
 :::
 ````

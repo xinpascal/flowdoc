@@ -1,7 +1,7 @@
 ---
 title: Flowdoc self-loop
 description: Dogfooding flowdoc by using its own report, review, and diff loop for feature changes.
-order: 3
+order: 6
 ---
 
 **Pilot status: runnable.** Maintainers of flowdoc can use flowdoc itself to report feature work, collect review comments, and compare revisions. This is the most direct test of whether the agent workflow is actually pleasant to use.

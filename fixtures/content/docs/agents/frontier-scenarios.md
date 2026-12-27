@@ -1,7 +1,7 @@
 ---
 title: Frontier AI-native scenarios
 description: Placeholder survey of emerging agent workflows where flowdoc's report and review layer can help.
-order: 5
+order: 8
 ---
 
 **Placeholder survey.** The scenarios below describe frontier AI-native loops where flowdoc can act as the human-facing report and approval layer. They are prompts for future worked examples, not complete implementations.
@@ -61,7 +61,7 @@ Use `--offline`, `--redact`, and `--asset-root` when reports contain proprietary
 
 | If your loop has... | Start with... |
 | --- | --- |
-| One clear artifact and a short feedback cycle | [Simple web app loop](./simple-web-loop.md) |
+| One clear artifact and a short feedback cycle | [Simple web app loop](./simple-web-app-loop.md) |
 | Multiple stages with approvals between them | [AI-native SDLC](./ai-native-sdlc.md) |
 | High-stakes domain tools and long runs | This page's chip/hardware pattern + `--offline`, `--manifest`, `diff` |
 | Many agents producing partial findings | A parent report whose blocks summarize decisions and `evidence` links to specialist reports |

@@ -22,7 +22,7 @@ Capabilities around that vision include:
 - **Live preview and agent integration** (`flowdoc serve --watch`, MCP tools, structured render APIs)
 - **Security and trust defaults** for agent-generated HTML, links, and assets
 
-See the [Agent Report design draft](docs/design/agent-report.md) for the product, architecture, and phased implementation plan, and [docs/agent-instructions.md](docs/agent-instructions.md) for a copyable `AGENTS.md` / agent skill snippet. The documentation site also includes an **Examples and workflows** section with runnable pilot loops and domain patterns.
+See the [Agent Report design draft](docs/design/agent-report.md) for the product, architecture, and phased implementation plan, and [docs/agent-instructions.md](docs/agent-instructions.md) for a copyable `AGENTS.md` / agent skill snippet. The Agents section also includes **Examples and workflows** pages with runnable pilot loops and domain patterns.
 
 ## Requirements
 

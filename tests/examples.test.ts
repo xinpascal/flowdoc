@@ -9,7 +9,7 @@ const out = mkdtempSync(join(tmpdir(), 'flowdoc-examples-'));
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
 describe('runnable agent loop examples', () => {
-  for (const name of ['simple-web-loop', 'flowdoc-self-loop']) {
+  for (const name of ['simple-web-app-loop', 'flowdoc-self-loop']) {
     it(`validates and renders ${name}`, async () => {
       const report = join('examples', name, 'report.md');
       expect(existsSync(report)).toBe(true);
