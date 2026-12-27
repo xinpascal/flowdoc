@@ -1,6 +1,6 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type FileNode, type TabsNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { highlightCode, highlightInline, type CodeLanguage } from './highlight.js';
@@ -251,6 +251,62 @@ function tabsHtml(node: TabsNode, doc: ParsedDoc, options?: RenderOptions): stri
   return `<div class="tabs" data-tabs>${inputs}<div class="tab-list" role="tablist">${labels}</div><div class="tab-panels">${panels}</div></div>`;
 }
 
+const REPORT_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  'needs-review': 'Needs review',
+  'needs-decision': 'Needs decision',
+  approved: 'Approved',
+  blocked: 'Blocked',
+};
+
+export function reportStatusLabel(state: string): string {
+  return REPORT_STATUS_LABELS[state] ?? state.replace(/[-_]+/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function reportMetricsHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
+  const table = node.children.find((child) => child.type === 'table') as Table | undefined;
+  if (!table) {
+    return `<section class="report-metrics">${node.children.map((child) => renderBlock(child, doc, options)).join('')}</section>`;
+  }
+  const rows = table.children as TableRow[];
+  const dataRows = rows.slice(1);
+  if (dataRows.length === 0) {
+    return `<section class="report-metrics">${renderBlock(table, doc, options)}</section>`;
+  }
+  const cards = dataRows
+    .map((row) => {
+      const cells = row.children as TableCell[];
+      const cellHtml = (index: number): string => {
+        const cell = cells[index];
+        return cell ? renderInline(cell.children as Nodes[], doc, options) : '';
+      };
+      const label = cellHtml(0);
+      const value = cellHtml(1);
+      const change = cellHtml(2);
+      return `<div class="report-metric"><div class="report-metric-label">${label}</div><div class="report-metric-value">${value}</div>${change ? `<div class="report-metric-change">${change}</div>` : ''}</div>`;
+    })
+    .join('');
+  return `<section class="report-metrics"><div class="report-metrics-grid">${cards}</div></section>`;
+}
+
+function reportBlockHtml(node: ReportBlockNode, doc: ParsedDoc, options?: RenderOptions): string {
+  if (node.kind === 'metrics') return reportMetricsHtml(node, doc, options);
+  const body = node.children.map((child) => renderBlock(child, doc, options)).join('');
+  if (node.kind === 'status') {
+    const state = node.attrs.state || 'draft';
+    const label = node.attrs.label || reportStatusLabel(state);
+    return `<div class="report-status" data-state="${escapeHtml(state)}"><span class="report-status-dot"></span><div class="report-status-content"><div class="report-status-label">${escapeHtml(label)}</div>${body ? `<div class="report-status-body">${body}</div>` : ''}</div></div>`;
+  }
+  if (node.kind === 'summary') {
+    return `<section class="report-summary"><div class="report-block-label">Summary</div>${body}</section>`;
+  }
+  if (node.kind === 'actions') {
+    return `<section class="report-actions"><div class="report-block-label">Actions</div>${body}</section>`;
+  }
+  const owner = node.attrs.owner;
+  return `<section class="report-decision"><div class="report-decision-label">Decision required${owner ? ` · ${escapeHtml(owner)}` : ''}</div>${body}</section>`;
+}
+
 function tocHtml(doc: ParsedDoc, options?: RenderOptions): string {
   const headings = doc.headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
   if (headings.length === 0) return '';
@@ -262,6 +318,8 @@ function tocHtml(doc: ParsedDoc, options?: RenderOptions): string {
 }
 
 export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions): string {
+  const reportBlock = asReportBlock(node);
+  if (reportBlock) return reportBlockHtml(reportBlock, doc, options);
   const admonition = asAdmonition(node);
   if (admonition) return admonitionHtml(admonition, doc, options);
   const tabs = asTabs(node);

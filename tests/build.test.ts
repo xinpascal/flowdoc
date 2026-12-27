@@ -10,7 +10,7 @@ afterAll(() => rmSync(out, { recursive: true, force: true }));
 describe('buildProject web output', () => {
   it('writes the static site and assets from the fixture content', async () => {
     const result = await buildProject({ input: 'fixtures/content', out, formats: ['web'] });
-    expect(result.pages).toHaveLength(9);
+    expect(result.pages).toHaveLength(10);
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<title>Introduction · flowdoc</title>');
     expect(readFileSync(join(out, 'mermaid', 'support.html'), 'utf8')).toContain('class="pele pele-flowchart"');
     expect(readFileSync(join(out, 'guide/getting-started.html'), 'utf8')).toContain('<title>Getting started · flowdoc</title>');
@@ -22,6 +22,12 @@ describe('buildProject web output', () => {
     expect(extensions).toContain('class="admonition');
     expect(extensions).toContain('data-tabs');
     expect(extensions).toContain('class="markdown-toc"');
+    const reporting = readFileSync(join(out, 'guide', 'agent-reporting.html'), 'utf8');
+    expect(reporting).toContain('class="report-status"');
+    expect(reporting).toContain('class="report-summary"');
+    expect(reporting).toContain('class="report-metrics-grid"');
+    expect(reporting).toContain('class="report-actions"');
+    expect(reporting).toContain('class="report-decision"');
     const mermaid = readFileSync(join(out, 'mermaid', 'support.html'), 'utf8');
     expect(mermaid.match(/class="diagram"/g)?.length).toBe(32);
     expect(readFileSync(join(out, 'assets/site.css'), 'utf8')).toContain('--pele-border');

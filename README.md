@@ -8,6 +8,21 @@
 
 flowdoc is a standalone Node.js CLI project. Mermaid diagrams are rendered with [`@flowdoc/pele`](https://www.npmjs.com/package/@flowdoc/pele), a published fork of [Pele](https://github.com/obsidianmd/pele) maintained at [xinpascal/pele](https://github.com/xinpascal/pele). The npm dependency is installed with `npm install`; a local Pele checkout is not required for normal use.
 
+## Vision
+
+flowdoc is built to become the presentation layer for AI-native agents: an agent finishes a research step, analysis, experiment, or implementation task, writes structured Markdown, and flowdoc turns it into a report an expert can directly read, review, and act on.
+
+Planned capabilities around that vision include:
+
+- **Single-file HTML reports** that can be shared offline, plus matching PDF and DOCX output
+- **Report metadata** (agent, run ID, status, audience, version, sources) and a report cover
+- **Report building blocks** such as status, summary, metrics, decisions, evidence, risks, and action items
+- **Machine-readable checks and manifests** (`flowdoc check --json`) so agents can validate and fix their own output
+- **Live preview and agent integration** (`flowdoc serve --watch`, MCP tools, structured render APIs)
+- **Security and trust defaults** for agent-generated HTML, links, and assets
+
+See the [Agent Report design draft](docs/design/agent-report.md) for the product, architecture, and phased implementation plan.
+
 ## Requirements
 
 - Node.js 22 or newer.
@@ -150,7 +165,104 @@ flowdoc build <input> [options]
   --heading-numbers      Number headings automatically
   --playground           Generate a static Mermaid playground page (web output)
   -h, --help             Show help
+
+flowdoc check <input> [--json]
 ```
+
+### Checking documents
+
+`flowdoc check` validates front matter, local links and anchors, images, footnotes, Mermaid diagrams, LaTeX math, tables, container blocks, and URL schemes without writing output:
+
+```sh
+flowdoc check ./content
+flowdoc check ./content --json
+flowdoc check ./report.md --json
+```
+
+Diagnostics include file, line/column, severity, stable code, message, and fix hint. The command exits with status `1` when errors are found, making it suitable for agent loops and CI.
+
+### Agent reports
+
+`flowdoc report` renders a single Markdown file into one self-contained HTML report with inlined CSS, scripts, local images, Mermaid SVG, and math:
+
+```sh
+flowdoc report ./report.md --out ./report.html
+flowdoc report ./report.md --out ./report-out --theme classic-serif --json
+```
+
+Report front matter supports:
+
+```yaml
+title: Migration assessment
+description: Risk and cost comparison for three migration paths
+agent:
+  name: coding-agent
+  model: sonnet-5
+  runId: run-001
+status: needs-review # draft | needs-review | needs-decision | approved | blocked
+audience: Architecture review
+version: v3
+confidence: medium
+generatedAt: 2026-12-27T10:00:00+08:00
+sources:
+  - title: Benchmark results
+    href: ./benchmark.csv
+```
+
+Report blocks render semantically in HTML/PDF/DOCX:
+
+```markdown
+:::status state="needs-decision"
+Waiting for the migration window to be approved.
+:::
+
+:::summary
+- Recommended option B
+- Main risk is legacy data validation
+:::
+
+:::metrics
+| Metric | Value | Change |
+| --- | ---: | ---: |
+| Coverage | 87% | +4.2% |
+:::
+
+:::actions
+- [ ] @alice confirm the migration window
+- [x] @bob rerun the backup drill
+:::
+
+:::decision owner="Architecture review"
+Approve migration on Saturday?
+:::
+```
+
+### Report templates
+
+`flowdoc init` scaffolds a report with front matter and report blocks:
+
+```sh
+flowdoc init --list
+flowdoc init ./my-report --template status-report
+flowdoc report ./my-report/report.md --out ./my-report/report.html
+```
+
+Available templates: `status-report`, `decision-memo`, `research-report`, `code-review-report`, `incident-postmortem`. Existing `report.md` is preserved unless `--force` is passed.
+
+### Live preview
+
+`flowdoc serve` builds the documentation site locally and reloads connected browsers when source files change:
+
+```sh
+flowdoc serve ./content --port 3000 --watch
+flowdoc serve ./content --port 3000 --playground --theme material-blue
+```
+
+- binds to `127.0.0.1` by default
+- serves `index.html`, pretty extensionless routes such as `/guide/getting-started`, and assets
+- injects a live-reload client through `/__flowdoc/events`
+- provides `/__flowdoc/health` for readiness checks
+- use `--no-watch` to disable rebuilding
 
 ## Themes
 

@@ -1,0 +1,99 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { buildReport } from '../src/report.js';
+
+const root = mkdtempSync(join(tmpdir(), 'flowdoc-report-'));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe('flowdoc report', () => {
+  it('renders a self-contained report with metadata and report blocks', async () => {
+    writeFileSync(join(root, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
+    const input = join(root, 'report.md');
+    writeFileSync(
+      input,
+      `---
+title: 数据库迁移方案评估
+description: 对三种迁移路径的风险与成本分析
+agent:
+  name: coding-agent
+  model: sonnet-5
+  runId: run-001
+generatedAt: 2026-12-27T10:00:00+08:00
+status: needs-review
+audience: 架构评审组
+version: v3
+confidence: medium
+sources:
+  - title: Benchmark 原始结果
+    href: ./benchmark.csv
+---
+
+## 摘要
+
+:::status state="needs-decision"
+等待评审组确认迁移窗口。
+:::
+
+:::summary
+- 推荐方案 B
+- 风险已列明
+:::
+
+:::metrics
+| 指标 | 当前值 | 变化 |
+| --- | ---: | ---: |
+| 通过率 | 98.4% | +1.2% |
+| 覆盖率 | 87% | +4.2% |
+:::
+
+:::actions
+- [ ] @alice 确认窗口
+- [x] @bob 完成压测
+:::
+
+:::decision owner="架构评审组"
+是否批准在周六执行迁移？
+:::
+
+![Logo](./logo.svg)
+`
+    );
+    const output = join(root, 'out', 'report.html');
+    const result = await buildReport({ input, out: output });
+    expect(result.output).toBe(output);
+    const html = readFileSync(output, 'utf8');
+    expect(html).toContain('<title>数据库迁移方案评估</title>');
+    expect(html).toContain('<style>');
+    expect(html).not.toContain('<link rel="stylesheet"');
+    expect(html).not.toContain('<script src=');
+    expect(html).toContain('class="report-status-pill" data-state="needs-review"');
+    expect(html).toContain('Needs review');
+    expect(html).toContain('coding-agent');
+    expect(html).toContain('run-001');
+    expect(html).toContain('架构评审组');
+    expect(html).toContain('class="report-status" data-state="needs-decision"');
+    expect(html).toContain('等待评审组确认迁移窗口。');
+    expect(html).toContain('class="report-summary"');
+    expect(html).toContain('推荐方案 B');
+    expect(html).toContain('class="report-metrics-grid"');
+    expect(html).toContain('class="report-metric-value">98.4%</div>');
+    expect(html).toContain('class="report-actions"');
+    expect(html).toContain('@alice 确认窗口');
+    expect(html).toContain('class="report-decision"');
+    expect(html).toContain('Decision required · 架构评审组');
+    expect(html).toContain('是否批准在周六执行迁移？');
+    expect(html).toContain('data:image/svg+xml;base64,');
+    expect(html).toContain('class="report-sources"');
+    expect(html).toContain('Benchmark 原始结果');
+  });
+
+  it('writes report.html into an output directory', async () => {
+    const input = join(root, 'simple.md');
+    writeFileSync(input, '---\ntitle: Simple Report\n---\n\nHello report.\n');
+    const result = await buildReport({ input, out: join(root, 'bundle') + '/' });
+    expect(result.output).toBe(join(root, 'bundle', 'report.html'));
+    expect(readFileSync(result.output, 'utf8')).toContain('Hello report.');
+  });
+});

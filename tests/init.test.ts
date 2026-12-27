@@ -1,0 +1,39 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { initProject, listTemplates } from '../src/init.js';
+
+const root = mkdtempSync(join(tmpdir(), 'flowdoc-init-'));
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe('flowdoc init', () => {
+  it('lists and copies report templates', () => {
+    const templates = listTemplates();
+    expect(templates.map((template) => template.name)).toEqual([
+      'code-review-report',
+      'decision-memo',
+      'incident-postmortem',
+      'research-report',
+      'status-report',
+    ]);
+    const target = join(root, 'report');
+    const result = initProject({ target, template: 'status-report' });
+    expect(result.target).toBe(target);
+    expect(existsSync(join(target, 'report.md'))).toBe(true);
+    const content = readFileSync(join(target, 'report.md'), 'utf8');
+    expect(content).toContain(':::status');
+    expect(content).toContain(':::summary');
+    expect(content).toContain(':::metrics');
+    expect(content).toContain(':::actions');
+    expect(content).toContain(':::decision');
+  });
+
+  it('rejects unknown templates and existing files unless forced', () => {
+    const target = join(root, 'existing');
+    initProject({ target, template: 'decision-memo' });
+    expect(() => initProject({ target, template: 'decision-memo' })).toThrow(/already exists/);
+    expect(() => initProject({ target, template: 'decision-memo', force: true })).not.toThrow();
+    expect(() => initProject({ target, template: 'not-a-template' })).toThrow(/Unknown template/);
+  });
+});

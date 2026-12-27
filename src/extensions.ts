@@ -51,6 +51,15 @@ export interface FileNode {
   size?: string;
 }
 
+export type ReportBlockKind = 'summary' | 'status' | 'metrics' | 'actions' | 'decision';
+
+export interface ReportBlockNode {
+  type: 'report-block';
+  kind: ReportBlockKind;
+  attrs: Record<string, string>;
+  children: Nodes[];
+}
+
 export const ADMONITION_KINDS: AdmonitionKind[] = ['note', 'tip', 'important', 'warning', 'caution'];
 
 export const ADMONITION_LABELS: Record<AdmonitionKind, string> = {
@@ -89,6 +98,10 @@ export function asFile(node: Nodes): FileNode | undefined {
   return (node as { type: string }).type === 'file' ? (node as unknown as FileNode) : undefined;
 }
 
+export function asReportBlock(node: Nodes): ReportBlockNode | undefined {
+  return (node as { type: string }).type === 'report-block' ? (node as unknown as ReportBlockNode) : undefined;
+}
+
 export function collectBadges(node: Nodes): string[] {
   const badge = asBadge(node);
   if (badge) return [badge.value];
@@ -101,7 +114,8 @@ export function collectBadges(node: Nodes): string[] {
 }
 
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
-const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs)(?:\s+(.*?))?\s*$/i;
+const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision)(?:\s+(.*?))?\s*$/i;
+const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision']);
 const CONTAINER_CLOSE = /^\s{0,3}:::\s*$/;
 const TAB_HEADING = /^\s*===\s+(.+?)\s*$/;
 
@@ -119,6 +133,15 @@ function cleanTitle(value: string | undefined): string | undefined {
   const title = value?.trim();
   if (!title) return undefined;
   return title.replace(/^(["'])(.*)\1$/, '$2').trim() || undefined;
+}
+
+function parseAttributes(value: string | undefined): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  if (!value) return attrs;
+  for (const match of value.matchAll(/([A-Za-z][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s]+))/g)) {
+    attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? '';
+  }
+  return attrs;
 }
 
 function splitTabs(lines: string[]): { title: string; lines: string[] }[] {
@@ -271,7 +294,7 @@ export function preprocessExtensions(
       out.push(protectInlineLine(line, inline, nextInline));
       continue;
     }
-    const kind = open[1].toLowerCase() as AdmonitionKind | 'tabs';
+    const kind = open[1].toLowerCase() as AdmonitionKind | 'tabs' | ReportBlockKind;
     const title = cleanTitle(open[2]);
     const body: string[] = [];
     let depth = 1;
@@ -307,6 +330,15 @@ export function preprocessExtensions(
         children: parse(tab.lines.join('\n')).children as Nodes[],
       }));
       node = { type: 'tabs', tabs: panels } as unknown as Nodes;
+    } else if (REPORT_BLOCKS.has(kind)) {
+      const attrs = parseAttributes(open[2]);
+      if (kind === 'status' && !attrs.state && title) attrs.state = title;
+      node = {
+        type: 'report-block',
+        kind,
+        attrs,
+        children: parse(body.join('\n')).children as Nodes[],
+      } as unknown as Nodes;
     } else {
       node = {
         type: 'admonition',
@@ -377,7 +409,7 @@ function transformChildren(children: Nodes[], blocks: Map<string, Nodes>): void 
         continue;
       }
     }
-    if ((child as { type: string }).type === 'admonition' || (child as { type: string }).type === 'tabs' || (child as { type: string }).type === 'toc') {
+    if ((child as { type: string }).type === 'admonition' || (child as { type: string }).type === 'tabs' || (child as { type: string }).type === 'toc' || (child as { type: string }).type === 'report-block') {
       continue;
     }
     if ('children' in child && Array.isArray(child.children)) transformChildren(child.children as Nodes[], blocks);

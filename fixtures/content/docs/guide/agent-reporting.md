@@ -1,0 +1,74 @@
+---
+title: Agent reporting
+description: Turn an agent-authored Markdown report into a self-contained HTML deliverable.
+order: 6
+---
+
+flowdoc can render a single Markdown file into a self-contained report that an expert can open offline, forward, or print.
+
+## Front matter
+
+```yaml
+title: 数据库迁移方案评估
+description: 对三种迁移路径的风险与成本分析
+agent:
+  name: coding-agent
+  model: sonnet-5
+  runId: run-001
+status: needs-review
+audience: 架构评审组
+version: v3
+confidence: medium
+generatedAt: 2026-12-27T10:00:00+08:00
+sources:
+  - title: Benchmark 原始结果
+    href: ./benchmark.csv
+```
+
+## Render a report
+
+```shell
+flowdoc report ./report.md --out ./report.html
+flowdoc check ./report.md --json
+```
+
+The report HTML inlines CSS, theme variables, local images, Mermaid SVG, and math; no external stylesheet or script files are required.
+
+## Templates and preview
+
+```shell
+flowdoc init --list
+flowdoc init ./my-report --template status-report
+flowdoc serve ./content --port 3000 --watch
+```
+
+`flowdoc init` scaffolds front matter and example report blocks. `flowdoc serve` builds the documentation site and reloads connected browsers when files change.
+
+## Report blocks
+
+:::status state="needs-decision"
+等待架构评审组确认迁移窗口。
+:::
+
+:::summary
+- 推荐方案 B，预计节省 32% 迁移时间
+- 风险集中在旧数据校验，需要人工确认
+:::
+
+:::metrics
+| 指标 | 当前值 | 变化 |
+| --- | ---: | ---: |
+| 测试通过率 | 98.4% | +1.2% |
+| 平均响应时间 | 142ms | -18ms |
+| 覆盖率 | 87% | +4.2% |
+:::
+
+:::actions
+- [ ] @alice：确认迁移窗口
+- [ ] @bob：复核备份恢复演练
+- [x] @carol：完成压测报告
+:::
+
+:::decision owner="架构评审组"
+是否批准在周六 02:00-04:00 执行迁移？
+:::

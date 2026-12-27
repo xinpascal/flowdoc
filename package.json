@@ -38,7 +38,8 @@
   "files": [
     "dist",
     "assets",
-    "README.md"
+    "README.md",
+    "templates"
   ],
   "publishConfig": {
     "access": "public"

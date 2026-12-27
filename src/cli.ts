@@ -1,11 +1,19 @@
 #!/usr/bin/env node
 import { resolve } from 'node:path';
 import { buildProject } from './build.js';
+import { checkInput } from './check.js';
+import { initProject, listTemplates } from './init.js';
+import { serveProject } from './serve.js';
+import { buildReport, type ReportFormat } from './report.js';
 
 const HELP = `flowdoc — convert a Markdown docs directory to a static site, PDF, and DOCX
 
 Usage:
   flowdoc build <input> [options]
+  flowdoc report <input.md> [options]
+  flowdoc check <input> [--json]
+  flowdoc serve <input-dir> [options]
+  flowdoc init <dir> --template <name>
 
 Options:
   -o, --out <dir>        Output directory (default: ./dist)
@@ -17,6 +25,26 @@ Options:
   --playground           Generate a static Mermaid playground page (web output)
   -h, --help             Show this help
 
+Report options:
+  -o, --out <path>       Output file or directory (default: report.html)
+  -f, --format <list>    Comma-separated formats: html,pdf,docx (default: html)
+  --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
+  --title <title>        Override the report title
+  --json                 Print a machine-readable output manifest
+
+Init options:
+  --template <name>      Template name (or --list to list templates)
+  --force                Overwrite an existing report.md
+  --list                 List available report templates
+
+Serve options:
+  -o, --out <dir>        Preview output directory (default: .flowdoc/preview)
+  --port <port>          Port to listen on (default: 3000)
+  --watch                Rebuild on changes (default: on; use --no-watch to disable)
+  --theme <name|file>    Theme preset name or JSON theme file
+  --heading-numbers      Number headings automatically in build metadata
+  --playground           Generate the Mermaid Playground page
+
 Input layout:
   <input>/docs/**/*.md    Documentation pages (or <input>/**/*.md when there is no docs/ folder)
   <input>/pages/index.md  Optional home page
@@ -24,6 +52,16 @@ Input layout:
   Markdown front matter: title, description, order
   Unnumbered heading: append <!-- no-number --> or {#no-number} to a heading (subheadings inherit it)
 `;
+
+function parseReportFormats(value: string): ReportFormat[] {
+  const allowed = new Set(['html', 'pdf', 'docx']);
+  const list = value.split(',').map((part) => part.trim().toLowerCase()).filter(Boolean);
+  for (const item of list) {
+    if (!allowed.has(item)) throw new Error(`Unknown report format "${item}". Use html, pdf, and/or docx.`);
+  }
+  if (list.length === 0) throw new Error('At least one format is required.');
+  return list as ReportFormat[];
+}
 
 function parseFormats(value: string): Array<'web' | 'pdf' | 'docx'> {
   const allowed = new Set(['web', 'pdf', 'docx']);
@@ -42,6 +80,187 @@ async function main(): Promise<void> {
     return;
   }
   const command = args.shift()!;
+  if (command === 'serve') {
+    let input: string | undefined;
+    let out: string | undefined;
+    let port = 3000;
+    let watchEnabled = true;
+    let theme: string | undefined;
+    let headingNumbers = false;
+    let playground = false;
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i];
+      const take = (): string => {
+        const value = args[++i];
+        if (value === undefined) throw new Error(`Missing value for ${arg}`);
+        return value;
+      };
+      try {
+        if (arg === '-o' || arg === '--out') out = take();
+        else if (arg === '--port') {
+          const value = Number(take());
+          if (!Number.isInteger(value) || value < 0 || value > 65535) throw new Error('Port must be an integer between 0 and 65535');
+          port = value;
+        } else if (arg === '--watch') watchEnabled = true;
+        else if (arg === '--no-watch') watchEnabled = false;
+        else if (arg === '--theme') theme = take();
+        else if (arg === '--heading-numbers') headingNumbers = true;
+        else if (arg === '--playground') playground = true;
+        else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
+        else if (input === undefined) input = arg;
+        else throw new Error(`Unexpected argument ${arg}`);
+      } catch (error) {
+        console.error((error as Error).message);
+        process.exitCode = 1;
+        return;
+      }
+    }
+    if (!input) {
+      console.error('Missing input directory.');
+      process.exitCode = 1;
+      return;
+    }
+    const handle = await serveProject({
+      input: resolve(input),
+      out: out ? resolve(out) : undefined,
+      port,
+      watch: watchEnabled,
+      theme,
+      headingNumbers,
+      playground,
+    });
+    console.log(`Preview: ${handle.url}`);
+    const shutdown = (): void => {
+      void handle.close().finally(() => process.exit(0));
+    };
+    process.once('SIGINT', shutdown);
+    process.once('SIGTERM', shutdown);
+    return;
+  }
+  if (command === 'init') {
+    let target: string | undefined;
+    let template: string | undefined;
+    let force = false;
+    let list = false;
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i];
+      if (arg === '--list') list = true;
+      else if (arg === '--force') force = true;
+      else if (arg === '--template' || arg === '-t') {
+        template = args[++i];
+        if (template === undefined) {
+          console.error(`Missing value for ${arg}`);
+          process.exitCode = 1;
+          return;
+        }
+      } else if (arg.startsWith('-')) {
+        console.error(`Unknown option ${arg}`);
+        process.exitCode = 1;
+        return;
+      } else if (target === undefined) target = arg;
+      else {
+        console.error(`Unexpected argument ${arg}`);
+        process.exitCode = 1;
+        return;
+      }
+    }
+    if (list) {
+      for (const item of listTemplates()) console.log(`${item.name.padEnd(22)} ${item.description}`);
+      return;
+    }
+    if (!template) {
+      console.error(`Missing --template. Available templates: ${listTemplates().map((item) => item.name).join(', ')}`);
+      process.exitCode = 1;
+      return;
+    }
+    try {
+      const result = initProject({ target: target ?? '.', template, force });
+      console.log(`Created ${result.template} template in ${result.target}`);
+      for (const file of result.files) console.log(`  ${file}`);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    }
+    return;
+  }
+  if (command === 'report') {
+    let input: string | undefined;
+    let out: string | undefined;
+    let formats: ReportFormat[] = ['html'];
+    let theme: string | undefined;
+    let title: string | undefined;
+    let json = false;
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i];
+      const take = (): string => {
+        const value = args[++i];
+        if (value === undefined) throw new Error(`Missing value for ${arg}`);
+        return value;
+      };
+      try {
+        if (arg === '-o' || arg === '--out') out = take();
+        else if (arg === '-f' || arg === '--format') formats = parseReportFormats(take());
+        else if (arg === '--theme') theme = take();
+        else if (arg === '--title') title = take();
+        else if (arg === '--json') json = true;
+        else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
+        else if (input === undefined) input = arg;
+        else throw new Error(`Unexpected argument ${arg}`);
+      } catch (error) {
+        console.error((error as Error).message);
+        process.exitCode = 1;
+        return;
+      }
+    }
+    if (!input) {
+      console.error('Missing Markdown input file.');
+      process.exitCode = 1;
+      return;
+    }
+    const result = await buildReport({ input: resolve(input), out, theme, title, formats });
+    if (json) {
+      console.log(JSON.stringify({ ok: true, outputs: result.outputs }, null, 2));
+    } else {
+      for (const output of result.outputs) console.log(`${output.format.toUpperCase()}: ${output.path}`);
+    }
+    return;
+  }
+  if (command === 'check') {
+    let input: string | undefined;
+    let json = false;
+    for (const arg of args) {
+      if (arg === '--json') json = true;
+      else if (arg.startsWith('-')) {
+        console.error(`Unknown option ${arg}`);
+        process.exitCode = 1;
+        return;
+      } else if (input === undefined) input = arg;
+      else {
+        console.error(`Unexpected argument ${arg}`);
+        process.exitCode = 1;
+        return;
+      }
+    }
+    if (!input) {
+      console.error('Missing input directory or Markdown file.');
+      process.exitCode = 1;
+      return;
+    }
+    const result = checkInput(resolve(input));
+    if (json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else if (result.diagnostics.length === 0) {
+      console.log('No issues found.');
+    } else {
+      for (const diagnostic of result.diagnostics) {
+        const position = diagnostic.line ? `:${diagnostic.line}${diagnostic.column ? `:${diagnostic.column}` : ''}` : '';
+        console.log(`${diagnostic.file}${position} ${diagnostic.severity} ${diagnostic.code}: ${diagnostic.message}`);
+        if (diagnostic.hint) console.log(`  hint: ${diagnostic.hint}`);
+      }
+    }
+    if (!result.ok) process.exitCode = 1;
+    return;
+  }
   if (command !== 'build') {
     console.error(`Unknown command "${command}".\n\n${HELP}`);
     process.exitCode = 1;

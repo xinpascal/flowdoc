@@ -27,9 +27,10 @@ import { estimatePageNumbers } from 'docx/layout';
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Table as MdTable, TableCell as MdTableCell, TableRow as MdTableRow } from 'mdast';
 import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asScript, asTabs, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
+import type { ReportMetadata } from './reportMeta.js';
 import { headingLabel } from './markdown.js';
 import { renderMermaid } from './mermaid.js';
 import { Rasterizer } from './raster.js';
@@ -452,6 +453,34 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
   const out: (Paragraph | Table)[] = [];
   for (const node of nodes) {
     if (isFootnoteDefinition(node)) continue;
+    const report = asReportBlock(node);
+    if (report) {
+      const statusColors: Record<string, string> = {
+        draft: '64748B',
+        'needs-review': '2563EB',
+        'needs-decision': 'D97706',
+        approved: '16A34A',
+        blocked: 'DC2626',
+      };
+      let label = report.kind === 'summary' ? 'Summary' : report.kind === 'actions' ? 'Actions' : report.kind === 'metrics' ? 'Metrics' : 'Decision required';
+      let color = ctx.style.primary;
+      if (report.kind === 'status') {
+        const state = report.attrs.state || 'draft';
+        label = `Status: ${report.attrs.label || state.replace(/[-_]+/g, ' ')}`;
+        color = statusColors[state] ?? '64748B';
+      } else if (report.kind === 'decision') {
+        color = 'D97706';
+        if (report.attrs.owner) label = `${label} · ${report.attrs.owner}`;
+      }
+      out.push(new Paragraph({
+        shading: fill(report.kind === 'status' ? mixHex(color, ctx.style.ink, 0.12) : ctx.style.panel),
+        border: allBorders(report.kind === 'status' ? mixHex(color, ctx.style.ink, 0.12) : ctx.style.panel, 4),
+        spacing: { before: 120, after: 80, line: 280 },
+        children: [textRun(ctx, label, { bold: true, color })],
+      }));
+      out.push(...(await blockChildren(report.children, ctx, listDepth)));
+      continue;
+    }
     const admonition = asAdmonition(node);
     if (admonition) {
       const colors = ctx.style.admonition[admonition.kind];
@@ -817,3 +846,160 @@ export async function buildDocx(site: SiteModel, rasterizer: Rasterizer, outPath
   writeFileSync(outPath, buffer);
 }
 
+
+
+export async function buildReportDocx(
+  reportDoc: ParsedDoc,
+  theme: Theme,
+  meta: ReportMetadata,
+  rasterizer: Rasterizer,
+  outPath: string,
+  titleOverride?: string
+): Promise<void> {
+  const style = docxStyle(theme);
+  const ctxTemplate = { rasterizer, contentWidth: 560, style };
+  const children: (Paragraph | Table)[] = [];
+  const title = titleOverride?.trim() || meta.title || reportDoc.title;
+  const description = meta.description || reportDoc.description;
+  const statusLabels: Record<string, string> = {
+    draft: 'Draft',
+    'needs-review': 'Needs review',
+    'needs-decision': 'Needs decision',
+    approved: 'Approved',
+    blocked: 'Blocked',
+  };
+  const statusColors: Record<string, string> = {
+    draft: '64748B',
+    'needs-review': '2563EB',
+    'needs-decision': 'D97706',
+    approved: '16A34A',
+    blocked: 'DC2626',
+  };
+
+  if (meta.status) {
+    const status = meta.status;
+    const label = statusLabels[status] ?? status.replace(/[-_]+/g, ' ');
+    const color = statusColors[status] ?? '64748B';
+    children.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 1600, after: 260 },
+      children: [new TextRun({ text: ` ${label} `, bold: true, size: 20, font: style.font, color: 'FFFFFF', shading: fill(color) })],
+    }));
+  }
+  children.push(new Paragraph({
+    style: HeadingLevel.TITLE,
+    alignment: AlignmentType.CENTER,
+    spacing: { before: meta.status ? 120 : 1800, after: 300 },
+    children: [new TextRun({ text: title, bold: true, size: 56, font: style.font, color: style.primary })],
+  }));
+  if (description) {
+    children.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 260 },
+      children: [new TextRun({ text: description, size: 28, font: style.font, color: style.muted })],
+    }));
+  }
+  const metaLines: string[] = [];
+  if (meta.agent) {
+    const parts = [meta.agent.name, meta.agent.model, meta.agent.runId ? `run ${meta.agent.runId}` : undefined].filter(Boolean);
+    if (parts.length > 0) metaLines.push(`Agent: ${parts.join(' · ')}`);
+  }
+  if (meta.audience) metaLines.push(`Audience: ${meta.audience}`);
+  if (meta.version) metaLines.push(`Version: ${meta.version}`);
+  if (meta.generatedAt) metaLines.push(`Generated: ${meta.generatedAt}`);
+  if (meta.confidence) metaLines.push(`Confidence: ${meta.confidence}`);
+  for (const line of metaLines) {
+    children.push(new Paragraph({
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 40, line: 240 },
+      children: [new TextRun({ text: line, size: 18, font: style.font, color: style.muted })],
+    }));
+  }
+  children.push(new Paragraph({ children: [new PageBreak()] }));
+
+  const footnotes = indexFootnotes(reportDoc.mdast);
+  const ctx: DocxContext = { ...ctxTemplate, doc: reportDoc, footnotes };
+  children.push(...(await blockChildren(reportDoc.mdast.children as Nodes[], ctx)));
+  if (footnotes.entries.length > 0) {
+    children.push(new Paragraph({
+      spacing: { before: 220, after: 100 },
+      border: { bottom: line(style.lineActive, 4) },
+      children: [textRun(ctx, 'Notes', { bold: true, color: style.primary, size: 21 })],
+    }));
+    for (const entry of footnotes.entries) {
+      const definitionChildren = entry.node.children as Nodes[];
+      for (let childIndex = 0; childIndex < definitionChildren.length; childIndex++) {
+        const child = definitionChildren[childIndex];
+        if (child.type === 'paragraph') {
+          const runs = await inlineNodes(child.children as Nodes[], ctx, { size: 18, color: style.muted });
+          if (childIndex === 0) runs.unshift(textRun(ctx, `[${entry.number}] `, { bold: true, size: 18, color: style.muted }));
+          children.push(paragraph(runs, { indent: { left: 360, hanging: 360 }, spacing: { after: 60, line: 260 } }));
+        } else {
+          children.push(...(await blockChildren([child], ctx)));
+        }
+      }
+    }
+  }
+  if (meta.sources?.length) {
+    children.push(new Paragraph({
+      spacing: { before: 220, after: 100 },
+      border: { bottom: line(style.lineActive, 4) },
+      children: [textRun(ctx, 'Sources', { bold: true, color: style.primary, size: 21 })],
+    }));
+    for (const source of meta.sources) {
+      const label = [source.title || source.id || source.href || 'Source', source.href && source.title ? source.href : undefined].filter(Boolean).join(' — ');
+      children.push(paragraph([textRun(ctx, label, { size: 18, color: style.muted })], { spacing: { after: 60, line: 260 } }));
+    }
+  }
+
+  const headingStyle = (level: number) => {
+    const spec = headingSpec({ doc: reportDoc, rasterizer, contentWidth: 560, style }, level);
+    return { run: { font: style.font, size: spec.run.size ?? 21, color: spec.run.color, bold: spec.run.bold } };
+  };
+
+  const wordDoc = new Document({
+    creator: title,
+    title,
+    description: description || '',
+    pageNumbers: estimatePageNumbers,
+    features: { updateFields: true },
+    styles: {
+      default: {
+        document: {
+          run: { font: style.font, size: 21, color: style.secondary },
+          paragraph: { spacing: { after: 140, line: 300 } },
+        },
+        heading1: headingStyle(1),
+        heading2: headingStyle(2),
+        heading3: headingStyle(3),
+        heading4: headingStyle(4),
+        heading5: headingStyle(5),
+        heading6: headingStyle(6),
+        title: { run: { font: style.font, color: style.primary, bold: true } },
+      },
+    },
+    sections: [{
+      properties: {
+        page: {
+          margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 },
+        },
+      },
+      footers: {
+        default: new Footer({
+          children: [new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [
+              new TextRun({ children: [PageNumber.CURRENT], size: 16, font: style.font, color: style.muted }),
+              new TextRun({ text: ' / ', size: 16, font: style.font, color: style.muted }),
+              new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, font: style.font, color: style.muted }),
+            ],
+          })],
+        }),
+      },
+      children,
+    }],
+  });
+
+  const buffer = await Packer.toBuffer(wordDoc);
+  writeFileSync(outPath, buffer);
+}

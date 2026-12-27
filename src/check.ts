@@ -1,0 +1,437 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, posix, relative, resolve } from 'node:path';
+import { parse as parseYaml } from 'yaml';
+import type { Nodes } from 'mdast';
+import { localAssetPath } from './assets.js';
+import { indexFootnotes, isFootnoteDefinition, isFootnoteReference } from './footnotes.js';
+import { mathHtml } from './math.js';
+import { parseDocFile } from './markdown.js';
+import { renderMermaid } from './mermaid.js';
+import { REPORT_CONFIDENCE, REPORT_STATUSES } from './reportMeta.js';
+import { loadSite } from './site.js';
+import type { ParsedDoc } from './types.js';
+
+export type DiagnosticSeverity = 'error' | 'warning';
+
+export interface Diagnostic {
+  severity: DiagnosticSeverity;
+  code: string;
+  file: string;
+  line?: number;
+  column?: number;
+  message: string;
+  hint?: string;
+}
+
+export interface CheckResult {
+  ok: boolean;
+  diagnostics: Diagnostic[];
+}
+
+interface Positioned {
+  position?: { start?: { line?: number; column?: number } };
+}
+
+function location(node: Nodes): { line?: number; column?: number } {
+  const start = (node as unknown as Positioned).position?.start;
+  return start ? { line: start.line, column: start.column } : {};
+}
+
+function walk(node: Nodes, visit: (node: Nodes) => void): void {
+  visit(node);
+  if (isFootnoteDefinition(node)) return;
+  if ('children' in node && Array.isArray(node.children)) {
+    for (const child of node.children as Nodes[]) walk(child, visit);
+  }
+  const tabs = (node as { tabs?: { children?: Nodes[] }[] }).tabs;
+  if (Array.isArray(tabs)) {
+    for (const tab of tabs) {
+      for (const child of tab.children ?? []) walk(child, visit);
+    }
+  }
+}
+
+function isExternalUrl(url: string): boolean {
+  return /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+}
+
+function isSafeScheme(url: string): boolean {
+  return /^(?:https?:|mailto:|tel:)/i.test(url);
+}
+
+function isSafeImageScheme(url: string): boolean {
+  return /^(?:https?:|data:image\/)/i.test(url);
+}
+
+function checkFrontmatter(raw: string, file: string, diagnostics: Diagnostic[]): Record<string, unknown> | undefined {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(raw);
+  if (!match) return undefined;
+  try {
+    const parsed = parseYaml(match[1]);
+    const data = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+    if (data.status !== undefined && (typeof data.status !== 'string' || !(REPORT_STATUSES as readonly string[]).includes(data.status))) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'INVALID_REPORT_METADATA',
+        file,
+        line: 1,
+        message: `Invalid report status "${String(data.status)}".`,
+        hint: `Use one of: ${REPORT_STATUSES.join(', ')}.`,
+      });
+    }
+    if (data.confidence !== undefined && (typeof data.confidence !== 'string' || !(REPORT_CONFIDENCE as readonly string[]).includes(data.confidence))) {
+      diagnostics.push({
+        severity: 'warning',
+        code: 'INVALID_REPORT_METADATA',
+        file,
+        line: 1,
+        message: `Invalid confidence value "${String(data.confidence)}".`,
+        hint: `Use one of: ${REPORT_CONFIDENCE.join(', ')}.`,
+      });
+    }
+    if (data.generatedAt !== undefined && (typeof data.generatedAt !== 'string' || Number.isNaN(Date.parse(data.generatedAt)))) {
+      diagnostics.push({
+        severity: 'warning',
+        code: 'INVALID_REPORT_METADATA',
+        file,
+        line: 1,
+        message: 'Invalid generatedAt timestamp.',
+        hint: 'Use an ISO 8601 timestamp such as 2026-12-27T10:00:00+08:00.',
+      });
+    }
+    if (data.sources !== undefined && !Array.isArray(data.sources)) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'INVALID_REPORT_METADATA',
+        file,
+        line: 1,
+        message: 'Report sources must be a list.',
+        hint: 'Use a YAML list of source entries.',
+      });
+    }
+    return data;
+  } catch (error) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'INVALID_FRONTMATTER',
+      file,
+      line: 1,
+      message: `Invalid YAML front matter: ${error instanceof Error ? error.message : String(error)}`,
+      hint: 'Fix the YAML syntax at the top of the document.',
+    });
+    return undefined;
+  }
+}
+
+function checkContainers(raw: string, file: string, diagnostics: Diagnostic[]): void {
+  const lines = raw.split(/\r?\n/);
+  let fence: { char: string; length: number } | undefined;
+  const stack: { kind: string; line: number }[] = [];
+  lines.forEach((line, index) => {
+    const lineNumber = index + 1;
+    if (fence) {
+      const current = fence;
+      const trimmed = line.trim();
+      if (trimmed.length >= current.length && [...trimmed].every((char) => char === current.char)) fence = undefined;
+      return;
+    }
+    const fenceMatch = line.match(/^ {0,3}(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      fence = { char: fenceMatch[1][0], length: fenceMatch[1].length };
+      return;
+    }
+    if (/^\s{0,3}:::\s*$/.test(line)) {
+      const open = stack.pop();
+      if (!open) {
+        diagnostics.push({
+          severity: 'error',
+          code: 'UNCLOSED_CONTAINER',
+          file,
+          line: lineNumber,
+          message: 'Unexpected container closing marker ":::" without an opening block.',
+          hint: 'Remove the extra closing marker or add the matching ::: block.',
+        });
+      }
+      return;
+    }
+    const open = line.match(/^\s{0,3}:::\s*([a-zA-Z][\w-]*)/);
+    if (open) stack.push({ kind: open[1], line: lineNumber });
+  });
+  for (const open of stack) {
+    diagnostics.push({
+      severity: 'error',
+      code: 'UNCLOSED_CONTAINER',
+      file,
+      line: open.line,
+      message: `Container block ":::${open.kind}" is not closed.`,
+      hint: 'Add a closing ":::" line at the end of the block.',
+    });
+  }
+}
+
+export function checkInput(input: string): CheckResult {
+  const inputPath = resolve(input);
+  const isFile = existsSync(inputPath) && statSync(inputPath).isFile();
+  const docs: ParsedDoc[] = [];
+  if (isFile) {
+    const raw = readFileSync(inputPath, 'utf8');
+    docs.push(parseDocFile(inputPath, raw, basename(inputPath).replace(/\.md$/i, ''), basename(inputPath).replace(/\.md$/i, '.html')));
+  } else {
+    const site = loadSite(inputPath);
+    docs.push(...site.docs);
+  }
+
+  const diagnostics: Diagnostic[] = [];
+  const docCache = new Map<string, ParsedDoc>();
+  const byOutFile = new Map<string, ParsedDoc>();
+  for (const doc of docs) {
+    docCache.set(resolve(doc.sourcePath), doc);
+    byOutFile.set(doc.outFile.replace(/\\/g, '/'), doc);
+  }
+
+  const loadDoc = (path: string): ParsedDoc | undefined => {
+    const target = resolve(path);
+    const cached = docCache.get(target);
+    if (cached) return cached;
+    if (!existsSync(target) || !statSync(target).isFile()) return undefined;
+    try {
+      const raw = readFileSync(target, 'utf8');
+      const name = basename(target).replace(/\.md$/i, '');
+      const parsed = parseDocFile(target, raw, name, `${name}.html`);
+      docCache.set(target, parsed);
+      return parsed;
+    } catch {
+      return undefined;
+    }
+  };
+
+  const displayFile = (doc: ParsedDoc): string => {
+    if (isFile) return relative(process.cwd(), inputPath) || basename(inputPath);
+    return relative(inputPath, doc.sourcePath) || basename(doc.sourcePath);
+  };
+
+  for (const doc of docs) {
+    const file = displayFile(doc);
+    let raw = '';
+    try {
+      raw = readFileSync(doc.sourcePath, 'utf8');
+    } catch {
+      // Missing source is reported by the loader; keep checking AST if available.
+    }
+    checkFrontmatter(raw, file, diagnostics);
+    checkContainers(raw, file, diagnostics);
+    const frontmatterMatch = /^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/.exec(raw);
+    const lineOffset = frontmatterMatch ? frontmatterMatch[0].split('\n').length - 1 : 0;
+    const at = (node: Nodes): { line?: number; column?: number } => {
+      const loc = location(node);
+      return loc.line === undefined ? loc : { ...loc, line: loc.line + lineOffset };
+    };
+
+    const footnotes = indexFootnotes(doc.mdast);
+    const definedFootnotes = new Set(footnotes.entries.map((entry) => entry.identifier));
+
+    walk(doc.mdast as unknown as Nodes, (node) => {
+      if (node.type === 'image') {
+        const image = node as { url: string; alt?: string };
+        const loc = at(node);
+        if (isExternalUrl(image.url)) {
+          if (!isSafeImageScheme(image.url)) {
+            diagnostics.push({ severity: 'error', code: 'UNSAFE_URL', file, ...loc, message: `Unsafe image URL "${image.url}".` });
+          }
+        } else if (!localAssetPath(image.url, doc)) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'MISSING_IMAGE',
+            file,
+            ...loc,
+            message: `Image not found: ${image.url}`,
+            hint: 'Check the relative path from the Markdown source file.',
+          });
+        }
+        if (!image.alt?.trim()) {
+          diagnostics.push({
+            severity: 'warning',
+            code: 'MISSING_ALT',
+            file,
+            ...loc,
+            message: `Image is missing alt text: ${image.url}`,
+            hint: 'Add a short description in ![alt](path).',
+          });
+        }
+        return;
+      }
+
+      if (node.type === 'link') {
+        const link = node as { url: string };
+        const loc = at(node);
+        const url = link.url;
+        if (isExternalUrl(url)) {
+          if (!isSafeScheme(url)) {
+            diagnostics.push({ severity: 'error', code: 'UNSAFE_URL', file, ...loc, message: `Unsafe link URL "${url}".` });
+          }
+          return;
+        }
+        if (url.startsWith('#')) {
+          const anchor = decodeURIComponent(url.slice(1));
+          if (anchor && !doc.headings.some((heading) => heading.id === anchor)) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'BROKEN_ANCHOR',
+              file,
+              ...loc,
+              message: `Anchor not found: #${anchor}`,
+              hint: 'Check the heading text or use a custom {#id}.',
+            });
+          }
+          return;
+        }
+        const [rawPath, rawHash] = url.split('#', 2);
+        const pathPart = rawPath.split('?')[0];
+        let decoded = pathPart;
+        try { decoded = decodeURIComponent(pathPart); } catch {}
+        if (/\.md$/i.test(decoded)) {
+          const anchor = rawHash ? decodeURIComponent(rawHash) : undefined;
+          let targetDoc: ParsedDoc | undefined;
+          let targetLabel = decoded;
+          if (isFile) {
+            const targetPath = resolve(dirname(doc.sourcePath), decoded);
+            targetDoc = loadDoc(targetPath);
+            if (!targetDoc && !existsSync(targetPath)) {
+              diagnostics.push({
+                severity: 'error',
+                code: 'BROKEN_LINK',
+                file,
+                ...loc,
+                message: `Link target not found: ${url}`,
+                hint: 'Check the relative path or make sure the target file exists.',
+              });
+              return;
+            }
+            targetLabel = basename(targetPath);
+          } else {
+            const targetOut = posix.normalize(posix.join(posix.dirname(doc.outFile.replace(/\\/g, '/')), decoded.replace(/\.md$/i, '.html')));
+            targetDoc = byOutFile.get(targetOut);
+            targetLabel = targetOut;
+          }
+          if (!targetDoc) {
+            diagnostics.push({
+              severity: 'error',
+              code: 'BROKEN_LINK',
+              file,
+              ...loc,
+              message: `Link target not found: ${url}`,
+              hint: 'Check the relative path or make sure the target page exists.',
+            });
+          } else if (anchor && !targetDoc.headings.some((heading) => heading.id === anchor)) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'BROKEN_ANCHOR',
+              file,
+              ...loc,
+              message: `Anchor not found in ${targetLabel}: #${anchor}`,
+              hint: 'Match the heading text or its custom {#id}.',
+            });
+          }
+          return;
+        }
+        const targetPath = resolve(dirname(doc.sourcePath), decoded);
+        if (!existsSync(targetPath)) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'BROKEN_LINK',
+            file,
+            ...loc,
+            message: `Link target not found: ${url}`,
+            hint: 'Check the relative path or make sure the target file exists.',
+          });
+        }
+        return;
+      }
+
+      if (node.type === 'code') {
+        const code = node as { lang?: string | null; value: string };
+        if ((code.lang ?? '').trim().toLowerCase() === 'mermaid') {
+          const result = renderMermaid(code.value);
+          if (result.error) {
+            diagnostics.push({
+              severity: 'error',
+              code: 'INVALID_MERMAID',
+              file,
+              ...at(node),
+              message: `Invalid Mermaid diagram: ${result.error}`,
+              hint: 'Fix the Mermaid syntax or check the supported diagram type.',
+            });
+          }
+        }
+        return;
+      }
+
+      if (node.type === 'math' || node.type === 'inlineMath') {
+        const math = node as { value: string };
+        const html = mathHtml(math.value, node.type === 'math');
+        if (html.includes('temml-error') || html.includes('math-error')) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'INVALID_MATH',
+            file,
+            ...at(node),
+            message: 'Invalid LaTeX math expression.',
+            hint: 'Check the TeX syntax inside $...$ or $$...$$.',
+          });
+        }
+        return;
+      }
+
+      if (node.type === 'table') {
+        const rows = node.children as { children: Nodes[] }[];
+        const expected = rows[0]?.children.length ?? 0;
+        for (const row of rows.slice(1)) {
+          if (row.children.length !== expected) {
+            diagnostics.push({
+              severity: 'error',
+              code: 'INVALID_TABLE',
+              file,
+              ...at(row as unknown as Nodes),
+              message: `Table row has ${row.children.length} cells; header has ${expected}.`,
+              hint: 'Make every table row have the same number of cells.',
+            });
+          }
+        }
+        return;
+      }
+
+      if (isFootnoteReference(node)) {
+        if (!definedFootnotes.has(node.identifier)) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'MISSING_FOOTNOTE',
+            file,
+            ...at(node),
+            message: `Footnote definition missing: [^${node.identifier}]`,
+            hint: 'Add the matching footnote definition at the end of the document.',
+          });
+        }
+        return;
+      }
+
+      if (node.type === 'text') {
+        const text = node as { value: string };
+        for (const match of text.value.matchAll(/\[\^([^\]\n]+)\]/g)) {
+          if (!definedFootnotes.has(match[1])) {
+            diagnostics.push({
+              severity: 'error',
+              code: 'MISSING_FOOTNOTE',
+              file,
+              ...at(node),
+              message: `Footnote definition missing: [^${match[1]}]`,
+              hint: 'Add the matching footnote definition at the end of the document.',
+            });
+          }
+        }
+      }
+    });
+  }
+
+  diagnostics.sort((a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0) || a.code.localeCompare(b.code));
+  return { ok: !diagnostics.some((diagnostic) => diagnostic.severity === 'error'), diagnostics };
+}
