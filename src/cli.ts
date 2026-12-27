@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-import { resolve } from 'node:path';
+import { writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, extname, resolve } from 'node:path';
 import { buildProject } from './build.js';
 import { checkInput } from './check.js';
+import { diffReports, renderDiffHtml, renderDiffText } from './diff.js';
 import { initProject, listTemplates } from './init.js';
 import { startMcpServer } from './mcp.js';
 import { serveProject } from './serve.js';
@@ -13,6 +15,7 @@ Usage:
   flowdoc build <input> [options]
   flowdoc report <input.md> [options]
   flowdoc check <input> [--json]
+  flowdoc diff <old.md> <new.md> [options]
   flowdoc serve <input-dir> [options]
   flowdoc init <dir> --template <name>
   flowdoc mcp
@@ -33,6 +36,12 @@ Report options:
   --theme <name|file>    Theme preset name or JSON theme file (default: flexoki)
   --title <title>        Override the report title
   --json                 Print a machine-readable output manifest
+
+Diff options:
+  -o, --out <path>       Write .html (self-contained diff page), .json, or text patch
+  --json                 Print a machine-readable diff
+  --theme <name|file>    Theme preset name or JSON theme file for HTML output
+  --title <title>        Override the HTML diff title
 
 Init options:
   --template <name>      Template name (or --list to list templates)
@@ -141,6 +150,65 @@ async function main(): Promise<void> {
     };
     process.once('SIGINT', shutdown);
     process.once('SIGTERM', shutdown);
+    return;
+  }
+  if (command === 'diff') {
+    const inputs: string[] = [];
+    let out: string | undefined;
+    let theme: string | undefined;
+    let title: string | undefined;
+    let json = false;
+    for (let i = 0; i < args.length; i++) {
+      const arg = args[i];
+      const take = (): string => {
+        const value = args[++i];
+        if (value === undefined) throw new Error(`Missing value for ${arg}`);
+        return value;
+      };
+      try {
+        if (arg === '-o' || arg === '--out') out = take();
+        else if (arg === '--theme') theme = take();
+        else if (arg === '--title') title = take();
+        else if (arg === '--json') json = true;
+        else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
+        else if (inputs.length < 2) inputs.push(arg);
+        else throw new Error(`Unexpected argument ${arg}`);
+      } catch (error) {
+        console.error((error as Error).message);
+        process.exitCode = 1;
+        return;
+      }
+    }
+    if (inputs.length !== 2) {
+      console.error('Usage: flowdoc diff <old.md> <new.md> [--out <file>] [--json]');
+      process.exitCode = 1;
+      return;
+    }
+    try {
+      const diff = diffReports(resolve(inputs[0]), resolve(inputs[1]));
+      if (out) {
+        const target = resolve(out);
+        const extension = extname(target).toLowerCase();
+        mkdirSync(dirname(target), { recursive: true });
+        if (json || extension === '.json') {
+          writeFileSync(target, `${JSON.stringify(diff, null, 2)}\n`);
+          console.log(`JSON: ${target}`);
+        } else if (extension === '.html' || extension === '.htm') {
+          writeFileSync(target, renderDiffHtml(diff, { theme, title, baseDir: dirname(target) }));
+          console.log(`HTML: ${target}`);
+        } else {
+          writeFileSync(target, renderDiffText(diff));
+          console.log(`Diff: ${target}`);
+        }
+      } else if (json) {
+        console.log(JSON.stringify(diff, null, 2));
+      } else {
+        process.stdout.write(renderDiffText(diff));
+      }
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    }
     return;
   }
   if (command === 'init') {

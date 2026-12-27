@@ -51,6 +51,18 @@ flowdoc serve ./content --port 3000 --watch
 
 Set `review: true` in report front matter to add an Approve / Request changes form to the report. When the report is previewed with `flowdoc serve`, the reviewer's decision and comment are written to `<report>.review.json` next to the Markdown file, with a hash of the reviewed source. Standalone HTML reports download the same JSON payload instead. Agents can read the saved decision with the MCP `read_review` tool.
 
+## Compare versions
+
+Use `flowdoc diff` to show a reviewer what changed between two versions of a report:
+
+```shell
+flowdoc diff report.v1.md report.v2.md
+flowdoc diff report.v1.md report.v2.md --out changes.html --theme classic-serif
+flowdoc diff report.v1.md report.v2.md --json
+```
+
+The diff summarizes front matter metadata changes and added or removed report blocks, then shows numbered unified hunks for the content. `--out changes.html` renders a self-contained HTML page; the MCP `diff_reports` tool returns the same structured data to agents.
+
 ## Report blocks
 
 :::status state="needs-decision"

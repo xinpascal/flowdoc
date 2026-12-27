@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { checkInput } from './check.js';
+import { diffReports } from './diff.js';
 import { listTemplates } from './init.js';
 import { buildReport, type ReportFormat } from './report.js';
 
@@ -44,6 +45,18 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
+    name: 'diff_reports',
+    description: 'Compare two Markdown report versions and return metadata, block, and line-level changes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        oldPath: { type: 'string', description: 'Path to the previous Markdown report.' },
+        newPath: { type: 'string', description: 'Path to the updated Markdown report.' },
+      },
+      required: ['oldPath', 'newPath'],
+    },
+  },
+  {
     name: 'read_review',
     description: 'Read the human review decision JSON saved for a Markdown report.',
     inputSchema: {
@@ -78,6 +91,9 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
   }
   if (name === 'list_templates') {
     return { templates: listTemplates() };
+  }
+  if (name === 'diff_reports') {
+    return diffReports(resolve(requireString(args.oldPath, 'oldPath')), resolve(requireString(args.newPath, 'newPath')));
   }
   if (name === 'read_review') {
     const path = resolve(requireString(args.path, 'path'));

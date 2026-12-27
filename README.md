@@ -17,7 +17,7 @@ Planned capabilities around that vision include:
 - **Single-file HTML reports** that can be shared offline, plus matching PDF and DOCX output
 - **Report metadata** (agent, run ID, status, audience, version, sources) and a report cover
 - **Report building blocks** such as status, summary, metrics, decisions, evidence, risks, action items, numbered figures/tables, and cross-references
-- **Machine-readable checks and manifests** (`flowdoc check --json`) so agents can validate and fix their own output
+- **Machine-readable checks, diffs, and manifests** (`flowdoc check --json`, `flowdoc diff --json`) so agents can validate, compare, and fix their own output
 - **Live preview and agent integration** (`flowdoc serve --watch`, MCP tools, structured render APIs)
 - **Security and trust defaults** for agent-generated HTML, links, and assets
 
@@ -167,6 +167,8 @@ flowdoc build <input> [options]
   -h, --help             Show help
 
 flowdoc check <input> [--json]
+
+flowdoc diff <old.md> <new.md> [--out <file>] [--json]
 ```
 
 ### Checking documents
@@ -292,6 +294,21 @@ Add `review: true` to report front matter to include a review form at the end of
 - for a standalone HTML file, submitting downloads the same JSON payload so it can be sent back to the agent
 - agents can read the saved decision through the MCP `read_review` tool or by reading the JSON file directly
 
+### Comparing report versions
+
+Agents iterate, and reviewers need to see what changed. `flowdoc diff` compares two Markdown report versions and highlights metadata changes, added or removed report blocks, and line-level content changes:
+
+```sh
+flowdoc diff report.v1.md report.v2.md
+flowdoc diff report.v1.md report.v2.md --out changes.html --theme classic-serif
+flowdoc diff report.v1.md report.v2.md --json
+```
+
+- the default output is a readable patch with metadata/block summaries and unified hunks
+- `--out changes.html` writes a self-contained, theme-aware HTML diff page
+- `--out changes.json` (or `--json`) returns structured metadata changes, stats, report-block changes, and numbered hunks
+- unchanged reports report `No changes.` and `"identical": true`
+
 ### Report templates
 
 `flowdoc init` scaffolds a report with front matter and report blocks:
@@ -341,6 +358,7 @@ Available tools:
 - `check_report` — run `flowdoc check` diagnostics on a Markdown file or content directory
 - `render_report` — render a Markdown report to `html`, `pdf`, and/or `docx`
 - `list_templates` — list available report templates
+- `diff_reports` — compare two Markdown report versions and return structured changes
 - `read_review` — read the saved human review decision JSON for a Markdown report
 
 ## Themes
