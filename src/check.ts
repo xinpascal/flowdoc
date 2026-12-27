@@ -1,10 +1,10 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, posix, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
-import type { Nodes } from 'mdast';
+import type { Nodes, Table } from 'mdast';
 import { localAssetPath } from './assets.js';
 import { renderChartSvg } from './chart.js';
-import { loadDataTable } from './dataTable.js';
+import { dataTableFromMarkdownTable, loadDataTable } from './dataTable.js';
 import { asReportBlock, asXref } from './extensions.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference } from './footnotes.js';
 import { mathHtml } from './math.js';
@@ -448,6 +448,32 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean } = 
             message: `Figure is missing alt text: ${src}`,
             hint: 'Add alt="..." to the :::figure block for accessibility.',
           });
+        }
+        return;
+      }
+      if (reportBlock?.kind === 'chart' && !reportBlock.attrs.src) {
+        const tableNode = reportBlock.children.find((child) => child.type === 'table') as Table | undefined;
+        if (!tableNode) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'INVALID_CHART',
+            file,
+            ...at(node),
+            message: 'Chart block requires a src attribute or a Markdown table.',
+            hint: 'Add src="./data.csv" or place a Markdown table inside the :::chart block.',
+          });
+        } else {
+          const chart = renderChartSvg(dataTableFromMarkdownTable(tableNode), { type: reportBlock.attrs.type, x: reportBlock.attrs.x, y: reportBlock.attrs.y });
+          if (chart.error) {
+            diagnostics.push({
+              severity: 'error',
+              code: 'INVALID_CHART',
+              file,
+              ...at(node),
+              message: chart.error,
+              hint: 'Use bar, line, pie, progress, or heatmap and ensure the selected columns contain numeric values.',
+            });
+          }
         }
         return;
       }

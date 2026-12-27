@@ -30,7 +30,7 @@ import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
-import { loadDataTable, type DataTable } from './dataTable.js';
+import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { reportFooterText, type ReportMetadata } from './reportMeta.js';
 import { indexXrefs, type XrefState } from './xrefs.js';
@@ -572,11 +572,20 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
         const loaded = loadDataTable(report.attrs.src, ctx.doc);
         if (loaded.error) out.push(paragraph([textRun(ctx, loaded.error, { color: ctx.style.critical })]));
         else out.push(docxDataTable(ctx, loaded.table!));
-      } else if (report.kind === 'chart' && report.attrs.src) {
-        const loaded = loadDataTable(report.attrs.src, ctx.doc);
-        if (loaded.error) out.push(paragraph([textRun(ctx, loaded.error, { color: ctx.style.critical })]));
+      } else if (report.kind === 'chart' && (report.attrs.src || report.children.some((child) => child.type === 'table'))) {
+        let table: DataTable | undefined;
+        let dataError: string | undefined;
+        if (report.attrs.src) {
+          const loaded = loadDataTable(report.attrs.src, ctx.doc);
+          table = loaded.table;
+          dataError = loaded.error;
+        } else {
+          const tableNode = report.children.find((child) => child.type === 'table') as unknown as Parameters<typeof dataTableFromMarkdownTable>[0] | undefined;
+          if (tableNode) table = dataTableFromMarkdownTable(tableNode);
+        }
+        if (dataError || !table) out.push(paragraph([textRun(ctx, dataError || 'Chart data is missing.', { color: ctx.style.critical })]));
         else {
-          const chart = renderChartSvg(loaded.table!, { type: report.attrs.type, x: report.attrs.x, y: report.attrs.y });
+          const chart = renderChartSvg(table, { type: report.attrs.type, x: report.attrs.x, y: report.attrs.y });
           if (chart.error || !chart.svg) out.push(paragraph([textRun(ctx, chart.error || 'Chart could not be rendered.', { color: ctx.style.critical })]));
           else {
             const png = await ctx.rasterizer.diagram(chart.svg, chart.width, chart.height);

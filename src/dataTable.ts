@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
+import type { Nodes, Table } from 'mdast';
 import { localAssetPath } from './assets.js';
+import { plainText } from './markdown.js';
 import type { ParsedDoc } from './types.js';
 
 export interface DataTable {
@@ -133,4 +135,11 @@ export function loadDataTable(src: string, doc: ParsedDoc): DataTableResult {
   } catch (error) {
     return { error: `Unable to read data source ${src}: ${error instanceof Error ? error.message : String(error)}` };
   }
+}
+
+export function dataTableFromMarkdownTable(node: Table): DataTable {
+  const rows = (node.children as { children: Nodes[] }[]).map((row) => row.children.map((cell) => plainText(cell).trim().replace(/\s+/g, ' ')));
+  const header = rows[0] ?? [];
+  const columns = header.map((column, index) => column || `Column ${index + 1}`);
+  return makeTable(columns, rows.slice(1));
 }

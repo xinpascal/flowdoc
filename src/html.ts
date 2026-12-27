@@ -3,7 +3,7 @@ import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
-import { loadDataTable, type DataTable } from './dataTable.js';
+import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
 import { isSafeImageUrl, isSafeLinkUrl, sanitizeRawHtml } from './sanitize.js';
 import { indexXrefs, type XrefState } from './xrefs.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
@@ -326,16 +326,23 @@ function reportDataTableHtml(node: ReportBlockNode, doc: ParsedDoc, options?: Re
     return `<section class="report-datatable">${title}${dataTableHtml(result.table!)}</section>`;
   }
   const table = node.children.find((child) => child.type === 'table') as Table | undefined;
-  if (table) return `<section class="report-datatable">${title}${renderBlock(table, doc, options)}</section>`;
+  if (table) return `<section class="report-datatable">${title}${dataTableHtml(dataTableFromMarkdownTable(table))}</section>`;
   return `<section class="report-datatable">${title}${node.children.map((child) => renderBlock(child, doc, options)).join('')}</section>`;
 }
 
 function reportChartHtml(node: ReportBlockNode, doc: ParsedDoc): string {
   const src = node.attrs.src;
-  if (!src) return '<pre class="report-error">Chart block requires a src attribute.</pre>';
-  const loaded = loadDataTable(src, doc);
-  if (loaded.error) return `<pre class="report-error">${escapeHtml(loaded.error)}</pre>`;
-  const chart = renderChartSvg(loaded.table!, { type: node.attrs.type, x: node.attrs.x, y: node.attrs.y });
+  const tableNode = !src ? (node.children.find((child) => child.type === 'table') as Table | undefined) : undefined;
+  if (!src && !tableNode) return '<pre class="report-error">Chart block requires a src attribute or a Markdown table.</pre>';
+  let table: DataTable;
+  if (src) {
+    const loaded = loadDataTable(src, doc);
+    if (loaded.error) return `<pre class="report-error">${escapeHtml(loaded.error)}</pre>`;
+    table = loaded.table!;
+  } else {
+    table = dataTableFromMarkdownTable(tableNode!);
+  }
+  const chart = renderChartSvg(table, { type: node.attrs.type, x: node.attrs.x, y: node.attrs.y });
   if (chart.error) return `<pre class="report-error">${escapeHtml(chart.error)}</pre>`;
   const title = node.attrs.title ? `<div class="report-block-label">${escapeHtml(node.attrs.title)}</div>` : '';
   return `<section class="report-chart">${title}<div class="report-chart-svg">${chart.svg}</div></section>`;
