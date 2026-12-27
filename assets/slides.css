@@ -16,6 +16,9 @@ body.slides-page { margin: 0; overflow: hidden; background: var(--ink); }
 .slide-inner.markdown-doc img { max-height: 60vh; width: auto; max-width: 100%; display: block; margin: 0.4em auto; }
 .slide-inner.markdown-doc pre { max-height: 56vh; overflow: auto; font-size: 0.72em; }
 .slide-inner.markdown-doc table { font-size: 0.78em; }
+.slide-sources-list { margin: 0; padding-inline-start: 1.4em; font-size: 0.86em; }
+.slide-sources-list li { margin: 0.45em 0; }
+.slide-source-href { color: var(--muted); font-size: 0.82em; word-break: break-all; }
 .slide-cover { text-align: center; }
 .slide-cover .slide-inner { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .slide-cover h1 { margin: 0 0 0.35em; color: var(--fg-primary); font-size: clamp(2.1rem, 4.6vw, 4.2rem); line-height: 1.12; letter-spacing: -0.02em; }

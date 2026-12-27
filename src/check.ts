@@ -136,6 +136,48 @@ function checkFrontmatter(raw: string, file: string, diagnostics: Diagnostic[]):
         hint: 'Use a YAML list of source entries.',
       });
     }
+    if (Array.isArray(data.sources)) {
+      const seenIds = new Set<string>();
+      data.sources.forEach((item, index) => {
+        if (typeof item === 'string') return;
+        if (!item || typeof item !== 'object' || Array.isArray(item)) {
+          diagnostics.push({
+            severity: 'warning',
+            code: 'INVALID_REPORT_METADATA',
+            file,
+            line: 1,
+            message: `Source entry #${index + 1} must be a string or object.`,
+            hint: 'Use a title/id/href object or a URL string.',
+          });
+          return;
+        }
+        const record = item as Record<string, unknown>;
+        if (typeof record.href === 'string' && isExternalUrl(record.href) && !isSafeScheme(record.href)) {
+          diagnostics.push({
+            severity: 'error',
+            code: 'UNSAFE_URL',
+            file,
+            line: 1,
+            message: `Unsafe source URL "${record.href}".`,
+            hint: 'Use an http(s), mailto, tel, relative, or anchor URL.',
+          });
+        }
+        if (typeof record.id === 'string' && record.id.trim()) {
+          const id = record.id.trim();
+          if (seenIds.has(id)) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'INVALID_REPORT_METADATA',
+              file,
+              line: 1,
+              message: `Duplicate source id "${id}".`,
+              hint: 'Give each cited source a unique id.',
+            });
+          }
+          seenIds.add(id);
+        }
+      });
+    }
     return data;
   } catch (error) {
     diagnostics.push({

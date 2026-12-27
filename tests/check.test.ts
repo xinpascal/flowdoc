@@ -127,4 +127,14 @@ describe('flowdoc check', () => {
     expect(broken).toHaveLength(1);
     expect(broken[0].message).toContain('[@source:missing]');
   });
+
+  it('validates source entry shape, URLs, and duplicate ids', () => {
+    const file = join(root, 'source-meta.md');
+    writeFileSync(file, '---\ntitle: Source Meta\nsources:\n  - id: dup\n    title: One\n    href: javascript:alert(1)\n  - id: dup\n    title: Two\n  - 42\n---\n\nBody.\n');
+    const result = checkInput(file);
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'UNSAFE_URL' && /source URL/.test(diagnostic.message))).toBe(true);
+    expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_REPORT_METADATA' && /Duplicate source id/.test(diagnostic.message))).toBe(true);
+    expect(result.diagnostics.some((diagnostic) => diagnostic.code === 'INVALID_REPORT_METADATA' && /Source entry #3/.test(diagnostic.message))).toBe(true);
+  });
 });

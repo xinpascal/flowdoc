@@ -123,4 +123,17 @@ describe('flowdoc slides', () => {
     expect(renderSlidesHtml(input, source).html).toContain('<html lang="zh-CN"');
     expect(renderSlidesHtml(input, source, { lang: 'ja' }).html).toContain('<html lang="ja"');
   });
+
+  it('renders a sources slide and resolves source citations', () => {
+    const input = join(root, 'sources.md');
+    const source = '---\ntitle: Sourced Deck\nsources:\n  - id: bench\n    title: Benchmark\n    href: https://example.com/bench\n  - id: logs\n    title: Logs\n---\n\n# Results\n\nSee [@source:bench] and [@source:logs].\n';
+    const rendered = renderSlidesHtml(input, source);
+    expect(rendered.slides).toBe(3);
+    expect(rendered.html).toContain('<a class="xref xref-source" href="#source-bench">[1]</a>');
+    expect(rendered.html).toContain('<a class="xref xref-source" href="#source-logs">[2]</a>');
+    expect(rendered.html).toContain('class="slide slide-sources"');
+    expect(rendered.html).toContain('<li id="source-bench"><span class="report-source-number">[1]</span> <a href="https://example.com/bench">Benchmark</a>');
+    expect(rendered.html).toContain('<li id="source-logs"><span class="report-source-number">[2]</span> Logs');
+    expect(rendered.html).toContain('target.closest');
+  });
 });

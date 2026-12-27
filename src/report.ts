@@ -11,7 +11,7 @@ import { parseDocFile, splitFrontmatter } from './markdown.js';
 import { Rasterizer } from './raster.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata, reportFooterText, type ReportMetadata } from './reportMeta.js';
-import { isRemoteUrl } from './sanitize.js';
+import { isRemoteUrl, isSafeLinkUrl } from './sanitize.js';
 import { sourceAnchorId } from './xrefs.js';
 import { resolveSiteThemes, themeCatalogCss, themeCss, type Theme, type ThemeEntry } from './themes.js';
 import type { ParsedDoc } from './types.js';
@@ -173,7 +173,7 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
           const label = escapeHtml(source.title || source.id || source.href || 'Source');
           const idAttr = source.id ? ` id="${escapeHtml(sourceAnchorId(source.id))}"` : '';
           const prefix = numberedSources ? `<span class="report-source-number">[${index + 1}]</span> ` : '';
-          const content = source.href ? `<a href="${escapeHtml(source.href)}">${label}</a>` : label;
+          const content = source.href && isSafeLinkUrl(source.href) ? `<a href="${escapeHtml(source.href)}">${label}</a>` : label;
           return `<li${idAttr}>${prefix}${content}</li>`;
         })
         .join('')}</ul></section>`

@@ -9,7 +9,9 @@ import { launchBrowser } from './browser.js';
 import { escapeHtml, renderMarkdownHtml, themePresetDots, themeToggleButton } from './html.js';
 import { collectHeadings, parseDocFile, splitFrontmatter } from './markdown.js';
 import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
+import { isSafeLinkUrl } from './sanitize.js';
 import { parseReportMetadata } from './reportMeta.js';
+import { sourceAnchorId } from './xrefs.js';
 import { resolveSiteThemes, themeCatalogCss } from './themes.js';
 import type { ParsedDoc } from './types.js';
 
@@ -156,6 +158,7 @@ ${agentParts.length > 0 ? `<p class="slide-meta">${escapeHtml(agentParts.join(' 
         headingIdPrefix: `slide-${index + 1}-`,
         allowRawHtml: options.allowRawHtml,
         blockRemoteImages: options.offline,
+        sources: meta.sources,
       }),
     }))
     .filter((slide) => !explicitTitle || slide.body.trim().length > 0);
@@ -167,7 +170,19 @@ ${slide.body}
 </div></section>`;
     })
     .join('\n');
-  const total = (explicitTitle ? 1 : 0) + renderedSlides.length;
+  const sourcesSlide = meta.sources?.length
+    ? `<section class="slide slide-sources"><div class="slide-inner markdown-doc"><h2>Sources</h2><ol class="slide-sources-list">${meta.sources
+        .map((source, index) => {
+          const label = escapeHtml(source.title || source.id || source.href || 'Source');
+          const idAttr = source.id ? ` id="${escapeHtml(sourceAnchorId(source.id))}"` : '';
+          const href = source.href && isSafeLinkUrl(source.href) ? source.href : undefined;
+          const body = href ? `<a href="${escapeHtml(href)}">${label}</a>` : label;
+          const hrefNote = href && source.title ? ` <span class="slide-source-href">${escapeHtml(href)}</span>` : '';
+          return `<li${idAttr}><span class="report-source-number">[${index + 1}]</span> ${body}${hrefNote}</li>`;
+        })
+        .join('')}</ol></div></section>`
+    : '';
+  const total = (explicitTitle ? 1 : 0) + renderedSlides.length + (sourcesSlide ? 1 : 0);
 
   const headScript = options.noScript
     ? ''
@@ -231,6 +246,18 @@ ${slide.body}
   document.querySelectorAll('[data-slide-prev]').forEach((button) => button.addEventListener('click', () => show(index - 1)));
   document.querySelectorAll('[data-slide-next]').forEach((button) => button.addEventListener('click', () => show(index + 1)));
   window.addEventListener('hashchange', () => { fromHash(); show(index, false); });
+  document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href^="#"]') : null;
+    if (!link) return;
+    const id = decodeURIComponent((link.getAttribute('href') || '').slice(1));
+    if (!id) return;
+    const target = document.getElementById(id);
+    const slide = target ? target.closest('.slide') : null;
+    if (slide) {
+      event.preventDefault();
+      show(slides.indexOf(slide));
+    }
+  });
   const dots = [...document.querySelectorAll('[data-theme-option]')];
   const applyPreset = (id, persist) => {
     if (!dots.some((dot) => dot.dataset.themeOption === id)) return;
@@ -285,6 +312,7 @@ ${options.noScript ? '' : `<div class="slides-tools">${themePresetDots(catalog.e
 <main class="slides-deck">
 ${cover}
 ${contentSlides}
+${sourcesSlide}
 </main>
 ${nav}
 ${deckScript}

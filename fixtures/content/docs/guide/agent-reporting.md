@@ -50,7 +50,7 @@ flowdoc slides ./deck.md --out ./deck.html
 flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme material-blue
 ```
 
-The HTML deck is self-contained and theme-aware with keyboard navigation, a progress bar, slide counter, and `F` fullscreen toggle. PDF output produces one 16:9 landscape page per slide. Report blocks, Mermaid diagrams, math, and local images work in slides too. Add `--manifest` to write a JSON manifest with deck metadata, options, and output hashes.
+The HTML deck is self-contained and theme-aware with keyboard navigation, a progress bar, slide counter, and `F` fullscreen toggle. PDF output produces one 16:9 landscape page per slide. Report blocks, Mermaid diagrams, math, and local images work in slides too. Front matter `sources` add an automatic Sources slide that `[@source:id]` citations link to. Add `--manifest` to write a JSON manifest with deck metadata, options, and output hashes.
 
 ## Custom block plugins
 
@@ -180,5 +180,5 @@ See [@fig:sample-illustration] for the layout and [@tab:migration-options] for t
 - `:::figure` wraps an image (or `src="..."` with optional `alt="..."`) and numbers it as `Figure N`.
 - `:::table` wraps a Markdown table and numbers it as `Table N`.
 - `id` is optional; without it a reference can use the number, such as `[@fig:2]`.
-- Front matter `sources` entries can define `id`s; cite them in the body as `[@source:id]` (or `[@src:id]`) to render a numbered link to the numbered Sources section.
+- Front matter `sources` entries can define `id`s; cite them in the body as `[@source:id]` (or `[@src:id]`) to render a numbered link to the numbered Sources section (and to the Sources slide in presentations). `flowdoc check` flags duplicate source ids and unsafe source URLs.
 - `flowdoc check` flags unresolved references (`BROKEN_XREF`) and duplicate ids (`DUPLICATE_XREF`); it also validates report `logo` paths/metadata types, warns on remote images, and exits non-zero on warnings when `--strict` is passed.
