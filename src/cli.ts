@@ -6,6 +6,7 @@ import { checkInput } from './check.js';
 import { diffReports, renderDiffHtml, renderDiffText } from './diff.js';
 import { initProject, listTemplates } from './init.js';
 import { startMcpServer } from './mcp.js';
+import { loadBlockPlugins } from './plugins.js';
 import { serveProject } from './serve.js';
 import { buildReport, type ReportFormat } from './report.js';
 import { buildSlides, type SlidesFormat } from './slides.js';
@@ -31,6 +32,7 @@ Options:
   --heading-numbers      Number headings automatically (also docs.config.json "headingNumbers": true)
   --playground           Generate a static Mermaid playground page (web output)
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
+  --plugin <file>        Load a custom block plugin module (repeatable)
   -h, --help             Show this help
 
 Report options:
@@ -114,11 +116,51 @@ function parseFormats(value: string): Array<'web' | 'pdf' | 'docx'> {
   return list as Array<'web' | 'pdf' | 'docx'>;
 }
 
+function extractPluginArgs(input: string[]): { args: string[]; plugins: string[] } {
+  const args: string[] = [];
+  const plugins: string[] = [];
+  for (let i = 0; i < input.length; i++) {
+    const arg = input[i];
+    if (arg === '--plugin') {
+      const value = input[++i];
+      if (value === undefined) throw new Error('Missing value for --plugin');
+      plugins.push(value);
+    } else if (arg.startsWith('--plugin=')) {
+      const value = arg.slice('--plugin='.length);
+      if (!value) throw new Error('Missing value for --plugin');
+      plugins.push(value);
+    } else {
+      args.push(arg);
+    }
+  }
+  return { args, plugins };
+}
+
 async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
+  const rawArgs = process.argv.slice(2);
+  if (rawArgs.length === 0 || rawArgs.includes('-h') || rawArgs.includes('--help')) {
     console.log(HELP);
     return;
+  }
+  let args: string[];
+  let pluginPaths: string[];
+  try {
+    const extracted = extractPluginArgs(rawArgs);
+    args = extracted.args;
+    pluginPaths = extracted.plugins;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+    return;
+  }
+  if (pluginPaths.length > 0) {
+    try {
+      await loadBlockPlugins(pluginPaths);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+      return;
+    }
   }
   const command = args.shift()!;
   if (command === 'mcp') {

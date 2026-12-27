@@ -1,6 +1,6 @@
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Paragraph, Table, TableCell, TableRow } from 'mdast';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, asXref, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
@@ -417,6 +417,31 @@ export function renderBlock(node: Nodes, doc: ParsedDoc, options?: RenderOptions
   const tabs = asTabs(node);
   if (tabs) return tabsHtml(tabs, doc, options);
   if (isToc(node)) return tocHtml(doc, options);
+  const pluginBlock = asPluginBlock(node);
+  if (pluginBlock) {
+    let childrenHtml: string | undefined;
+    const renderPluginChildren = (): string => {
+      if (childrenHtml === undefined) childrenHtml = pluginBlock.children.map((child) => renderBlock(child, doc, options)).join('');
+      return childrenHtml;
+    };
+    const plugin = getBlockPlugin(pluginBlock.kind);
+    if (!plugin) return `<div class="plugin-block plugin-${escapeHtml(pluginBlock.kind)}">${renderPluginChildren()}</div>`;
+    try {
+      return plugin.renderHtml({
+        kind: pluginBlock.kind,
+        attrs: pluginBlock.attrs,
+        get childrenHtml() {
+          return renderPluginChildren();
+        },
+        doc,
+        renderChildren: renderPluginChildren,
+        escapeHtml,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return `<pre class="report-error">Plugin "${escapeHtml(pluginBlock.kind)}" failed: ${escapeHtml(message)}</pre>`;
+    }
+  }
   switch (node.type) {
     case 'paragraph':
       return `<p>${renderInline((node as Paragraph).children as Nodes[], doc, options)}</p>`;

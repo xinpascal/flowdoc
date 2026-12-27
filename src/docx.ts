@@ -27,7 +27,7 @@ import { estimatePageNumbers } from 'docx/layout';
 import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Table as MdTable, TableCell as MdTableCell, TableRow as MdTableRow } from 'mdast';
 import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
-import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asReportBlock, asScript, asTabs, asXref, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
+import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
 import { renderChartSvg } from './chart.js';
 import { loadDataTable, type DataTable } from './dataTable.js';
@@ -492,6 +492,14 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
   const out: (Paragraph | Table)[] = [];
   for (const node of nodes) {
     if (isFootnoteDefinition(node)) continue;
+    const pluginBlock = asPluginBlock(node);
+    if (pluginBlock) {
+      const plugin = getBlockPlugin(pluginBlock.kind);
+      const label = pluginBlock.attrs.title || plugin?.label;
+      if (label) out.push(paragraph([textRun(ctx, label, { bold: true, color: ctx.style.primary, size: 22 })], { spacing: { before: 120, after: 80 } }));
+      out.push(...(await blockChildren(pluginBlock.children, ctx, listDepth)));
+      continue;
+    }
     const report = asReportBlock(node);
     if (report) {
       if (report.kind === 'figure') {

@@ -1,6 +1,6 @@
 # Flowdoc Agent Report 设计方案（Draft）
 
-> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用、审阅/审批回传、版本 diff、raw HTML 默认清理与 `--allow-raw-html`、报告 CSP/`--no-script`、报告目录导航、输出 manifest、品牌字段（organization/logo/footer）、Slides 输出、progress/heatmap 图表初版已实现）
+> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用、审阅/审批回传、版本 diff、raw HTML 默认清理与 `--allow-raw-html`、报告 CSP/`--no-script`、报告目录导航、输出 manifest、品牌字段（organization/logo/footer）、Slides 输出、progress/heatmap 图表、自定义 block 插件 API 初版已实现）
 > 目标：让 Agent 把 Markdown 变成专家可以直接阅读、审阅、决策和归档的报告；HTML、PDF、DOCX 共用同一份内容模型，并保持现有 `flowdoc build` 文档站能力兼容。
 
 ## 1. 愿景与边界
@@ -248,6 +248,7 @@ sources:
 | Version diff | `flowdoc diff <old> <new>` | 元数据/区块/行级 diff，自包含 HTML | 复用 HTML/文本 |
 | Branding | `organization` / `logo` / `footer` | 封面 Logo/组织名 + 页脚 | 封面/页脚 + DOCX Logo |
 | Slides | `flowdoc slides` + `---` 分页 | 自包含 HTML 演示（键盘导航/进度） | 16:9 横向 PDF |
+| Plugin blocks | `--plugin <file.mjs>` + `:::kind` | 注册 `renderHtml`，支持属性/子 Markdown | label/title + 子内容降级 |
 
 首批建议只实现：
 

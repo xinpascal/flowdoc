@@ -51,6 +51,10 @@ flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme material-blu
 
 The HTML deck is self-contained and theme-aware with keyboard navigation, a progress bar, slide counter, and `F` fullscreen toggle. PDF output produces one 16:9 landscape page per slide. Report blocks, Mermaid diagrams, math, and local images work in slides too.
 
+## Custom block plugins
+
+Custom `:::kind` containers can be added with `--plugin ./plugins/callout.mjs` (available on `build`, `report`, `slides`, `serve`, `check`, and `mcp`). A plugin module exports a plugin or an array of plugins, each with a unique `name` and a `renderHtml({ attrs, childrenHtml, escapeHtml })` function. The block body is parsed as normal Markdown, so links inside it are checked and figures/xrefs still work. DOCX output falls back to the optional plugin `label` / `attrs.title` plus the rendered body.
+
 ## Templates and preview
 
 ```shell

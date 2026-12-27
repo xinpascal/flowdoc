@@ -66,6 +66,54 @@ export interface XrefNode {
   id: string;
 }
 
+export interface PluginBlockNode {
+  type: 'plugin-block';
+  kind: string;
+  attrs: Record<string, string>;
+  children: Nodes[];
+}
+
+export interface PluginBlockContext {
+  kind: string;
+  attrs: Record<string, string>;
+  childrenHtml: string;
+  doc: unknown;
+  renderChildren?: () => string;
+  escapeHtml: (value: string) => string;
+}
+
+export interface BlockPlugin {
+  name: string;
+  label?: string;
+  renderHtml(context: PluginBlockContext): string;
+}
+
+const PLUGIN_BLOCKS = new Map<string, BlockPlugin>();
+const RESERVED_PLUGIN_NAMES = new Set([
+  'note', 'tip', 'important', 'warning', 'caution', 'tabs', 'summary', 'status', 'metrics', 'actions', 'decision',
+  'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table', 'toc',
+]);
+
+export function registerBlockPlugin(plugin: BlockPlugin): void {
+  const name = plugin.name?.trim().toLowerCase();
+  if (!name || !/^[a-z][a-z0-9-]*$/.test(name)) throw new Error('Plugin block name must start with a letter and contain only letters, digits, or hyphens.');
+  if (RESERVED_PLUGIN_NAMES.has(name)) throw new Error(`Plugin block name "${name}" conflicts with a built-in block.`);
+  if (typeof plugin.renderHtml !== 'function') throw new Error(`Plugin block "${name}" must define renderHtml(context).`);
+  PLUGIN_BLOCKS.set(name, { ...plugin, name });
+}
+
+export function unregisterBlockPlugin(name: string): void {
+  PLUGIN_BLOCKS.delete(name.trim().toLowerCase());
+}
+
+export function getBlockPlugin(name: string): BlockPlugin | undefined {
+  return PLUGIN_BLOCKS.get(name.trim().toLowerCase());
+}
+
+export function isPluginBlockName(name: string): boolean {
+  return PLUGIN_BLOCKS.has(name.trim().toLowerCase());
+}
+
 export const ADMONITION_KINDS: AdmonitionKind[] = ['note', 'tip', 'important', 'warning', 'caution'];
 
 export const ADMONITION_LABELS: Record<AdmonitionKind, string> = {
@@ -112,6 +160,10 @@ export function asXref(node: Nodes): XrefNode | undefined {
   return (node as { type: string }).type === 'xref' ? (node as unknown as XrefNode) : undefined;
 }
 
+export function asPluginBlock(node: Nodes): PluginBlockNode | undefined {
+  return (node as { type: string }).type === 'plugin-block' ? (node as unknown as PluginBlockNode) : undefined;
+}
+
 export function collectBadges(node: Nodes): string[] {
   const badge = asBadge(node);
   if (badge) return [badge.value];
@@ -124,8 +176,19 @@ export function collectBadges(node: Nodes): string[] {
 }
 
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
-const CONTAINER_OPEN = /^\s{0,3}:::\s*(note|tip|important|warning|caution|tabs|summary|status|metrics|actions|decision|details|evidence|datatable|chart|risk|assumption|limitation|figure|table)(?:\s+(.*?))?\s*$/i;
+const CONTAINER_OPEN = /^\s{0,3}:::\s*([a-zA-Z][\w-]*)(?:\s+(.*?))?\s*$/;
+const BUILTIN_CONTAINERS = new Set([
+  'note', 'tip', 'important', 'warning', 'caution', 'tabs', 'summary', 'status', 'metrics', 'actions', 'decision',
+  'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table',
+]);
 const REPORT_BLOCKS = new Set(['summary', 'status', 'metrics', 'actions', 'decision', 'details', 'evidence', 'datatable', 'chart', 'risk', 'assumption', 'limitation', 'figure', 'table']);
+
+function containerOpen(line: string): RegExpMatchArray | undefined {
+  const match = line.match(CONTAINER_OPEN);
+  if (!match) return undefined;
+  const kind = match[1].toLowerCase();
+  return BUILTIN_CONTAINERS.has(kind) || isPluginBlockName(kind) ? match : undefined;
+}
 const CONTAINER_CLOSE = /^\s{0,3}:::\s*$/;
 const TAB_HEADING = /^\s*===\s+(.+?)\s*$/;
 
@@ -299,12 +362,12 @@ export function preprocessExtensions(
       if (!(trimmed.length > 2 && trimmed.endsWith('$$'))) displayMath = true;
       continue;
     }
-    const open = line.match(CONTAINER_OPEN);
+    const open = containerOpen(line);
     if (!open) {
       out.push(protectInlineLine(line, inline, nextInline));
       continue;
     }
-    const kind = open[1].toLowerCase() as AdmonitionKind | 'tabs' | ReportBlockKind;
+    const kind = open[1].toLowerCase() as AdmonitionKind | 'tabs' | ReportBlockKind | string;
     const title = cleanTitle(open[2]);
     const body: string[] = [];
     let depth = 1;
@@ -329,7 +392,7 @@ export function preprocessExtensions(
         body.push(inner);
         continue;
       }
-      if (CONTAINER_OPEN.test(inner)) depth++;
+      if (containerOpen(inner)) depth++;
       body.push(inner);
     }
     index = cursor;
@@ -340,6 +403,16 @@ export function preprocessExtensions(
         children: parse(tab.lines.join('\n')).children as Nodes[],
       }));
       node = { type: 'tabs', tabs: panels } as unknown as Nodes;
+    } else if (isPluginBlockName(kind)) {
+      const attrs = parseAttributes(open[2]);
+      const title = cleanTitle(open[2]);
+      if (title && !(open[2] ?? '').includes('=')) attrs.title = title;
+      node = {
+        type: 'plugin-block',
+        kind,
+        attrs,
+        children: parse(body.join('\n')).children as Nodes[],
+      } as unknown as Nodes;
     } else if (REPORT_BLOCKS.has(kind)) {
       const attrs = parseAttributes(open[2]);
       if (kind === 'status' && !attrs.state && title) attrs.state = title;
@@ -422,7 +495,7 @@ function transformChildren(children: Nodes[], blocks: Map<string, Nodes>): void 
         continue;
       }
     }
-    if ((child as { type: string }).type === 'admonition' || (child as { type: string }).type === 'tabs' || (child as { type: string }).type === 'toc' || (child as { type: string }).type === 'report-block') {
+    if ((child as { type: string }).type === 'admonition' || (child as { type: string }).type === 'tabs' || (child as { type: string }).type === 'toc' || (child as { type: string }).type === 'report-block' || (child as { type: string }).type === 'plugin-block') {
       continue;
     }
     if ('children' in child && Array.isArray(child.children)) transformChildren(child.children as Nodes[], blocks);

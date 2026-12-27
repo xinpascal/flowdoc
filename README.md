@@ -167,6 +167,7 @@ flowdoc build <input> [options]
   --heading-numbers      Number headings automatically
   --playground           Generate a static Mermaid playground page (web output)
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
+  --plugin <file>        Load a custom block plugin module (repeatable)
   -h, --help             Show help
 
 flowdoc check <input> [--json]
@@ -329,6 +330,42 @@ flowdoc diff report.v1.md report.v2.md --json
 - `--out changes.html` writes a self-contained, theme-aware HTML diff page
 - `--out changes.json` (or `--json`) returns structured metadata changes, stats, report-block changes, and numbered hunks
 - unchanged reports report `No changes.` and `"identical": true`
+
+### Custom block plugins
+
+Pass `--plugin <file.mjs>` (repeatable) to `build`, `report`, `slides`, `serve`, `check`, or `mcp` to extend flowdoc with custom `:::kind` containers:
+
+```js
+// plugins/callout.mjs
+export default [
+  {
+    name: 'callout',
+    label: 'Callout', // optional label used by DOCX fallback
+    renderHtml({ attrs, childrenHtml, escapeHtml }) {
+      return `<aside class="callout callout-${escapeHtml(attrs.tone ?? 'info')}">` +
+        `<strong>${escapeHtml(attrs.title ?? 'Callout')}</strong>${childrenHtml}</aside>`;
+    },
+  },
+];
+```
+
+```markdown
+:::callout tone="warn" title="Heads up"
+Markdown **inside** the block is rendered normally.
+:::
+```
+
+```sh
+flowdoc report ./report.md --out ./report.html --plugin ./plugins/callout.mjs
+flowdoc build ./content --out ./dist --plugin ./plugins/callout.mjs
+flowdoc check ./report.md --plugin ./plugins/callout.mjs --json
+```
+
+- plugin container bodies support normal Markdown, nested blocks, links (validated by `check`), images, Mermaid, and math
+- attributes are parsed from the opening line (`key="value"`), and a plain opening title becomes `attrs.title`
+- plugin HTML is rendered in HTML/PDF/slides; DOCX renders the optional `label`/`attrs.title` followed by the block body
+- if a plugin was registered during parsing but is unavailable at render time, flowdoc falls back to rendering the block children inside a plain `plugin-block` wrapper
+- plugin modules are trusted local JavaScript; only load plugins you reviewed, and use `escapeHtml` when interpolating attributes/content
 
 ### Slides
 
