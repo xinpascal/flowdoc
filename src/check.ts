@@ -471,7 +471,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean } = 
               file,
               ...at(node),
               message: chart.error,
-              hint: 'Use bar, line, or pie and ensure the selected columns contain numeric values.',
+              hint: 'Use bar, line, pie, progress, or heatmap and ensure the selected columns contain numeric values.',
             });
           }
         }

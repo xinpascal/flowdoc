@@ -35,7 +35,7 @@ function color(index: number): string {
 function findByColumn(table: DataTable, name: string | undefined, fallback?: number): number {
   if (!name) return fallback ?? -1;
   const index = table.columns.findIndex((column) => column === name || column.toLowerCase() === name.toLowerCase());
-  return index >= 0 ? index : fallback ?? -1;
+  return index >= 0 ? index : -1;
 }
 
 function resolveSeries(table: DataTable, options: ChartOptions): { labels: string[]; values: number[]; suffix: string } | { error: string } {
@@ -150,14 +150,99 @@ function pieChart(labels: string[], values: number[], suffix: string, width: num
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="pie chart" style="font-family:var(--font-sans, sans-serif)">${parts.join('')}</svg>`;
 }
 
+function progressChart(labels: string[], values: number[], suffix: string, width: number, height: number): string {
+  const labelWidth = Math.min(190, width * 0.32);
+  const valueWidth = 66;
+  const trackX = labelWidth + 10;
+  const trackWidth = Math.max(40, width - trackX - valueWidth - 16);
+  const rowHeight = 34;
+  const barHeight = 14;
+  const scale = values.every((value) => value >= 0 && value <= 100) ? 100 : Math.max(1, ...values.map((value) => Math.abs(value)));
+  const parts: string[] = [];
+  labels.forEach((label, index) => {
+    const value = values[index] ?? 0;
+    const y = 16 + index * rowHeight;
+    const ratio = Math.max(0, Math.min(1, value / scale));
+    const short = label.length > 24 ? `${label.slice(0, 23)}…` : label;
+    parts.push(`<text x="4" y="${(y + barHeight - 2).toFixed(1)}" font-size="12" fill="var(--fg-secondary, #1f1f1f)">${escapeXml(short)}</text>`);
+    parts.push(`<rect x="${trackX.toFixed(1)}" y="${y.toFixed(1)}" width="${trackWidth.toFixed(1)}" height="${barHeight}" rx="7" fill="var(--line, #e5e5e5)" />`);
+    if (ratio > 0) {
+      parts.push(`<rect x="${trackX.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2, trackWidth * ratio).toFixed(1)}" height="${barHeight}" rx="7" fill="${color(0)}" />`);
+    }
+    parts.push(`<text x="${(width - 4).toFixed(1)}" y="${(y + barHeight - 2).toFixed(1)}" text-anchor="end" font-size="12" font-weight="600" fill="var(--fg-secondary, #1f1f1f)">${escapeXml(formatTick(value, suffix))}</text>`);
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.max(height, 28 + labels.length * rowHeight)}" viewBox="0 0 ${width} ${Math.max(height, 28 + labels.length * rowHeight)}" role="img" aria-label="progress chart" style="font-family:var(--font-sans, sans-serif)">${parts.join('')}</svg>`;
+}
+
+function heatmapChart(table: DataTable, options: ChartOptions, width: number, height: number): { svg?: string; height: number; error?: string } {
+  const labelIndex = findByColumn(table, options.x, 0);
+  if (labelIndex < 0) return { height, error: `Chart x column not found: ${options.x}` };
+  const columnIndexes = table.columns.map((_, index) => index).filter((index) => index !== labelIndex && table.rows.some((row) => parseNumber(row[index] ?? '') !== undefined));
+  if (columnIndexes.length === 0) return { height, error: 'Heatmap requires at least one numeric column.' };
+  const rowLabelWidth = Math.min(160, width * 0.26);
+  const gap = 3;
+  const cellWidth = Math.max(24, (width - rowLabelWidth - 14) / columnIndexes.length);
+  const cellHeight = 32;
+  const rows = table.rows.length;
+  const computedHeight = Math.max(height, 42 + rows * (cellHeight + gap) + 8);
+  const cells: Array<{ row: number; column: number; value: number; text: string }> = [];
+  let min = Infinity;
+  let max = -Infinity;
+  table.rows.forEach((row, rowIndex) => {
+    columnIndexes.forEach((columnIndex, columnPosition) => {
+      const raw = row[columnIndex] ?? '';
+      const value = parseNumber(raw);
+      if (value === undefined) return;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+      cells.push({ row: rowIndex, column: columnPosition, value, text: raw.trim() });
+    });
+  });
+  const range = max - min || 1;
+  const parts: string[] = [];
+  columnIndexes.forEach((columnIndex, columnPosition) => {
+    const label = table.columns[columnIndex] ?? '';
+    const short = label.length > 12 ? `${label.slice(0, 11)}…` : label;
+    const x = rowLabelWidth + 8 + columnPosition * cellWidth + cellWidth / 2;
+    parts.push(`<text x="${x.toFixed(1)}" y="18" text-anchor="middle" font-size="11" fill="var(--muted, #6e6e6e)">${escapeXml(short)}</text>`);
+  });
+  table.rows.forEach((row, rowIndex) => {
+    const label = row[labelIndex] ?? '';
+    const short = label.length > 22 ? `${label.slice(0, 21)}…` : label;
+    const y = 30 + rowIndex * (cellHeight + gap);
+    parts.push(`<text x="4" y="${(y + cellHeight / 2 + 4).toFixed(1)}" font-size="11" fill="var(--fg-secondary, #1f1f1f)">${escapeXml(short)}</text>`);
+  });
+  for (const cell of cells) {
+    const normalized = (cell.value - min) / range;
+    const opacity = (0.12 + normalized * 0.78).toFixed(2);
+    const x = rowLabelWidth + 8 + cell.column * cellWidth;
+    const y = 30 + cell.row * (cellHeight + gap);
+    const textFill = normalized > 0.58 ? '#ffffff' : 'var(--fg-secondary, #1f1f1f)';
+    parts.push(`<rect x="${(x + gap / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(4, cellWidth - gap).toFixed(1)}" height="${cellHeight}" rx="4" fill="${color(0)}" fill-opacity="${opacity}" />`);
+    parts.push(`<text x="${(x + cellWidth / 2).toFixed(1)}" y="${(y + cellHeight / 2 + 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="${textFill}">${escapeXml(cell.text.length > 10 ? `${cell.text.slice(0, 9)}…` : cell.text)}</text>`);
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${computedHeight}" viewBox="0 0 ${width} ${computedHeight}" role="img" aria-label="heatmap chart" style="font-family:var(--font-sans, sans-serif)">${parts.join('')}</svg>`;
+  return { svg, height: computedHeight };
+}
+
 export function renderChartSvg(table: DataTable, options: ChartOptions = {}): ChartResult {
   const type = (options.type ?? 'bar').trim().toLowerCase();
-  if (type !== 'bar' && type !== 'line' && type !== 'pie') {
-    return { width: 0, height: 0, error: `Unsupported chart type "${options.type}". Use bar, line, or pie.` };
+  if (type !== 'bar' && type !== 'line' && type !== 'pie' && type !== 'progress' && type !== 'heatmap') {
+    return { width: 0, height: 0, error: `Unsupported chart type "${options.type}". Use bar, line, pie, progress, or heatmap.` };
+  }
+  const width = options.width && options.width > 0 ? options.width : 640;
+  if (type === 'heatmap') {
+    const height = options.height && options.height > 0 ? options.height : 260;
+    const heatmap = heatmapChart(table, options, width, height);
+    if (heatmap.error) return { width, height, error: heatmap.error };
+    return { width, height: heatmap.height, svg: heatmap.svg };
   }
   const series = resolveSeries(table, options);
   if ('error' in series) return { width: 0, height: 0, error: series.error };
-  const width = options.width && options.width > 0 ? options.width : 640;
+  if (type === 'progress') {
+    const height = options.height && options.height > 0 ? options.height : Math.max(96, 28 + series.labels.length * 34);
+    return { width, height, svg: progressChart(series.labels, series.values, series.suffix, width, height) };
+  }
   const height = options.height && options.height > 0 ? options.height : (type === 'pie' ? 340 : 320);
   if (type === 'pie') {
     const svg = pieChart(series.labels, series.values, series.suffix, width, height);

@@ -24,10 +24,31 @@ describe('chart renderer', () => {
     expect(pie.svg).toContain('Alpha · 12');
   });
 
+  it('renders progress bars and heatmaps', () => {
+    const progressTable = parseDataTable('task,done\nTests,82%\nDocs,54%\nReview,20%\n', '.csv').table!;
+    const progress = renderChartSvg(progressTable, { type: 'progress' });
+    expect(progress.error).toBeUndefined();
+    expect(progress.svg).toContain('aria-label="progress chart"');
+    expect(progress.svg).toContain('Tests');
+    expect(progress.svg).toContain('82%');
+    expect((progress.svg!.match(/<rect/g) ?? []).length).toBeGreaterThanOrEqual(6);
+
+    const heatTable = parseDataTable('region,Q1,Q2,Q3\nNorth,12,30,18\nSouth,22,8,40\n', '.csv').table!;
+    const heatmap = renderChartSvg(heatTable, { type: 'heatmap' });
+    expect(heatmap.error).toBeUndefined();
+    expect(heatmap.svg).toContain('aria-label="heatmap chart"');
+    expect(heatmap.svg).toContain('North');
+    expect(heatmap.svg).toContain('Q2');
+    expect(heatmap.svg).toContain('fill-opacity');
+    expect(heatmap.height).toBeGreaterThan(0);
+  });
+
   it('reports invalid chart options and data', () => {
     expect(renderChartSvg(table, { type: 'radar' }).error).toMatch(/Unsupported chart type/);
     expect(renderChartSvg(table, { type: 'bar', y: 'missing' }).error).toMatch(/not found/);
     const textOnly = parseDataTable('name,note\nA,hello\n', '.csv').table!;
     expect(renderChartSvg(textOnly, { type: 'bar' }).error).toMatch(/No numeric column/);
+    expect(renderChartSvg(textOnly, { type: 'heatmap' }).error).toMatch(/numeric column/);
+    expect(renderChartSvg(table, { type: 'heatmap', x: 'missing' }).error).toMatch(/not found/);
   });
 });

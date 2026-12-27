@@ -301,7 +301,7 @@ See [@fig:architecture] and [@tab:options].
 
 `datatable` loads CSV, TSV, or JSON data relative to the Markdown file and renders a sortable table in HTML. JSON supports an array of objects, an array of arrays, or `{ "columns": [...], "rows": [...] }`.
 
-`chart` renders lightweight inline SVG charts from the same data sources with `type="bar"`, `type="line"`, or `type="pie"`; `x` and `y` select columns and default to the first label column and first numeric column. DOCX embeds a rasterized version of the chart.
+`chart` renders lightweight inline SVG charts from the same data sources with `type="bar"`, `type="line"`, `type="pie"`, `type="progress"`, or `type="heatmap"`; `x` and `y` select columns and default to the first label column and first numeric column. `progress` draws horizontal percentage/current-value bars per row; `heatmap` uses the first column as row labels and every remaining numeric column as a colored cell. DOCX embeds a rasterized version of the chart.
 
 `figure` and `table` number captioned figures and tables automatically (`Figure 1`, `Table 1`, ...). Give them an `id` to reference them from anywhere in the report with `[@fig:id]` or `[@tab:id]`; without an `id`, the reference uses the number (`[@fig:2]`). `figure` accepts either a nested Markdown image or `src="..."` plus optional `alt="..."`. Tables can also use `caption="..."` directly; cross-references become clickable links in HTML and plain `Figure N` / `Table N` text in PDF/DOCX. `flowdoc check` reports `BROKEN_XREF` for unresolved references and `DUPLICATE_XREF` for repeated explicit ids.
 
