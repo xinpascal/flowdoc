@@ -13,6 +13,7 @@ import { renderPlaygroundHtml } from './playground.js';
 import { Rasterizer } from './raster.js';
 import { docsRoot, loadSite } from './site.js';
 import type { BuildOptions, ParsedDoc } from './types.js';
+import { VERSION } from './version.js';
 
 function copyContentAssets(from: string, to: string, skip: Set<string> = new Set()): void {
   if (!existsSync(from)) return;
@@ -76,7 +77,7 @@ function writeBuildManifest(options: BuildOptions, site: ReturnType<typeof loadS
   const outputFiles = manifestEntries(out, undefined, new Set(['manifest.json']));
   const manifest = {
     tool: 'flowdoc',
-    version: '0.2.0',
+    version: VERSION,
     input: { path: basename(resolve(options.input)), files: inputFiles },
     options: {
       title: site.title,

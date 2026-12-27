@@ -15,6 +15,7 @@ import { isRemoteUrl, isSafeLinkUrl } from './sanitize.js';
 import { sourceAnchorId } from './xrefs.js';
 import { resolveSiteThemes, themeCatalogCss, themeCss, type Theme, type ThemeEntry } from './themes.js';
 import type { ParsedDoc } from './types.js';
+import { VERSION } from './version.js';
 
 const asset = (name: string): string => readFileSync(fileURLToPath(new URL(`../assets/${name}`, import.meta.url)), 'utf8');
 
@@ -344,7 +345,7 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
     manifestPath = `${base}.manifest.json`;
     manifest = {
       tool: 'flowdoc',
-      version: '0.2.0',
+      version: VERSION,
       input: { path: basename(inputPath), bytes: Buffer.byteLength(raw), sha256: sha256(raw) },
       metadata: prepared.meta,
       options: {

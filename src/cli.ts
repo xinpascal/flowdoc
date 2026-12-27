@@ -7,11 +7,12 @@ import { diffReports, renderDiffHtml, renderDiffText } from './diff.js';
 import { initProject, listTemplates } from './init.js';
 import { startMcpServer } from './mcp.js';
 import { loadBlockPlugins } from './plugins.js';
+import { VERSION } from './version.js';
 import { serveProject } from './serve.js';
 import { buildReport, type ReportFormat } from './report.js';
 import { buildSlides, type SlidesFormat } from './slides.js';
 
-const HELP = `flowdoc — convert a Markdown docs directory to a static site, PDF, and DOCX
+const HELP = `flowdoc ${VERSION} — convert a Markdown docs directory to a static site, PDF, and DOCX
 
 Usage:
   flowdoc build <input> [options]
@@ -22,6 +23,7 @@ Usage:
   flowdoc serve <input-dir> [options]
   flowdoc init <dir> --template <name>
   flowdoc mcp
+  flowdoc --version
 
 Options:
   -o, --out <dir>        Output directory (default: ./dist)
@@ -160,6 +162,10 @@ function extractPluginArgs(input: string[]): { args: string[]; plugins: string[]
 
 async function main(): Promise<void> {
   const rawArgs = process.argv.slice(2);
+  if (rawArgs.includes('-v') || rawArgs.includes('--version')) {
+    console.log(`flowdoc ${VERSION}`);
+    return;
+  }
   if (rawArgs.length === 0 || rawArgs.includes('-h') || rawArgs.includes('--help')) {
     console.log(HELP);
     return;

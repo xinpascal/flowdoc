@@ -9,8 +9,7 @@ import { getTemplate, listTemplates } from './init.js';
 import { buildReport, type ReportFormat } from './report.js';
 import { serveProject, type ServeHandle } from './serve.js';
 import { buildSlides, type SlidesFormat } from './slides.js';
-
-const VERSION = '0.2.0';
+import { VERSION } from './version.js';
 
 interface ActivePreview {
   handle: ServeHandle;

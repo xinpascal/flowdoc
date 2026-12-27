@@ -2,7 +2,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { checkInput } from '../src/check.js';
 import { initProject, listTemplates } from '../src/init.js';
+import { buildReport } from '../src/report.js';
 
 const root = mkdtempSync(join(tmpdir(), 'flowdoc-init-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -47,5 +49,16 @@ describe('flowdoc init', () => {
     expect(() => initProject({ target, template: 'decision-memo' })).toThrow(/already exists/);
     expect(() => initProject({ target, template: 'decision-memo', force: true })).not.toThrow();
     expect(() => initProject({ target, template: 'not-a-template' })).toThrow(/Unknown template/);
+  });
+
+  it('scaffolds every template so it passes check and renders HTML', async () => {
+    for (const template of listTemplates()) {
+      const target = join(root, `render-${template.name}`);
+      initProject({ target, template: template.name });
+      const report = join(target, 'report.md');
+      expect(checkInput(report).diagnostics, template.name).toEqual([]);
+      const rendered = await buildReport({ input: report, out: join(root, `out-${template.name}`, 'report.html') });
+      expect(readFileSync(rendered.output, 'utf8')).toContain('<!doctype html>');
+    }
   });
 });

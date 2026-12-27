@@ -181,6 +181,8 @@ Command-line options override `docs.config.json`. `docs.config.json` is not copi
 ### CLI options
 
 ```text
+flowdoc --version
+
 flowdoc build <input> [options]
 
   -o, --out <dir>        Output directory (default: ./dist)

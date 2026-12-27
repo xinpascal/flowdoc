@@ -35,6 +35,7 @@ export {
 } from './slides.js';
 export type { BuildOptions, HeadingInfo, ParsedDoc, SiteModel } from './types.js';
 export { resolveSiteThemes, themeCss, type ResolvedSiteThemes, type Theme, type ThemeEntry } from './themes.js';
+export { VERSION } from './version.js';
 
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
