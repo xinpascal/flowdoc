@@ -46,7 +46,7 @@ See [Agent reporting](./agents/agent-reporting.md), [Report blocks](./blocks/rep
 - [Markdown extensions](./markdown/extensions.md) — non-standard syntax added by flowdoc.
 - [Mermaid support](./mermaid/support.md) — examples for every supported Mermaid diagram type.
 - [Examples and workflows](./agents/overview.md) — embedding flowdoc in simple and complex agent loops.
-- [Blocks overview](./blocks/overview.md) — built-in report blocks and the custom block plugin SDK.
+- [Blocks overview](./blocks/overview.md) — blocks, plugins, Block SDK, and solution-pack concepts.
 - [Agent reporting](./agents/agent-reporting.md) — overall workflow, front matter, branding, slides, review, and safety options.
 - [Report blocks](./blocks/report-blocks.md) — reference and rendered examples for blocks, charts, figures, and citations.
 - [Agent integration](./agents/agent-integration.md) — end-to-end agent workflow, MCP tools, templates, and output manifests.

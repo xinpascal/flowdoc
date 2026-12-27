@@ -410,9 +410,9 @@ flowdoc diff report.v1.md report.v2.md --json
 - `--out changes.json` (or `--json`) returns structured metadata changes, stats, report-block changes, and numbered hunks
 - unchanged reports report `No changes.` and `"identical": true`
 
-### Custom block plugins
+### Block SDK and custom block plugins
 
-Pass `--plugin <file.mjs>` (repeatable) to `build`, `report`, `slides`, `serve`, `check`, or `mcp` to extend flowdoc with custom `:::kind` containers:
+A **block** is a semantic content unit in Markdown; a **plugin** is the JavaScript package that registers custom blocks. Pass `--plugin <file.mjs>` (repeatable) to `build`, `report`, `slides`, `serve`, `check`, or `mcp` to extend flowdoc with custom `:::kind` containers:
 
 ```js
 // plugins/callout.mjs

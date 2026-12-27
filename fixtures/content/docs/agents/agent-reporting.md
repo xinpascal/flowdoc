@@ -137,7 +137,7 @@ flowdoc slides ./deck.md --out ./deck-out --format html,pdf --theme material-blu
 
 ## Custom blocks
 
-For custom `:::kind` containers, plugin modules, and the Block SDK contract, see [Custom block plugins](../blocks/custom-blocks.md).
+For custom `:::kind` containers, plugin modules, and the Block SDK contract, see [Custom block plugins](../blocks/sdk.md).
 
 ## Templates and preview
 

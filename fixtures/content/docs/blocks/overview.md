@@ -1,24 +1,30 @@
 ---
 title: Blocks overview
-description: Built-in report blocks, custom block plugins, and the Block SDK for reusable report components.
+description: Understand blocks, plugins, the Block SDK, block kits, and solution packs in flowdoc.
 order: 1
 ---
 
-Blocks are the reusable content units of a flowdoc report. They let an author describe **what a section means** (status, summary, metrics, decision, risk, evidence, figure, chart…), and let flowdoc render it consistently across HTML, PDF, DOCX, and slides.
+A **Block** is a reusable semantic content unit in a flowdoc document. Blocks let an author describe *what a section means* (status, summary, metrics, decision, risk, evidence, figure, chart…) and let flowdoc render it consistently across HTML, PDF, DOCX, and slides.
 
-## Two layers of blocks
-
-| Layer | What it is | Where to start |
-| --- | --- | --- |
-| Built-in report blocks | `:::status`, `:::summary`, `:::metrics`, `:::actions`, `:::decision`, `:::details`, `:::evidence`, `:::datatable`, `:::chart`, `:::risk`, `:::figure`, `:::table`, and others built into flowdoc | [Report blocks reference](./report-blocks.md) |
-| Custom block plugins (Block SDK) | Your own `:::kind` containers rendered with JavaScript, loaded with `--plugin` | [Custom block plugins](./custom-blocks.md) |
+## Concept hierarchy
 
 ```mermaid
 flowchart LR
-  A["Markdown +<br/>:::block"] --> B["flowdoc report<br/>/ slides"]
-  B --> C["HTML / PDF<br/>/ DOCX"]
-  D["Custom block<br/>plugin"] --> B
+  A["Block<br/>content unit"] --> B["Plugin<br/>code package"]
+  B --> C["Block Kit<br/>curated blocks"]
+  C --> D["Solution Pack<br/>scenario bundle"]
 ```
+
+| Concept | Role | Status | Where to start |
+| --- | --- | --- | --- |
+| **Block** | Author-facing semantic unit written as `:::kind` with attributes and a render contract | Available: built-in report blocks + custom blocks | [Report blocks reference](./report-blocks.md) |
+| **Plugin** | Developer-facing JavaScript package loaded with `--plugin`; currently registers one or more custom blocks | Available | [Block SDK and plugins](./sdk.md) |
+| **Block SDK** | Contract, schema, helpers, preview, and testing conventions for authoring blocks and plugins | Minimal plugin contract available; richer SDK helpers/schema planned | [Block SDK and plugins](./sdk.md) |
+| **Block Kit** | Curated official set of common high-value blocks distributed together | Incremental / planned | Built-in [report blocks](./report-blocks.md) today |
+| **Solution Pack** | Scenario bundle combining blocks/plugins, templates, theme, review conventions, agent guidance, and CI scripts | Planned | [Solution packs](./solution-packs.md) |
+| **Registry / marketplace** | Future discovery and distribution layer over plugins and packs; not part of the current build pipeline | Future | Local plugins remain explicit and trusted today |
+
+Blocks vs plugins in one sentence: **a block is what the document uses; a plugin is the code package that supplies custom blocks.** Built-in blocks do not require a plugin.
 
 ## How blocks fit into a report
 
@@ -43,6 +49,7 @@ flowchart LR
 ## Related
 
 - [Report blocks reference](./report-blocks.md)
-- [Custom block plugins](./custom-blocks.md)
+- [Block SDK and plugins](./sdk.md)
+- [Solution packs](./solution-packs.md)
 - [Agent reporting](../agents/agent-reporting.md)
 - [Examples and workflows](../agents/overview.md)
