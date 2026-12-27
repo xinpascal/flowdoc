@@ -83,6 +83,7 @@ describe('Markdown extensions', () => {
 
   it('renders file cards with type, filename, and size', () => {
     const { html } = render(':file[docs.pdf](../docs.pdf){size="1.9 MB"}\n\n:file[docs.docx](../docs.docx)\n');
+    expect(html).toContain('class="file-grid"');
     expect(html).toContain('class="file-card file-card-pdf"');
     expect(html).toContain('<span class="file-card-icon" aria-hidden="true">PDF</span>');
     expect(html).toContain('<span class="file-card-name">docs.pdf</span>');

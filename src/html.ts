@@ -26,6 +26,18 @@ function fileCardHtml(file: FileNode, doc: ParsedDoc, options?: RenderOptions): 
   return `<a class="file-card file-card-${info.key}" href="${escapeHtml(href)}"${linkAttrs}><span class="file-card-icon" aria-hidden="true">${escapeHtml(info.label)}</span><span class="file-card-info"><span class="file-card-name">${escapeHtml(file.name)}</span>${size ? `<span class="file-card-size">${escapeHtml(size)}</span>` : ''}</span></a>`;
 }
 
+function paragraphFileCards(node: Nodes): FileNode[] | undefined {
+  if (node.type !== 'paragraph') return undefined;
+  const files: FileNode[] = [];
+  for (const child of (node as Paragraph).children as Nodes[]) {
+    if (child.type === 'text' && child.value.trim() === '') continue;
+    const file = asFile(child);
+    if (!file) return undefined;
+    files.push(file);
+  }
+  return files.length > 0 ? files : undefined;
+}
+
 function criticHtml(critic: CriticNode): string {
   if (critic.kind === 'delete') return `<del class="critic critic-delete">${escapeHtml(critic.value ?? '')}</del>`;
   if (critic.kind === 'insert') return `<ins class="critic critic-insert">${escapeHtml(critic.value ?? '')}</ins>`;
@@ -299,7 +311,26 @@ function docMermaidCounter(doc: ParsedDoc): { value: number } {
 export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): string {
   mermaidCounters.set(doc, { value: 0 });
   tabCounters.set(doc, { value: 0 });
-  return (doc.mdast.children as Nodes[]).map((node) => renderBlock(node, doc, options)).join('\n');
+  const children = doc.mdast.children as Nodes[];
+  const parts: string[] = [];
+  for (let index = 0; index < children.length;) {
+    const first = paragraphFileCards(children[index]);
+    if (first) {
+      const files = [...first];
+      index++;
+      while (index < children.length) {
+        const more = paragraphFileCards(children[index]);
+        if (!more) break;
+        files.push(...more);
+        index++;
+      }
+      parts.push(`<div class="file-grid">${files.map((file) => fileCardHtml(file, doc, options)).join('')}</div>`);
+      continue;
+    }
+    parts.push(renderBlock(children[index], doc, options));
+    index++;
+  }
+  return parts.join('\n');
 }
 
 const THEME_ICONS = `

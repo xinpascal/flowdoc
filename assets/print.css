@@ -33,6 +33,7 @@ body { font-size: 11pt; line-height: 1.55; }
 .diagram svg { max-width: 100%; }
 .diagram-actions { display: none; }
 .markdown-toc { break-inside: avoid; }
+.file-grid { break-inside: avoid; }
 .file-card { break-inside: avoid; }
 .admonition { break-inside: avoid; }
 .tabs { display: block; border: 0; border-radius: 0; background: transparent; }
