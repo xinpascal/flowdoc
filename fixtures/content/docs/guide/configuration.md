@@ -28,6 +28,7 @@ Add `docs.config.json` at the root of the content directory:
 | `allowRawHtml` | boolean | Trust raw HTML in Markdown and skip sanitization/warnings. Defaults to `false`. |
 | `offline` | boolean | Block remote images in web/PDF output (replace with alt text). Defaults to `false`. |
 | `lang` | string | HTML `lang` attribute for web/PDF output. Defaults to `en`. |
+| `sectionOrder` | string[] | Order of top-level documentation folders in the sidebar and heading numbering (e.g. `["guide", "markdown", "mermaid", "agents"]`). Unlisted sections follow alphabetically. |
 
 `docs.config.json` is not copied to the output directory.
 

@@ -33,7 +33,7 @@ function slugFor(docsDir: string, file: string): { slug: string; outFile: string
   return { slug: rel, outFile: `${rel}.html` };
 }
 
-function readSiteConfig(input: string): { title?: string; theme?: unknown; headingNumbers?: unknown; playground?: unknown; allowRawHtml?: unknown; offline?: unknown; lang?: unknown } {
+function readSiteConfig(input: string): { title?: string; theme?: unknown; headingNumbers?: unknown; playground?: unknown; allowRawHtml?: unknown; offline?: unknown; lang?: unknown; sectionOrder?: unknown } {
   const path = join(input, 'docs.config.json');
   if (!existsSync(path)) return {};
   try {
@@ -73,7 +73,18 @@ export function loadSite(input: string, title?: string, themeOverride?: string, 
     if (slug === 'index' && home) continue;
     docs.push(parseDocFile(file, readFileSync(file, 'utf8'), slug, outFile, false));
   }
+  const sectionOrder = Array.isArray(config.sectionOrder)
+    ? config.sectionOrder.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => item.trim())
+    : [];
+  const sectionRank = new Map(sectionOrder.map((name, index) => [name, index]));
+  const sectionKey = (slug: string): string => {
+    const dir = dirname(slug);
+    return dir === '.' ? '' : dir.split('/')[0];
+  };
   docs.sort((a, b) => {
+    const ar = sectionRank.get(sectionKey(a.slug)) ?? sectionOrder.length;
+    const br = sectionRank.get(sectionKey(b.slug)) ?? sectionOrder.length;
+    if (ar !== br) return ar - br;
     const ad = dirname(a.slug) === '.' ? '' : dirname(a.slug);
     const bd = dirname(b.slug) === '.' ? '' : dirname(b.slug);
     if (ad !== bd) return ad.localeCompare(bd);
@@ -99,6 +110,7 @@ export function loadSite(input: string, title?: string, themeOverride?: string, 
     allowRawHtml: allowRawHtml === true || config.allowRawHtml === true,
     offline: offline === true || config.offline === true,
     lang: lang?.trim() || (typeof config.lang === 'string' && config.lang.trim()) || 'en',
+    sectionOrder,
     docs: allDocs,
     home,
   };
@@ -114,8 +126,13 @@ export function navSections(site: SiteModel): NavSection[] {
     list.push(doc);
     sections.set(key, list);
   }
+  const order = new Map(site.sectionOrder.map((name, index) => [name, index]));
+  const rank = (key: string): number => order.get(key) ?? site.sectionOrder.length;
   return [...sections.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => {
+      const difference = rank(a) - rank(b);
+      return difference !== 0 ? difference : a.localeCompare(b);
+    })
     .map(([key, items]) => ({ title: key === '' ? '' : formatDirName(key), items }));
 }
 

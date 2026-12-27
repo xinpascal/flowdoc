@@ -1,4 +1,5 @@
 {
   "title": "flowdoc",
-  "theme": "flexoki"
+  "theme": "flexoki",
+  "sectionOrder": ["guide", "markdown", "mermaid", "agents"]
 }

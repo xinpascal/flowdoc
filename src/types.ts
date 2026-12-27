@@ -41,6 +41,7 @@ export interface SiteModel {
   allowRawHtml: boolean;
   offline: boolean;
   lang: string;
+  sectionOrder: string[];
   docs: ParsedDoc[];
   home?: ParsedDoc;
 }

@@ -32,6 +32,9 @@ describe('buildProject web output', () => {
     const home = readFileSync(join(out, 'index.html'), 'utf8');
     expect(home).toContain('href="./agents/agent-reporting.html"');
     expect(home).toContain('>Agents<');
+    const sectionOrder = ['>Guide<', '>Markdown<', '>Mermaid<', '>Agents<'].map((label) => home.indexOf(label));
+    expect(sectionOrder.every((position) => position >= 0)).toBe(true);
+    expect([...sectionOrder].sort((a, b) => a - b)).toEqual(sectionOrder);
     const mermaid = readFileSync(join(out, 'mermaid', 'support.html'), 'utf8');
     expect(mermaid.match(/class="diagram"/g)?.length).toBe(32);
     const llms = readFileSync(join(out, 'llms.txt'), 'utf8');
