@@ -29,7 +29,7 @@ import { localAssetPath } from './assets.js';
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionKind, type FileNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
-import { renderChartSvg } from './chart.js';
+import { chartSizeAttr, renderChartSvg } from './chart.js';
 import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference, type FootnoteState } from './footnotes.js';
 import { reportFooterText, type ReportMetadata } from './reportMeta.js';
@@ -586,7 +586,7 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
         }
         if (dataError || !table) out.push(paragraph([textRun(ctx, dataError || 'Chart data is missing.', { color: ctx.style.critical })]));
         else {
-          const chart = renderChartSvg(table, { type: report.attrs.type, x: report.attrs.x, y: report.attrs.y });
+          const chart = renderChartSvg(table, { type: report.attrs.type, x: report.attrs.x, y: report.attrs.y, width: chartSizeAttr(report.attrs.width), height: chartSizeAttr(report.attrs.height) });
           if (chart.error || !chart.svg) out.push(paragraph([textRun(ctx, chart.error || 'Chart could not be rendered.', { color: ctx.style.critical })]));
           else {
             const png = await ctx.rasterizer.diagram(chart.svg, chart.width, chart.height);

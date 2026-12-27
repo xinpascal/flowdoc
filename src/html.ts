@@ -2,7 +2,7 @@ import type { Blockquote, Code, Heading, Image, Link, List, ListItem, Nodes, Par
 import { parseCodeMeta } from './codeMeta.js';
 import { ADMONITION_LABELS, asAdmonition, asBadge, asCritic, asFile, asPluginBlock, asReportBlock, asScript, asTabs, asXref, getBlockPlugin, isToc, type AdmonitionNode, type CriticNode, type FileNode, type ReportBlockNode, type TabsNode } from './extensions.js';
 import { fileTypeInfo, formatFileSize } from './fileCard.js';
-import { renderChartSvg } from './chart.js';
+import { chartSizeAttr, renderChartSvg } from './chart.js';
 import { dataTableFromMarkdownTable, loadDataTable, type DataTable } from './dataTable.js';
 import { isRemoteUrl, isSafeImageUrl, isSafeLinkUrl, sanitizeRawHtml } from './sanitize.js';
 import { addSourceXrefs, indexXrefs, type XrefState } from './xrefs.js';
@@ -356,7 +356,7 @@ function reportChartHtml(node: ReportBlockNode, doc: ParsedDoc): string {
   } else {
     table = dataTableFromMarkdownTable(tableNode!);
   }
-  const chart = renderChartSvg(table, { type: node.attrs.type, x: node.attrs.x, y: node.attrs.y });
+  const chart = renderChartSvg(table, { type: node.attrs.type, x: node.attrs.x, y: node.attrs.y, width: chartSizeAttr(node.attrs.width), height: chartSizeAttr(node.attrs.height) });
   if (chart.error) return `<pre class="report-error">${escapeHtml(chart.error)}</pre>`;
   const title = node.attrs.title ? `<div class="report-block-label">${escapeHtml(node.attrs.title)}</div>` : '';
   return `<section class="report-chart">${title}<div class="report-chart-svg">${chart.svg}</div></section>`;

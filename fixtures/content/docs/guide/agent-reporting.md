@@ -146,7 +146,7 @@ The hidden content is collapsed in the website and expanded in PDF/DOCX.
 :::chart type="bar" src="./benchmark.csv" x="metric" y="current" title="Current metrics"
 :::
 
-`chart` supports `bar`, `line`, `pie`, `progress`, and `heatmap`. Data can be loaded from CSV/TSV/JSON `src` or written as a Markdown table inside the `:::chart` block; `:::datatable` also accepts an inline Markdown table. `progress` renders one horizontal bar per row (values up to 100 are treated as percentages); `heatmap` uses the first column as row labels and all remaining numeric columns as heat cells.
+`chart` supports `bar`, `line`, `pie`, `progress`, and `heatmap`. Data can be loaded from CSV/TSV/JSON `src` or written as a Markdown table inside the `:::chart` block; `width`/`height` set the chart SVG size, and `:::datatable` also accepts an inline Markdown table. `progress` renders one horizontal bar per row (values up to 100 are treated as percentages); `heatmap` uses the first column as row labels and all remaining numeric columns as heat cells.
 
 :::risk
 Legacy validation is the main risk.

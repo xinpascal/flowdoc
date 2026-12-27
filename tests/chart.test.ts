@@ -59,10 +59,11 @@ describe('chart renderer', () => {
   });
 
   it('uses inline Markdown tables for chart and datatable blocks', () => {
-    const source = ':::chart type="bar" title="Inline chart"\n| Variant | Rate |\n| --- | ---: |\n| A | 12 |\n| B | 18 |\n:::\n\n:::datatable title="Inline data"\n| Name | Score |\n| --- | ---: |\n| A | 1 |\n:::\n';
+    const source = ':::chart type="bar" title="Inline chart" width="480" height="260"\n| Variant | Rate |\n| --- | ---: |\n| A | 12 |\n| B | 18 |\n:::\n\n:::datatable title="Inline data"\n| Name | Score |\n| --- | ---: |\n| A | 1 |\n:::\n';
     const doc = parseDocFile(join(tmpdir(), 'inline.md'), source, 'inline', 'inline.html');
     const html = renderMarkdownHtml(doc);
     expect(html).toContain('aria-label="bar chart"');
+    expect(html).toContain('width="480" height="260"');
     expect(html).toContain('Inline chart');
     expect(html).toContain('data-sortable');
     expect(html).toContain('>A</td>');

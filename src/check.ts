@@ -3,7 +3,7 @@ import { basename, dirname, posix, relative, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { Nodes, Table } from 'mdast';
 import { localAssetPath } from './assets.js';
-import { renderChartSvg } from './chart.js';
+import { chartSizeAttr, renderChartSvg } from './chart.js';
 import { dataTableFromMarkdownTable, loadDataTable } from './dataTable.js';
 import { asReportBlock, asXref } from './extensions.js';
 import { indexFootnotes, isFootnoteDefinition, isFootnoteReference } from './footnotes.js';
@@ -535,7 +535,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
             hint: 'Add src="./data.csv" or place a Markdown table inside the :::chart block.',
           });
         } else {
-          const chart = renderChartSvg(dataTableFromMarkdownTable(tableNode), { type: reportBlock.attrs.type, x: reportBlock.attrs.x, y: reportBlock.attrs.y });
+          const chart = renderChartSvg(dataTableFromMarkdownTable(tableNode), { type: reportBlock.attrs.type, x: reportBlock.attrs.x, y: reportBlock.attrs.y, width: chartSizeAttr(reportBlock.attrs.width), height: chartSizeAttr(reportBlock.attrs.height) });
           if (chart.error) {
             diagnostics.push({
               severity: 'error',
@@ -561,7 +561,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
             hint: 'Check the src path (inside the asset root; use --asset-root to widen) and that the file is valid CSV, TSV, or JSON.',
           });
         } else if (reportBlock.kind === 'chart') {
-          const chart = renderChartSvg(loaded.table!, { type: reportBlock.attrs.type, x: reportBlock.attrs.x, y: reportBlock.attrs.y });
+          const chart = renderChartSvg(loaded.table!, { type: reportBlock.attrs.type, x: reportBlock.attrs.x, y: reportBlock.attrs.y, width: chartSizeAttr(reportBlock.attrs.width), height: chartSizeAttr(reportBlock.attrs.height) });
           if (chart.error) {
             diagnostics.push({
               severity: 'error',

@@ -225,6 +225,12 @@ function heatmapChart(table: DataTable, options: ChartOptions, width: number, he
   return { svg, height: computedHeight };
 }
 
+export function chartSizeAttr(value: string | undefined): number | undefined {
+  if (!value) return undefined;
+  const parsed = Number(value.trim());
+  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : undefined;
+}
+
 export function renderChartSvg(table: DataTable, options: ChartOptions = {}): ChartResult {
   const type = (options.type ?? 'bar').trim().toLowerCase();
   if (type !== 'bar' && type !== 'line' && type !== 'pie' && type !== 'progress' && type !== 'heatmap') {
