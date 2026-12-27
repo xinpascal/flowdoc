@@ -20,7 +20,7 @@ describe('flowdoc MCP server', () => {
 
     const list = await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const names = (list as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
-    expect(names).toEqual(['check_report', 'render_report', 'render_slides', 'list_templates', 'diff_reports', 'read_review']);
+    expect(names).toEqual(['check_report', 'render_report', 'render_slides', 'preview_report', 'stop_preview', 'list_templates', 'diff_reports', 'read_review']);
 
     const templates = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_templates', arguments: {} } }));
     expect(templates.isError).toBe(false);
@@ -77,5 +77,26 @@ describe('flowdoc MCP server', () => {
     const failed = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'check_report', arguments: { path: join(root, 'missing.md') } } }));
     expect(failed.isError).toBe(true);
     expect(await handleMcpMessage({ jsonrpc: '2.0', method: 'notifications/initialized' })).toBeUndefined();
+  });
+
+  it('starts and stops local preview servers for reports', async () => {
+    const report = join(root, 'preview.md');
+    writeFileSync(report, '---\ntitle: Preview Through MCP\n---\n\n## Summary\n\nLive preview content.\n');
+    const started = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 20, method: 'tools/call', params: { name: 'preview_report', arguments: { path: report, watch: false } } }));
+    expect(started.isError).toBe(false);
+    const info = JSON.parse(started.text) as { ok: boolean; url: string; port: number; kind: string };
+    expect(info.ok).toBe(true);
+    expect(info.kind).toBe('report');
+    expect(info.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+    const page = await fetch(info.url);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('Live preview content.');
+
+    const stopped = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 21, method: 'tools/call', params: { name: 'stop_preview', arguments: { url: info.url } } }));
+    expect(stopped.isError).toBe(false);
+    expect(JSON.parse(stopped.text)).toEqual({ ok: true, stopped: [info.url] });
+    await expect(fetch(info.url)).rejects.toThrow();
+    const again = toolText(await handleMcpMessage({ jsonrpc: '2.0', id: 22, method: 'tools/call', params: { name: 'stop_preview', arguments: { url: info.url } } }));
+    expect(again.isError).toBe(true);
   });
 });

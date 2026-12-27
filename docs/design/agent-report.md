@@ -1,6 +1,6 @@
 # Flowdoc Agent Report 设计方案（Draft）
 
-> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用、审阅/审批回传、版本 diff、raw HTML 默认清理与 `--allow-raw-html`、报告 CSP/`--no-script`、报告目录导航、输出 manifest、品牌字段（organization/logo/footer）、Slides 输出、progress/heatmap 图表、自定义 block 插件 API、分节审阅批注、`--redact` 源码脱敏、不安全 URL 渲染兜底、`flowdoc build --manifest`、公开 TypeScript 库 API、报告 DOCX 目录、chart/datatable 内联 Markdown 表格数据、`--offline` 远程图片阻断、serve `--open` 与最近审阅回显、slides manifest 初版已实现）
+> 状态：讨论稿 v0.1（Phase 0 `check`、Phase 1 `report`（HTML/PDF/DOCX）/`init`、Phase 2 `serve`/`mcp`/`details`/`evidence`/`datatable`/`chart`/`llms.txt`、单文件报告预览、`risk`/`assumption`/`limitation`、图表编号与交叉引用、审阅/审批回传、版本 diff、raw HTML 默认清理与 `--allow-raw-html`、报告 CSP/`--no-script`、报告目录导航、输出 manifest、品牌字段（organization/logo/footer）、Slides 输出、progress/heatmap 图表、自定义 block 插件 API、分节审阅批注、`--redact` 源码脱敏、不安全 URL 渲染兜底、`flowdoc build --manifest`、公开 TypeScript 库 API、报告 DOCX 目录、chart/datatable 内联 Markdown 表格数据、`--offline` 远程图片阻断、serve `--open` 与最近审阅回显、slides manifest、MCP `preview_report`/`stop_preview` 初版已实现）
 > 目标：让 Agent 把 Markdown 变成专家可以直接阅读、审阅、决策和归档的报告；HTML、PDF、DOCX 共用同一份内容模型，并保持现有 `flowdoc build` 文档站能力兼容。
 
 ## 1. 愿景与边界
@@ -163,11 +163,11 @@ const result = await renderReport('./report.md', {
 const checked = checkReport('./report.md');
 ```
 
-MCP 工具（首版可以先薄封装 CLI）：
+MCP 工具（已实现：`check_report`、`render_report`、`render_slides`、`preview_report`、`stop_preview`、`list_templates`、`diff_reports`、`read_review`）：
 
 - `render_report(input, formats, outDir, theme?)`
 - `check_report(input)`
-- `preview_report(input, port?)`
+- `preview_report(input, port?)` / `stop_preview(url?)`
 - `get_outputs(jobId)`
 
 ## 3.4 社区项目与差异化

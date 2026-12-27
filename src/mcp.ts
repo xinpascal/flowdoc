@@ -1,13 +1,39 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { checkInput } from './check.js';
 import { diffReports } from './diff.js';
 import { listTemplates } from './init.js';
 import { buildReport, type ReportFormat } from './report.js';
+import { serveProject, type ServeHandle } from './serve.js';
 import { buildSlides, type SlidesFormat } from './slides.js';
 
 const VERSION = '0.2.0';
+
+interface ActivePreview {
+  handle: ServeHandle;
+  dir: string;
+  input: string;
+}
+
+const PREVIEWS = new Map<string, ActivePreview>();
+
+export async function closeAllPreviews(): Promise<string[]> {
+  const urls = [...PREVIEWS.keys()];
+  for (const url of urls) {
+    const preview = PREVIEWS.get(url);
+    if (!preview) continue;
+    PREVIEWS.delete(url);
+    try {
+      await preview.handle.close();
+    } catch {}
+    try {
+      rmSync(preview.dir, { recursive: true, force: true });
+    } catch {}
+  }
+  return urls;
+}
 
 const TOOLS = [
   {
@@ -70,6 +96,33 @@ const TOOLS = [
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs.' },
       },
       required: ['path'],
+    },
+  },
+  {
+    name: 'preview_report',
+    description: 'Start a local live-reload preview server for a Markdown report or content directory and return its URL.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Path to a Markdown report file or content directory.' },
+        port: { type: 'number', description: 'Port to listen on (default: 0, an available port).' },
+        watch: { type: 'boolean', description: 'Rebuild on file changes (default: true).' },
+        theme: { type: 'string', description: 'Theme preset name or JSON theme file.' },
+        allowRawHtml: { type: 'boolean', description: 'Trust raw HTML in Markdown.' },
+        headingNumbers: { type: 'boolean', description: 'Number headings for site builds.' },
+        playground: { type: 'boolean', description: 'Include the Mermaid playground for site builds.' },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'stop_preview',
+    description: 'Stop a preview server started by preview_report (all previews when url is omitted).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'Preview URL returned by preview_report.' },
+      },
     },
   },
   {
@@ -144,6 +197,41 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       manifest: args.manifest === true,
     });
     return { ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
+  }
+  if (name === 'preview_report') {
+    const input = resolve(requireString(args.path, 'path'));
+    if (!existsSync(input)) throw new Error(`Preview input not found: ${args.path}`);
+    const port = typeof args.port === 'number' && Number.isInteger(args.port) && args.port >= 0 && args.port <= 65535 ? args.port : 0;
+    const dir = mkdtempSync(join(tmpdir(), 'flowdoc-preview-'));
+    try {
+      const handle = await serveProject({
+        input,
+        out: join(dir, 'out'),
+        port,
+        watch: args.watch !== false,
+        theme: typeof args.theme === 'string' ? args.theme : undefined,
+        allowRawHtml: args.allowRawHtml === true,
+        headingNumbers: args.headingNumbers === true,
+        playground: args.playground === true,
+      });
+      PREVIEWS.set(handle.url, { handle, dir, input });
+      return { ok: true, url: handle.url, port: handle.port, input, kind: statSync(input).isFile() ? 'report' : 'site' };
+    } catch (error) {
+      rmSync(dir, { recursive: true, force: true });
+      throw error;
+    }
+  }
+  if (name === 'stop_preview') {
+    if (typeof args.url === 'string' && args.url.trim() !== '') {
+      const url = args.url.trim();
+      const preview = PREVIEWS.get(url);
+      if (!preview) throw new Error(`Preview not found: ${url}`);
+      PREVIEWS.delete(url);
+      await preview.handle.close();
+      rmSync(preview.dir, { recursive: true, force: true });
+      return { ok: true, stopped: [url] };
+    }
+    return { ok: true, stopped: await closeAllPreviews() };
   }
   if (name === 'list_templates') {
     return { templates: listTemplates() };
@@ -226,4 +314,5 @@ export async function startMcpServer(input = process.stdin, output = process.std
   });
   await new Promise<void>((resolveClose) => rl.on('close', () => resolveClose()));
   await chain;
+  await closeAllPreviews();
 }

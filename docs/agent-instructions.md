@@ -20,7 +20,7 @@ Copy the following into your project's `AGENTS.md` or agent skill when the agent
 
 ## MCP server
 
-Configure `flowdoc mcp` (stdio). Tools: `check_report`, `render_report`, `render_slides`, `list_templates`, `diff_reports`, `read_review`.
+Configure `flowdoc mcp` (stdio). Tools: `check_report`, `render_report`, `render_slides`, `preview_report`, `stop_preview`, `list_templates`, `diff_reports`, `read_review`.
 
 ## Rules
 

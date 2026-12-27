@@ -42,6 +42,8 @@ Available tools:
 - `check_report` — validate a Markdown file or content directory
 - `render_report` — render HTML/PDF/DOCX with optional theme, title, `allowRawHtml`, `noScript`, and `manifest`
 - `render_slides` — render a Markdown deck to self-contained HTML and/or landscape PDF
+- `preview_report` — start a local preview server for a report or content directory and return its URL
+- `stop_preview` — stop one preview server by URL, or all previews
 - `list_templates` — list report templates
 - `diff_reports` — compare two report versions structurally
 - `read_review` — read the saved human review JSON (including `sectionComments`)
