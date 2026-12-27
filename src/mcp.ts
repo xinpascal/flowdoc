@@ -40,6 +40,8 @@ const TOOLS = [
         allowRawHtml: { type: 'boolean', description: 'Trust raw HTML and render it without sanitizing.' },
         noScript: { type: 'boolean', description: 'Emit HTML without scripts and with a strict no-script CSP.' },
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs with input/output hashes and options.' },
+        redact: { type: 'array', items: { type: 'string' }, description: 'Regex patterns to replace in the source before rendering.' },
+        redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
       },
       required: ['path'],
     },
@@ -61,6 +63,8 @@ const TOOLS = [
         title: { type: 'string', description: 'Override the deck title.' },
         allowRawHtml: { type: 'boolean', description: 'Trust raw HTML and render it without sanitizing.' },
         noScript: { type: 'boolean', description: 'Omit navigation scripts and use a strict no-script CSP.' },
+        redact: { type: 'array', items: { type: 'string' }, description: 'Regex patterns to replace in the source before rendering.' },
+        redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
       },
       required: ['path'],
     },
@@ -115,6 +119,8 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       allowRawHtml: args.allowRawHtml === true,
       noScript: args.noScript === true,
       manifest: args.manifest === true,
+      redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
+      redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
     });
     return { ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
   }
@@ -128,6 +134,8 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
       title: typeof args.title === 'string' ? args.title : undefined,
       allowRawHtml: args.allowRawHtml === true,
       noScript: args.noScript === true,
+      redact: Array.isArray(args.redact) ? args.redact.filter((item): item is string => typeof item === 'string') : undefined,
+      redactPlaceholder: typeof args.redactPlaceholder === 'string' ? args.redactPlaceholder : undefined,
     });
     return { ok: true, slides: result.slides, outputs: result.outputs };
   }

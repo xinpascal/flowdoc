@@ -8,6 +8,7 @@ import { dataUrlFor } from './assets.js';
 import { launchBrowser } from './browser.js';
 import { escapeHtml, renderMarkdownHtml } from './html.js';
 import { collectHeadings, parseDocFile, splitFrontmatter } from './markdown.js';
+import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata } from './reportMeta.js';
 import { resolveSiteThemes, themeCss } from './themes.js';
 import type { ParsedDoc } from './types.js';
@@ -24,6 +25,8 @@ export interface SlidesBuildOptions {
   formats?: SlidesFormat[];
   allowRawHtml?: boolean;
   noScript?: boolean;
+  redact?: string[];
+  redactPlaceholder?: string;
 }
 
 export interface SlidesOutput {
@@ -46,6 +49,8 @@ export interface RenderSlidesOptions {
   title?: string;
   allowRawHtml?: boolean;
   noScript?: boolean;
+  redact?: string[];
+  redactPlaceholder?: string;
 }
 
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
@@ -78,11 +83,15 @@ function splitSlides(doc: ParsedDoc): ParsedDoc[] {
   });
 }
 
-export function renderSlidesHtml(inputPath: string, raw: string, options: RenderSlidesOptions = {}): { html: string; title: string; slides: number } {
-  const { data } = splitFrontmatter(raw);
-  const meta = parseReportMetadata(data as Record<string, unknown>);
+export function renderSlidesHtml(inputPath: string, rawInput: string, options: RenderSlidesOptions = {}): { html: string; title: string; slides: number } {
+  validateRedactPatterns(options.redact ?? []);
+  const placeholder = options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER;
+  const { data: rawData, body: rawBody } = splitFrontmatter(rawInput);
+  const data = redactData(rawData as Record<string, unknown>, options.redact, placeholder);
+  const bodyContent = applyRedaction(rawBody, options.redact, placeholder);
+  const meta = parseReportMetadata(data);
   const slug = basename(inputPath).replace(/\.md$/i, '');
-  const doc = parseDocFile(inputPath, raw, slug, `${slug}.html`);
+  const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`);
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const explicitTitle = options.title?.trim() || meta.title;

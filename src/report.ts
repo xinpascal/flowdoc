@@ -9,6 +9,7 @@ import { buildReportDocx } from './docx.js';
 import { escapeHtml, renderMarkdownHtml, reportStatusLabel } from './html.js';
 import { parseDocFile, splitFrontmatter } from './markdown.js';
 import { Rasterizer } from './raster.js';
+import { applyRedaction, DEFAULT_REDACT_PLACEHOLDER, redactData, validateRedactPatterns } from './redact.js';
 import { parseReportMetadata, reportFooterText, type ReportMetadata } from './reportMeta.js';
 import { resolveSiteThemes, themeCss, type Theme, type ThemeEntry } from './themes.js';
 import type { ParsedDoc } from './types.js';
@@ -26,6 +27,8 @@ export interface ReportBuildOptions {
   allowRawHtml?: boolean;
   noScript?: boolean;
   manifest?: boolean;
+  redact?: string[];
+  redactPlaceholder?: string;
 }
 
 export interface ReportOutput {
@@ -46,6 +49,8 @@ export interface ReportManifest {
     formats: ReportFormat[];
     allowRawHtml: boolean;
     noScript: boolean;
+    redact: string[];
+    redactPlaceholder?: string;
   };
   outputs: Array<{ format: ReportFormat; path: string; bytes: number; sha256: string }>;
 }
@@ -122,10 +127,14 @@ function reportTocHtml(doc: ParsedDoc): string {
 }
 
 function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuildOptions, 'input'> = {}): PreparedReport {
-  const { data } = splitFrontmatter(raw);
-  const meta = parseReportMetadata(data as Record<string, unknown>);
+  validateRedactPatterns(options.redact ?? []);
+  const placeholder = options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER;
+  const { data: rawData, body: rawBody } = splitFrontmatter(raw);
+  const data = redactData(rawData as Record<string, unknown>, options.redact, placeholder);
+  const bodyContent = applyRedaction(rawBody, options.redact, placeholder);
+  const meta = parseReportMetadata(data);
   const slug = basename(inputPath).replace(/\.md$/i, '');
-  const doc = parseDocFile(inputPath, raw, slug, `${slug}.html`);
+  const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`);
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
   const title = options.title?.trim() || meta.title || doc.title;
@@ -327,6 +336,8 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
         formats,
         allowRawHtml: options.allowRawHtml === true,
         noScript: options.noScript === true,
+        redact: options.redact ?? [],
+        ...(options.redact && options.redact.length > 0 ? { redactPlaceholder: options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER } : {}),
       },
       outputs: outputs.map((output) => ({
         format: output.format,
