@@ -13,6 +13,12 @@ body { font-size: 11pt; line-height: 1.55; }
 .print-toc li { margin: 6px 0; }
 .print-toc a { color: var(--fg-primary); text-decoration: none; }
 .print-toc .toc-sections { margin: 4px 0 10px 1.2em; padding-left: 1em; border-left: 1px solid var(--line-active); font-size: 10pt; color: var(--muted); list-style: none; }
+.print-toc .toc-section { margin: 12px 0; }
+.print-toc .toc-section > a { font-weight: 650; }
+.print-toc .toc-section-docs { margin: 4px 0 10px 1.2em; padding-left: 1em; border-left: 1px solid var(--line-active); font-size: 10pt; color: var(--muted); list-style: none; }
+.print-section-title { break-before: page; margin: 0 0 18px; }
+.print-section-title h1 { margin: 0; font-size: 30pt; line-height: 1.15; color: var(--fg-primary); }
+.print-section-title + .print-doc { break-before: auto; }
 .print-doc { break-before: page; }
 .print-doc .doc-title { margin-bottom: 22px; }
 .print-doc .doc-title h1 { font-size: 26pt; }

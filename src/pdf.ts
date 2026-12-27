@@ -25,22 +25,38 @@ export function printDocumentHtml(site: SiteModel): string {
     if (!site.docs.some((item) => item.slug === slug)) return url;
     return `#${anchor(slug)}${hash ? `-${hash}` : ''}`;
   };
-  const toc = site.docs
-    .map((doc) => {
-      const sections = doc.headings
-        .filter((heading) => heading.depth === 2)
-        .map((heading) => `<li><a href="#${escapeHtml(anchor(doc.slug))}-${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}${heading.badges.map(badgeHtml).join('')}</a></li>`)
-        .join('');
-      const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
-      return `<li><a href="#${escapeHtml(anchor(doc.slug))}">${escapeHtml(title)}</a>${sections ? `<ul class="toc-sections">${sections}</ul>` : ''}</li>`;
-    })
-    .join('\n');
-  const docs = site.docs
-    .map((doc) => {
-      const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, linkHref: printLink, headingIdPrefix: `${anchor(doc.slug)}-`, lazyImages: false, diagramMaxWidth: 640, allowRawHtml: site.allowRawHtml, blockRemoteImages: site.offline });
-      const description = doc.description ? `<p class="doc-description">${escapeHtml(doc.description)}</p>` : '';
-      const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
-      return `<section class="print-doc" id="${escapeHtml(anchor(doc.slug))}">
+  const sectionAnchor = (key: string): string => `section-${key.replace(/[^\w-]+/g, '-')}`;
+  const docTocEntry = (doc: ParsedDoc): string => {
+    const sections = doc.headings
+      .filter((heading) => heading.depth === 2)
+      .map((heading) => `<li><a href="#${escapeHtml(anchor(doc.slug))}-${escapeHtml(heading.id)}">${escapeHtml(headingLabel(heading))}${heading.badges.map(badgeHtml).join('')}</a></li>`)
+      .join('');
+    const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
+    return `<li><a href="#${escapeHtml(anchor(doc.slug))}">${escapeHtml(title)}</a>${sections ? `<ul class="toc-sections">${sections}</ul>` : ''}</li>`;
+  };
+  const groups: Array<{ key: string; title?: string; number?: string; docs: ParsedDoc[] }> = [];
+  for (const doc of site.docs) {
+    const key = doc.sectionKey ?? '';
+    const existing = groups.find((group) => group.key === key);
+    if (existing) existing.docs.push(doc);
+    else groups.push({ key, title: doc.sectionTitle, number: doc.sectionNumber, docs: [doc] });
+  }
+  const hasSectionGroups = groups.some((group) => Boolean(group.title));
+  const toc = hasSectionGroups
+    ? groups
+        .map((group) => {
+          const docsHtml = group.docs.map(docTocEntry).join('\n');
+          if (!group.title) return docsHtml;
+          const label = group.number ? `${group.number} ${group.title}` : group.title;
+          return `<li class="toc-section"><a href="#${escapeHtml(sectionAnchor(group.key))}">${escapeHtml(label)}</a>${docsHtml ? `<ol class="toc-section-docs">${docsHtml}</ol>` : ''}</li>`;
+        })
+        .join('\n')
+    : site.docs.map(docTocEntry).join('\n');
+  const renderPrintDoc = (doc: ParsedDoc): string => {
+    const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, linkHref: printLink, headingIdPrefix: `${anchor(doc.slug)}-`, lazyImages: false, diagramMaxWidth: 640, allowRawHtml: site.allowRawHtml, blockRemoteImages: site.offline });
+    const description = doc.description ? `<p class="doc-description">${escapeHtml(doc.description)}</p>` : '';
+    const title = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
+    return `<section class="print-doc" id="${escapeHtml(anchor(doc.slug))}">
   <header class="doc-title">
     <h1>${escapeHtml(title)}</h1>
     ${description}
@@ -49,8 +65,17 @@ export function printDocumentHtml(site: SiteModel): string {
 ${body}
   </div>
 </section>`;
-    })
-    .join('\n');
+  };
+  const docs = hasSectionGroups
+    ? groups
+        .map((group) => {
+          const docsHtml = group.docs.map(renderPrintDoc).join('\n');
+          if (!group.title) return docsHtml;
+          const label = group.number ? `${group.number} ${group.title}` : group.title;
+          return `<section class="print-section-title" id="${escapeHtml(sectionAnchor(group.key))}"><h1>${escapeHtml(label)}</h1></section>\n${docsHtml}`;
+        })
+        .join('\n')
+    : site.docs.map(renderPrintDoc).join('\n');
   const subtitle = site.home?.description || site.docs[0]?.description || '';
   return `<!doctype html>
 <html lang="${escapeHtml(site.lang)}" data-theme="light" data-theme-preset="${escapeHtml(site.defaultTheme)}">

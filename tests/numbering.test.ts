@@ -109,7 +109,37 @@ describe('heading numbering', () => {
     expect(plain.docs.every((doc) => doc.titleNumber === undefined)).toBe(true);
     const numbered = loadSite('fixtures/content', undefined, undefined, true);
     const guide = numbered.docs.find((doc) => doc.slug === 'guide/getting-started')!;
-    expect(guide.titleNumber).toBe('2');
-    expect(renderMarkdownHtml(guide)).toContain('2.1 Requirements');
+    expect(guide.titleNumber).toBe('1.1');
+    expect(guide.sectionNumber).toBe('1');
+    expect(guide.sectionTitle).toBe('Guide');
+    expect(renderMarkdownHtml(guide)).toContain('1.1.1 Requirements');
+    const reportBlocks = numbered.docs.find((doc) => doc.slug === 'blocks/report-blocks')!;
+    expect(reportBlocks.titleNumber).toBe('4.2');
+    expect(reportBlocks.sectionTitle).toBe('Blocks');
+    expect(numbered.docs.find((doc) => doc.slug === 'index')!.titleNumber).toBeUndefined();
+  });
+
+  it('numbers sections, documents, and headings hierarchically in print output', () => {
+    const sectioned = join(root, 'sectioned');
+    mkdirSync(join(sectioned, 'docs', 'guide'), { recursive: true });
+    mkdirSync(join(sectioned, 'docs', 'reference'), { recursive: true });
+    writeFileSync(join(sectioned, 'docs.config.json'), JSON.stringify({ title: 'Sectioned', headingNumbers: true }));
+    writeFileSync(join(sectioned, 'docs', 'guide', 'intro.md'), '---\ntitle: Intro\norder: 1\n---\n\n## Start\n\n### Detail\n');
+    writeFileSync(join(sectioned, 'docs', 'guide', 'next.md'), '---\ntitle: Next\norder: 2\n---\n\n## More\n');
+    writeFileSync(join(sectioned, 'docs', 'reference', 'api.md'), '---\ntitle: API\norder: 1\n---\n\n## Endpoints\n');
+    const site = loadSite(sectioned);
+    expect(site.docs.map((doc) => [doc.slug, doc.sectionNumber, doc.titleNumber])).toEqual([
+      ['guide/intro', '1', '1.1'],
+      ['guide/next', '1', '1.2'],
+      ['reference/api', '2', '2.1'],
+    ]);
+    expect(site.docs[0].headings.map((heading) => headingLabel(heading))).toEqual(['1.1.1 Start', '1.1.1.1 Detail']);
+    const print = printDocumentHtml(site);
+    expect(print).toContain('<a href="#section-guide">1 Guide</a>');
+    expect(print).toContain('<h1>1 Guide</h1>');
+    expect(print).toContain('<h1>1.1 Intro</h1>');
+    expect(print).toContain('<h1>2.1 API</h1>');
+    expect(print).toContain('>1.1.1 Start</span>');
+    expect(print).toContain('>1.1.1.1 Detail</span>');
   });
 });

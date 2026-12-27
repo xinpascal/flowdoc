@@ -25,6 +25,9 @@ export interface ParsedDoc {
   headingNumbers: Map<Heading, string>;
   titleNumber?: string;
   unnumbered?: boolean;
+  sectionKey?: string;
+  sectionTitle?: string;
+  sectionNumber?: string;
   isHome: boolean;
   /** Optional root directory that local asset paths must stay inside. */
   assetRoot?: string;

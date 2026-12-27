@@ -142,16 +142,88 @@ export function collectHeadings(root: Root): { headings: HeadingInfo[]; headingI
   return { headings, headingIds };
 }
 
+function sectionTitleFromKey(key: string): string {
+  return key
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function docSectionKey(slug: string): string {
+  const dir = slug.includes('/') ? slug.slice(0, slug.lastIndexOf('/')) : '';
+  return dir.split('/')[0];
+}
+
 export function applyHeadingNumbers(docs: ParsedDoc[]): void {
-  let chapter = 0;
+  const hasSections = docs.some((doc) => docSectionKey(doc.slug) !== '');
+  let topLevel = 0;
+  const sectionNumbers = new Map<string, number>();
+  const sectionDocCounters = new Map<string, number>();
+
   for (const doc of docs) {
     doc.headingNumbers.clear();
-    if (doc.unnumbered) {
-      doc.titleNumber = undefined;
+    doc.titleNumber = undefined;
+    doc.sectionKey = undefined;
+    doc.sectionTitle = undefined;
+    doc.sectionNumber = undefined;
+
+    if (!hasSections) {
+      if (doc.unnumbered) continue;
+      topLevel += 1;
+      doc.titleNumber = String(topLevel);
+      let unnumberedDepth: number | undefined;
+      const counters = [0, 0, 0, 0, 0, 0, 0];
+      for (const heading of doc.headings) {
+        const depth = heading.depth;
+        if (unnumberedDepth !== undefined && depth <= unnumberedDepth) unnumberedDepth = undefined;
+        if (heading.unnumbered || unnumberedDepth !== undefined) {
+          if (heading.unnumbered && unnumberedDepth === undefined) unnumberedDepth = depth;
+          continue;
+        }
+        if (depth === 1) {
+          topLevel += 1;
+          heading.number = String(topLevel);
+          counters.fill(0);
+        } else {
+          counters[depth] += 1;
+          for (let deeper = depth + 1; deeper <= 6; deeper++) counters[deeper] = 0;
+          const parts = [String(topLevel)];
+          for (let level = 2; level <= depth; level++) parts.push(String(counters[level]));
+          heading.number = parts.join('.');
+        }
+        doc.headingNumbers.set(heading.node, heading.number);
+      }
       continue;
     }
-    chapter += 1;
-    doc.titleNumber = String(chapter);
+
+    const key = docSectionKey(doc.slug);
+    if (key !== '') {
+      doc.sectionKey = key;
+      doc.sectionTitle = sectionTitleFromKey(key);
+    }
+    if (doc.unnumbered) continue;
+
+    let base: string;
+    if (key === '') {
+      topLevel += 1;
+      doc.titleNumber = String(topLevel);
+      base = doc.titleNumber;
+    } else {
+      let number = sectionNumbers.get(key);
+      if (number === undefined) {
+        topLevel += 1;
+        number = topLevel;
+        sectionNumbers.set(key, number);
+        sectionDocCounters.set(key, 0);
+      }
+      const count = (sectionDocCounters.get(key) ?? 0) + 1;
+      sectionDocCounters.set(key, count);
+      doc.sectionNumber = String(number);
+      doc.titleNumber = `${number}.${count}`;
+      base = doc.titleNumber;
+    }
+
     const counters = [0, 0, 0, 0, 0, 0, 0];
     let unnumberedDepth: number | undefined;
     for (const heading of doc.headings) {
@@ -161,19 +233,27 @@ export function applyHeadingNumbers(docs: ParsedDoc[]): void {
         if (heading.unnumbered && unnumberedDepth === undefined) unnumberedDepth = depth;
         continue;
       }
-      if (depth === 1) {
-        chapter += 1;
-        heading.number = String(chapter);
+      if (depth === 1 && key === '') {
+        topLevel += 1;
+        heading.number = String(topLevel);
         counters.fill(0);
       } else {
-        counters[depth] += 1;
-        for (let deeper = depth + 1; deeper <= 6; deeper++) counters[deeper] = 0;
-        const parts = [String(chapter)];
-        for (let level = 2; level <= depth; level++) parts.push(String(counters[level]));
+        const level = key === '' ? depth : Math.max(depth, 2);
+        counters[level] += 1;
+        for (let deeper = level + 1; deeper <= 6; deeper++) counters[deeper] = 0;
+        const parts = [base];
+        for (let index = 2; index <= level; index++) parts.push(String(counters[index]));
         heading.number = parts.join('.');
       }
       doc.headingNumbers.set(heading.node, heading.number);
     }
+  }
+
+  if (!hasSections) return;
+  for (const doc of docs) {
+    if (!doc.sectionKey) continue;
+    const number = sectionNumbers.get(doc.sectionKey);
+    if (number !== undefined) doc.sectionNumber = String(number);
   }
 }
 

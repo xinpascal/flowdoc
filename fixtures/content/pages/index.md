@@ -1,6 +1,7 @@
 ---
 title: Introduction
 description: Turn a Markdown content directory into a static website, PDF, and DOCX.
+unnumbered: true
 ---
 
 `flowdoc` converts a directory of Markdown files into a static documentation website, a print-ready PDF, and a styled Word document. Diagrams are rendered with [`@flowdoc/pele`](https://www.npmjs.com/package/@flowdoc/pele), a Pele fork, and the same source can be published to all three formats.

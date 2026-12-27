@@ -89,6 +89,7 @@ interface DocxContext {
   style: DocxStyle;
   footnotes?: FootnoteState;
   xrefs?: XrefState;
+  headingOffset?: number;
 }
 
 const HEADINGS = [
@@ -676,11 +677,12 @@ async function blockChildren(nodes: Nodes[], ctx: DocxContext, listDepth = 0): P
       }
       case 'heading': {
         const heading = node as Heading;
-        const runStyle = headingRunStyle(ctx, heading.depth);
+        const level = Math.min(6, heading.depth + (ctx.headingOffset ?? 0));
+        const runStyle = headingRunStyle(ctx, level);
         const children = await inlineNodes(heading.children as Nodes[], ctx, runStyle);
         const number = ctx.doc.headingNumbers.get(heading);
         if (number) children.unshift(textRun(ctx, `${number} `, runStyle));
-        out.push(headingParagraph(ctx, heading.depth, children));
+        out.push(headingParagraph(ctx, level, children));
         break;
       }
       case 'math': {
@@ -875,17 +877,26 @@ export async function buildDocx(site: SiteModel, rasterizer: Rasterizer, outPath
     border: { bottom: line(style.lineActive, 8) },
     children: [new TextRun({ text: 'Contents', bold: true, size: 36, font: style.font, color: style.primary })],
   }));
-  children.push(new TableOfContents('Contents', { hyperlink: true, headingStyleRange: '1-3' }));
+  const hasSectionHeadings = site.docs.some((doc) => Boolean(doc.sectionTitle));
+  children.push(new TableOfContents('Contents', { hyperlink: true, headingStyleRange: hasSectionHeadings ? '1-4' : '1-3' }));
   children.push(new Paragraph({ children: [new PageBreak()] }));
 
+  let lastSectionKey: string | undefined;
   for (let index = 0; index < site.docs.length; index++) {
     const doc = site.docs[index];
     if (index > 0) children.push(new Paragraph({ children: [new PageBreak()] }));
     const footnotes = indexFootnotes(doc.mdast);
     const xrefs = indexXrefs(doc.mdast);
-    const ctx: DocxContext = { ...ctxTemplate, doc, footnotes, xrefs };
+    const ctx: DocxContext = { ...ctxTemplate, doc, footnotes, xrefs, headingOffset: doc.sectionTitle ? 1 : 0 };
+    const sectionKey = doc.sectionKey ?? '';
+    if (doc.sectionTitle && sectionKey !== lastSectionKey) {
+      const sectionLabel = doc.sectionNumber ? `${doc.sectionNumber} ${doc.sectionTitle}` : doc.sectionTitle;
+      children.push(headingParagraph(ctx, 1, await inlineNodes([{ type: 'text', value: sectionLabel }], ctx, headingRunStyle(ctx, 1))));
+      lastSectionKey = sectionKey;
+    }
+    const titleLevel = doc.sectionTitle ? 2 : 1;
     const docTitle = doc.titleNumber ? `${doc.titleNumber} ${doc.title}` : doc.title;
-    children.push(headingParagraph(ctx, 1, await inlineNodes([{ type: 'text', value: docTitle }], ctx, headingRunStyle(ctx, 1))));
+    children.push(headingParagraph(ctx, titleLevel, await inlineNodes([{ type: 'text', value: docTitle }], ctx, headingRunStyle(ctx, titleLevel))));
     if (doc.description) {
       children.push(paragraph([textRun(ctx, doc.description, { size: 24, color: style.muted })], { spacing: { after: 260 } }));
     }

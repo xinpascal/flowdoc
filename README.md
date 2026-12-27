@@ -695,7 +695,7 @@ Non-standard extensions are supported across HTML, PDF, and DOCX. Sections marke
 - **Highlighting changes**: `{--deleted--}` (red, strikethrough), `{++added++}` (green, underline), `{~~old~>new~~}` (red strikethrough to green underline), `{==highlighted==}` (yellow background).
 - **Subscript & superscript**: `H~2~O` for subscript and `A^T^A` for superscript.
 - **File cards**: `:file[docs.pdf](../docs.pdf)` renders a download card with a file-type logo, filename, and resolved file size; pass `{size="1.9 MB"}` to set a size manually.
-- **Heading numbering**: enable with `"headingNumbers": true` or `--heading-numbers`; document titles become `1`, `2`, ... and headings `1.1`, `1.1.1`, ... in PDF and DOCX output. Website HTML headings remain unnumbered. Append `<!-- no-number -->` or `{#no-number}` to exclude a heading and its subheadings from numbering.
+- **Heading numbering**: enable with `"headingNumbers": true` or `--heading-numbers`. Documents grouped in top-level sections are numbered hierarchically (`1 Guide`, `1.1 Getting started`, `1.1.1 Requirements`, ...); flat document sets keep `1`, `1.1`, ... numbering in PDF and DOCX output. Website HTML headings remain unnumbered. Use `unnumbered: true` to exclude a document, or append `<!-- no-number -->` / `{#no-number}` to exclude a heading and its subheadings.
 
 ## Playground
 
@@ -751,6 +751,9 @@ flowdoc/
   src/            TypeScript source for parsing, rendering, and CLI
   assets/         Browser CSS/JS assets for generated sites and Playground
   fixtures/       Example documentation content used by the build and tests
+  blocks/         Official pilot block sources (Block Kit / copy-in)
+  registry/       Static block registry index
+  skills/         Packaged agent skill instructions and references
   tests/          Vitest test suites
   package.json    Package metadata and scripts
 ```
