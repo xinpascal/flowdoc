@@ -87,6 +87,11 @@ Serve options:
   --heading-numbers      Number headings automatically in build metadata
   --playground           Generate the Mermaid Playground page
   --allow-raw-html       Trust raw HTML in Markdown (default: sanitize unsafe markup)
+  --offline              Block remote images and tighten CSP for offline previews
+  --lang <code>          HTML language tag (default: config/front matter or en)
+  --redact <pattern>     Replace regex matches in the source before previewing (repeatable)
+  --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
+  --asset-root <dir>     Allow local assets only inside this directory (report previews)
   --open                 Open the preview URL in the default browser
 
 Check options:
@@ -194,6 +199,11 @@ async function main(): Promise<void> {
     let playground = false;
     let allowRawHtml = false;
     let open = false;
+    let offline = false;
+    let lang: string | undefined;
+    let assetRoot: string | undefined;
+    let redactPlaceholder: string | undefined;
+    const redact: string[] = [];
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -213,6 +223,11 @@ async function main(): Promise<void> {
         else if (arg === '--heading-numbers') headingNumbers = true;
         else if (arg === '--playground') playground = true;
         else if (arg === '--allow-raw-html') allowRawHtml = true;
+        else if (arg === '--offline') offline = true;
+        else if (arg === '--lang') lang = take();
+        else if (arg === '--redact') redact.push(take());
+        else if (arg === '--redact-placeholder') redactPlaceholder = take();
+        else if (arg === '--asset-root') assetRoot = take();
         else if (arg === '--open') open = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -237,6 +252,11 @@ async function main(): Promise<void> {
       headingNumbers,
       playground,
       allowRawHtml,
+      offline,
+      lang,
+      redact,
+      redactPlaceholder,
+      assetRoot,
       open,
     });
     console.log(`Preview: ${handle.url}`);

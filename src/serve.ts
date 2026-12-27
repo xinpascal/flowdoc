@@ -90,6 +90,11 @@ export interface ServeOptions {
   headingNumbers?: boolean;
   playground?: boolean;
   allowRawHtml?: boolean;
+  offline?: boolean;
+  lang?: string;
+  redact?: string[];
+  redactPlaceholder?: string;
+  assetRoot?: string;
   open?: boolean;
 }
 
@@ -120,6 +125,11 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
         formats: ['html'],
         theme: options.theme,
         allowRawHtml: options.allowRawHtml,
+        offline: options.offline,
+        lang: options.lang,
+        redact: options.redact,
+        redactPlaceholder: options.redactPlaceholder,
+        assetRoot: options.assetRoot,
       })
     : buildProject({
         input: inputPath,
@@ -129,6 +139,8 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
         headingNumbers: options.headingNumbers,
         playground: options.playground,
         allowRawHtml: options.allowRawHtml,
+        offline: options.offline,
+        lang: options.lang,
       }));
 
   const clients = new Set<ServerResponse>();

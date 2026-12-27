@@ -65,7 +65,7 @@ flowdoc serve ./content --port 3000 --watch
 flowdoc serve ./report.md --port 3000 --open
 ```
 
-`flowdoc init` scaffolds front matter and example report blocks. `flowdoc serve` builds the documentation site or a single report file and reloads connected browsers when files change.
+`flowdoc init` scaffolds front matter and example report blocks. `flowdoc serve` builds the documentation site or a single report file and reloads connected browsers when files change. It also accepts `--offline`, `--lang`, `--redact`, and `--asset-root` to mirror the delivered output.
 
 ## Branding and footer
 

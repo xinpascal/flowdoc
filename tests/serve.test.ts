@@ -136,4 +136,28 @@ describe('flowdoc serve', () => {
       await handle.close();
     }
   });
+
+  it('applies redact, offline, and lang options to report previews', async () => {
+    const report = join(root, 'secure-preview.md');
+    writeFileSync(report, '---\ntitle: Secure Preview\n---\n\nSecret sk-abc123 and ![Remote](https://example.com/x.png)\n');
+    const handle = await serveProject({
+      input: report,
+      out: join(root, 'secure-preview-out'),
+      port: 0,
+      watch: false,
+      redact: ['sk-[a-z0-9]+'],
+      offline: true,
+      lang: 'zh-CN',
+    });
+    try {
+      const html = await (await fetch(handle.url)).text();
+      expect(html).not.toContain('sk-abc123');
+      expect(html).toContain('[REDACTED]');
+      expect(html).not.toContain('https://example.com/x.png');
+      expect(html).toContain('Remote');
+      expect(html).toContain('<html lang="zh-CN"');
+    } finally {
+      await handle.close();
+    }
+  });
 });
