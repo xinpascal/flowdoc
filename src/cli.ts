@@ -42,6 +42,7 @@ Options:
   --manifest             Write manifest.json in the build output with hashes and options
   --offline              Block remote images (replace with alt text)
   --lang <code>          HTML language tag (default: docs.config.json "lang" or en)
+  --shift-heading-level-by <n>  Shift Markdown heading levels by an integer
   -h, --help             Show this help
 
 Report options:
@@ -57,6 +58,7 @@ Report options:
   --offline              Block remote images and tighten CSP for offline handoff
   --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
   --lang <code>          HTML language tag (default: front matter lang or en)
+  --shift-heading-level-by <n>  Shift Markdown heading levels by an integer
   --json                 Print a machine-readable output manifest
 
 Slides options:
@@ -72,6 +74,7 @@ Slides options:
   --manifest             Write a .manifest.json next to outputs with hashes and options
   --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
   --lang <code>          HTML language tag (default: front matter lang or en)
+  --shift-heading-level-by <n>  Shift Markdown heading levels by an integer
   --json                 Print a machine-readable output manifest
 
 Diff options:
@@ -98,6 +101,7 @@ Serve options:
   --redact <pattern>     Replace regex matches in the source before previewing (repeatable)
   --redact-placeholder <text>  Replacement text for redacted matches (default: [REDACTED])
   --asset-root <dir>     Allow local assets only inside this directory (report previews)
+  --shift-heading-level-by <n>  Shift Markdown heading levels by an integer
   --open                 Open the preview URL in the default browser
 
 Skill options:
@@ -117,6 +121,7 @@ Check options:
   --strict               Treat warnings as failures (exit code 1)
   --allow-raw-html       Suppress raw-HTML safety warnings for trusted input
   --asset-root <dir>     Allow local assets only inside this directory (default: input dir)
+  --shift-heading-level-by <n>  Shift Markdown heading levels by an integer
 
 Input layout:
   <input>/docs/**/*.md    Documentation pages (or <input>/**/*.md when there is no docs/ folder)
@@ -134,6 +139,12 @@ function parseReportFormats(value: string): ReportFormat[] {
   }
   if (list.length === 0) throw new Error('At least one format is required.');
   return list as ReportFormat[];
+}
+
+function parseShiftHeadingLevel(value: string): number {
+  const trimmed = value.trim();
+  if (!/^[+-]?\d+$/.test(trimmed)) throw new Error(`--shift-heading-level-by must be an integer (for example -1 or 1), got "${value}"`);
+  return Number.parseInt(trimmed, 10);
 }
 
 function parseSlidesFormats(value: string): SlidesFormat[] {
@@ -225,6 +236,7 @@ async function main(): Promise<void> {
     let lang: string | undefined;
     let assetRoot: string | undefined;
     let redactPlaceholder: string | undefined;
+    let shiftHeadingLevelBy: number | undefined;
     const redact: string[] = [];
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
@@ -250,6 +262,8 @@ async function main(): Promise<void> {
         else if (arg === '--redact') redact.push(take());
         else if (arg === '--redact-placeholder') redactPlaceholder = take();
         else if (arg === '--asset-root') assetRoot = take();
+        else if (arg === '--shift-heading-level-by') shiftHeadingLevelBy = parseShiftHeadingLevel(take());
+        else if (arg.startsWith('--shift-heading-level-by=')) shiftHeadingLevelBy = parseShiftHeadingLevel(arg.slice('--shift-heading-level-by='.length));
         else if (arg === '--open') open = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -279,6 +293,7 @@ async function main(): Promise<void> {
       redact,
       redactPlaceholder,
       assetRoot,
+      shiftHeadingLevelBy,
       open,
     });
     console.log(`Preview: ${handle.url}`);
@@ -506,6 +521,7 @@ async function main(): Promise<void> {
     let manifest = false;
     let assetRoot: string | undefined;
     let lang: string | undefined;
+    let shiftHeadingLevelBy: number | undefined;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -526,6 +542,8 @@ async function main(): Promise<void> {
         else if (arg === '--manifest') manifest = true;
         else if (arg === '--asset-root') assetRoot = take();
         else if (arg === '--lang') lang = take();
+        else if (arg === '--shift-heading-level-by') shiftHeadingLevelBy = parseShiftHeadingLevel(take());
+        else if (arg.startsWith('--shift-heading-level-by=')) shiftHeadingLevelBy = parseShiftHeadingLevel(arg.slice('--shift-heading-level-by='.length));
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -541,7 +559,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline, manifest, assetRoot, lang });
+    const result = await buildSlides({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, redact, redactPlaceholder, offline, manifest, assetRoot, lang, shiftHeadingLevelBy });
     if (json) {
       console.log(JSON.stringify({ ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
@@ -565,6 +583,7 @@ async function main(): Promise<void> {
     let offline = false;
     let assetRoot: string | undefined;
     let lang: string | undefined;
+    let shiftHeadingLevelBy: number | undefined;
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
       const take = (): string => {
@@ -585,6 +604,8 @@ async function main(): Promise<void> {
         else if (arg === '--offline') offline = true;
         else if (arg === '--asset-root') assetRoot = take();
         else if (arg === '--lang') lang = take();
+        else if (arg === '--shift-heading-level-by') shiftHeadingLevelBy = parseShiftHeadingLevel(take());
+        else if (arg.startsWith('--shift-heading-level-by=')) shiftHeadingLevelBy = parseShiftHeadingLevel(arg.slice('--shift-heading-level-by='.length));
         else if (arg === '--json') json = true;
         else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
         else if (input === undefined) input = arg;
@@ -600,7 +621,7 @@ async function main(): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder, offline, assetRoot, lang });
+    const result = await buildReport({ input: resolve(input), out, theme, title, formats, allowRawHtml, noScript, manifest, redact, redactPlaceholder, offline, assetRoot, lang, shiftHeadingLevelBy });
     if (json) {
       console.log(JSON.stringify({ ok: true, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) }, null, 2));
     } else {
@@ -615,11 +636,27 @@ async function main(): Promise<void> {
     let allowRawHtml = false;
     let strict = false;
     let assetRoot: string | undefined;
+    let shiftHeadingLevelBy: number | undefined;
     for (let argIndex = 0; argIndex < args.length; argIndex++) {
       const arg = args[argIndex];
       if (arg === '--json') json = true;
       else if (arg === '--strict') strict = true;
       else if (arg === '--allow-raw-html') allowRawHtml = true;
+      else if (arg === '--shift-heading-level-by' || arg.startsWith('--shift-heading-level-by=')) {
+        const rawValue = arg.startsWith('--shift-heading-level-by=') ? arg.slice('--shift-heading-level-by='.length) : args[++argIndex];
+        if (rawValue === undefined) {
+          console.error('Missing value for --shift-heading-level-by');
+          process.exitCode = 1;
+          return;
+        }
+        try {
+          shiftHeadingLevelBy = parseShiftHeadingLevel(rawValue);
+        } catch (error) {
+          console.error(error instanceof Error ? error.message : String(error));
+          process.exitCode = 1;
+          return;
+        }
+      }
       else if (arg === '--asset-root') {
         const value = args[++argIndex];
         if (value === undefined) {
@@ -655,7 +692,7 @@ async function main(): Promise<void> {
         return;
       }
     }
-    const result = checkInput(resolvedInput, { allowRawHtml, assetRoot, strict });
+    const result = checkInput(resolvedInput, { allowRawHtml, assetRoot, strict, shiftHeadingLevelBy });
     if (json) {
       console.log(JSON.stringify(result, null, 2));
     } else if (result.diagnostics.length === 0) {
@@ -686,6 +723,7 @@ async function main(): Promise<void> {
   let allowRawHtml: boolean | undefined;
   let offline: boolean | undefined;
   let lang: string | undefined;
+  let shiftHeadingLevelBy: number | undefined;
   let manifest = false;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -705,6 +743,8 @@ async function main(): Promise<void> {
       else if (arg === '--allow-raw-html') allowRawHtml = true;
       else if (arg === '--offline') offline = true;
       else if (arg === '--lang') lang = take();
+      else if (arg === '--shift-heading-level-by') shiftHeadingLevelBy = parseShiftHeadingLevel(take());
+      else if (arg.startsWith('--shift-heading-level-by=')) shiftHeadingLevelBy = parseShiftHeadingLevel(arg.slice('--shift-heading-level-by='.length));
       else if (arg === '--manifest') manifest = true;
       else if (arg.startsWith('-')) throw new Error(`Unknown option ${arg}`);
       else if (input === undefined) input = arg;
@@ -720,7 +760,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
-  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground, allowRawHtml, offline, lang, manifest });
+  const result = await buildProject({ input: resolve(input), out: resolve(out), formats, title, fileName, theme, headingNumbers, playground, allowRawHtml, offline, lang, shiftHeadingLevelBy, manifest });
   if (result.pages.length > 0) console.log(`Web: ${result.pages.length} page(s) written to ${resolve(out)}`);
   if (result.pdf) console.log(`PDF: ${result.pdf}`);
   if (result.docx) console.log(`DOCX: ${result.docx}`);

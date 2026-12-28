@@ -47,6 +47,7 @@ const TOOLS = [
         allowRawHtml: { type: 'boolean', description: 'Treat raw HTML as trusted and skip raw-HTML warnings.' },
         strict: { type: 'boolean', description: 'Treat warnings as failures.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: input directory).' },
+        shiftHeadingLevelBy: { type: 'number', description: 'Shift Markdown heading levels by an integer.' },
       },
     },
   },
@@ -71,6 +72,7 @@ const TOOLS = [
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs with input/output hashes and options.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: report directory).' },
         lang: { type: 'string', description: 'HTML language tag (default: front matter lang or en).' },
+        shiftHeadingLevelBy: { type: 'number', description: 'Shift Markdown heading levels by an integer.' },
         redact: { type: 'array', items: { type: 'string' }, description: 'Regex patterns to replace in the source before rendering.' },
         redactPlaceholder: { type: 'string', description: 'Replacement text for redacted matches (default: [REDACTED]).' },
         offline: { type: 'boolean', description: 'Block remote images and tighten CSP for offline handoff.' },
@@ -101,6 +103,7 @@ const TOOLS = [
         manifest: { type: 'boolean', description: 'Write a deterministic .manifest.json next to the outputs.' },
         assetRoot: { type: 'string', description: 'Directory that local asset paths must stay inside (default: deck directory).' },
         lang: { type: 'string', description: 'HTML language tag (default: front matter lang or en).' },
+        shiftHeadingLevelBy: { type: 'number', description: 'Shift Markdown heading levels by an integer.' },
       },
     },
   },
@@ -118,6 +121,7 @@ const TOOLS = [
         allowRawHtml: { type: 'boolean', description: 'Trust raw HTML in Markdown.' },
         headingNumbers: { type: 'boolean', description: 'Number headings for site builds.' },
         playground: { type: 'boolean', description: 'Include the Mermaid playground for site builds.' },
+        shiftHeadingLevelBy: { type: 'number', description: 'Shift Markdown heading levels by an integer.' },
       },
     },
   },
@@ -201,7 +205,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
     try {
       const input = markdownInput(args, tempDirs);
       if (!existsSync(input)) throw new Error(`Input not found: ${input}`);
-      return checkInput(input, { allowRawHtml: args.allowRawHtml === true, strict: args.strict === true, assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined });
+      return checkInput(input, { allowRawHtml: args.allowRawHtml === true, strict: args.strict === true, assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined, shiftHeadingLevelBy: typeof args.shiftHeadingLevelBy === 'number' ? args.shiftHeadingLevelBy : undefined });
     } finally {
       cleanupTempDirs(tempDirs);
     }
@@ -249,6 +253,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
         manifest: args.manifest === true,
         assetRoot: typeof args.assetRoot === 'string' ? args.assetRoot : undefined,
         lang: typeof args.lang === 'string' ? args.lang : undefined,
+        shiftHeadingLevelBy: typeof args.shiftHeadingLevelBy === 'number' ? args.shiftHeadingLevelBy : undefined,
       });
       return { ok: true, slides: result.slides, outputs: result.outputs, ...(result.manifestPath ? { manifest: result.manifestPath } : {}) };
     } finally {
@@ -279,6 +284,7 @@ async function callTool(name: string, args: Record<string, unknown>): Promise<un
         allowRawHtml: args.allowRawHtml === true,
         headingNumbers: args.headingNumbers === true,
         playground: args.playground === true,
+        shiftHeadingLevelBy: typeof args.shiftHeadingLevelBy === 'number' ? args.shiftHeadingLevelBy : undefined,
       });
       PREVIEWS.set(handle.url, { handle, dir, input });
       return { ok: true, url: handle.url, port: handle.port, input: fromMarkdown ? 'markdown' : input, kind: fromMarkdown || statSync(input).isFile() ? 'report' : 'site' };

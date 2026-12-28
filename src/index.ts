@@ -11,7 +11,7 @@ export {
 } from './extensions.js';
 export { escapeHtml, renderMarkdownHtml, renderPageHtml, type RenderOptions } from './html.js';
 export { getTemplate, initProject, listTemplates, type InitOptions, type InitResult, type TemplateDetails, type TemplateFile, type TemplateInfo } from './init.js';
-export { parseDocFile, splitFrontmatter } from './markdown.js';
+export { parseDocFile, splitFrontmatter, type ParseDocOptions } from './markdown.js';
 export { loadBlockPlugins, type LoadedPluginResult } from './plugins.js';
 export { DEFAULT_REDACT_PLACEHOLDER, applyRedaction, redactData, validateRedactPatterns } from './redact.js';
 export {

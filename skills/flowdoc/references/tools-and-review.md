@@ -4,15 +4,15 @@
 
 | Command | Purpose | Useful flags |
 | --- | --- | --- |
-| `flowdoc check <input>` | Validate Markdown/content directory | `--json`, `--strict`, `--allow-raw-html`, `--asset-root <dir>`, `--plugin <file>` |
-| `flowdoc report <file.md>` | Single-file HTML plus optional PDF/DOCX | `-o/--out`, `-f/--format html,pdf,docx`, `--theme`, `--title`, `--manifest`, `--json`, `--no-script`, `--offline`, `--redact <regex>`, `--redact-placeholder`, `--asset-root <dir>`, `--lang`, `--plugin` |
-| `flowdoc slides <file.md>` | Self-contained deck HTML and/or 16:9 PDF | `-o/--out`, `-f/--format html,pdf`, `--theme`, `--title`, `--manifest`, `--no-script`, `--offline`, `--redact`, `--asset-root`, `--lang`, `--plugin` |
+| `flowdoc check <input>` | Validate Markdown/content directory | `--json`, `--strict`, `--allow-raw-html`, `--asset-root <dir>`, `--shift-heading-level-by <n>`, `--plugin <file>` |
+| `flowdoc report <file.md>` | Single-file HTML plus optional PDF/DOCX | `-o/--out`, `-f/--format html,pdf,docx`, `--theme`, `--title`, `--manifest`, `--json`, `--no-script`, `--offline`, `--redact <regex>`, `--redact-placeholder`, `--asset-root <dir>`, `--lang`, `--shift-heading-level-by <n>`, `--plugin` |
+| `flowdoc slides <file.md>` | Self-contained deck HTML and/or 16:9 PDF | `-o/--out`, `-f/--format html,pdf`, `--theme`, `--title`, `--manifest`, `--no-script`, `--offline`, `--redact`, `--asset-root`, `--lang`, `--shift-heading-level-by <n>`, `--plugin` |
 | `flowdoc diff <old.md> <new.md>` | Structural report diff | `-o/--out changes.html\|changes.json`, `--json`, `--theme`, `--title` |
-| `flowdoc serve <input>` | Live preview + review workflow | `--port`, `--watch/--no-watch`, `--open`, `--offline`, `--lang`, `--redact`, `--asset-root` |
+| `flowdoc serve <input>` | Live preview + review workflow | `--port`, `--watch/--no-watch`, `--open`, `--offline`, `--lang`, `--redact`, `--asset-root`, `--shift-heading-level-by <n>` |
 | `flowdoc init <dir> --template <name>` | Scaffold a report | `--template`, `--list`, `--force` |
 | `flowdoc block list\|show\|add` | Official block registry / copy-in | `--json`, `--out <dir>`, `--force` |
 | `flowdoc skill show\|path\|install` | Packaged agent skill | `--dir <dir>`, `--force` |
-| `flowdoc build <dir>` | Docs site + PDF/DOCX | `-o`, `-f web,pdf,docx`, `--theme`, `--heading-numbers`, `--playground`, `--manifest`, `--offline`, `--lang`, `--plugin` |
+| `flowdoc build <dir>` | Docs site + PDF/DOCX | `-o`, `-f web,pdf,docx`, `--theme`, `--heading-numbers`, `--playground`, `--manifest`, `--offline`, `--lang`, `--shift-heading-level-by <n>`, `--plugin` |
 | `flowdoc mcp` | Stdio MCP server | — |
 | `flowdoc --version` | Print version | — |
 

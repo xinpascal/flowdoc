@@ -28,6 +28,7 @@ Add `docs.config.json` at the root of the content directory:
 | `allowRawHtml` | boolean | Trust raw HTML in Markdown and skip sanitization/warnings. Defaults to `false`. |
 | `offline` | boolean | Block remote images in web/PDF output (replace with alt text). Defaults to `false`. |
 | `lang` | string | HTML `lang` attribute for web/PDF output. Defaults to `en`. |
+| `shiftHeadingLevelBy` | number | Shift Markdown heading levels by an integer (Pandoc-style; negative values can promote a leading level-N heading to the document title). Defaults to `0`. |
 | `sectionOrder` | string[] | Order of top-level documentation folders in the sidebar and heading numbering (e.g. `["guide", "markdown", "mermaid", "agents"]`). Unlisted sections follow alphabetically. |
 
 `docs.config.json` is not copied to the output directory.
@@ -49,6 +50,7 @@ flowdoc build <input> [options]
   --manifest             Write manifest.json in the output with hashes and options
   --offline              Block remote images (replace with alt text)
   --lang <code>          HTML language tag (default: docs.config.json "lang" or en)
+  --shift-heading-level-by <n>  Shift Markdown heading levels by an integer
   -h, --help             Show help
 ```
 

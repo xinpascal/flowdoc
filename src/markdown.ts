@@ -142,6 +142,44 @@ export function collectHeadings(root: Root): { headings: HeadingInfo[]; headingI
   return { headings, headingIds };
 }
 
+export interface ParseDocOptions {
+  shiftHeadingLevelBy?: number;
+}
+
+function applyHeadingShift(root: Root, shift: number): string | undefined {
+  if (!Number.isInteger(shift) || shift === 0) return undefined;
+  let titleOverride: string | undefined;
+  const processNodes = (nodes: Nodes[], isRoot: boolean): void => {
+    for (let index = 0; index < nodes.length; index++) {
+      const node = nodes[index];
+      if (node.type === 'heading') {
+        const heading = node as Heading;
+        const shifted = heading.depth + shift;
+        if (isRoot && index === 0 && shift < 0 && heading.depth === -shift) {
+          const text = plainText(heading).trim();
+          if (text) titleOverride = text;
+          nodes.splice(index, 1);
+          index--;
+          continue;
+        }
+        if (shifted < 1) {
+          nodes[index] = { type: 'paragraph', children: heading.children } as Nodes;
+          continue;
+        }
+        heading.depth = Math.min(6, shifted) as Heading['depth'];
+        continue;
+      }
+      const tabs = (node as { tabs?: { children?: Nodes[] }[] }).tabs;
+      if (Array.isArray(tabs)) {
+        for (const tab of tabs) if (tab.children) processNodes(tab.children, false);
+      }
+      if ('children' in node && Array.isArray(node.children)) processNodes(node.children as Nodes[], false);
+    }
+  };
+  processNodes(root.children as Nodes[], true);
+  return titleOverride;
+}
+
 function sectionTitleFromKey(key: string): string {
   return key
     .split(/[-_]+/)
@@ -262,14 +300,16 @@ export function parseDocFile(
   raw: string,
   slug: string,
   outFile: string,
-  isHome = false
+  isHome = false,
+  options: ParseDocOptions = {}
 ): ParsedDoc {
   const { data, body } = splitFrontmatter(raw);
   const mdast = parseMarkdown(body);
+  const headingTitle = applyHeadingShift(mdast, options.shiftHeadingLevelBy ?? 0);
   const { headings, headingIds } = collectHeadings(mdast);
   const firstHeading = headings.find((heading) => heading.depth === 1)?.text;
   const fallbackTitle = slug === 'index' ? 'Home' : slug.split('/').pop()!.replace(/[-_]+/g, ' ');
-  const title = typeof data.title === 'string' && data.title.trim() !== '' ? data.title.trim() : firstHeading || fallbackTitle;
+  const title = headingTitle || (typeof data.title === 'string' && data.title.trim() !== '' ? data.title.trim() : firstHeading || fallbackTitle);
   const description = typeof data.description === 'string' ? data.description.trim() : '';
   const order = typeof data.order === 'number' && Number.isFinite(data.order) ? data.order : 1000;
   const unnumbered = data.unnumbered === true;
@@ -285,12 +325,13 @@ export function parseDocFile(
     headingIds,
     headingNumbers: new Map(),
     unnumbered,
+    headingTitle,
     isHome,
   };
 }
 
-export function readDoc(path: string, slug: string, outFile: string, isHome = false): ParsedDoc {
-  return parseDocFile(path, readFileSync(path, 'utf8'), slug, outFile, isHome);
+export function readDoc(path: string, slug: string, outFile: string, isHome = false, options: ParseDocOptions = {}): ParsedDoc {
+  return parseDocFile(path, readFileSync(path, 'utf8'), slug, outFile, isHome, options);
 }
 
 export type { Code, Image, Link, Nodes, Root };

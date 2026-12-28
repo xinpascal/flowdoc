@@ -28,6 +28,8 @@ export interface ParsedDoc {
   sectionKey?: string;
   sectionTitle?: string;
   sectionNumber?: string;
+  /** Set when shiftHeadingLevelBy promotes a leading heading to the document title. */
+  headingTitle?: string;
   isHome: boolean;
   /** Optional root directory that local asset paths must stay inside. */
   assetRoot?: string;
@@ -44,6 +46,7 @@ export interface SiteModel {
   allowRawHtml: boolean;
   offline: boolean;
   lang: string;
+  shiftHeadingLevelBy: number;
   sectionOrder: string[];
   docs: ParsedDoc[];
   home?: ParsedDoc;
@@ -68,5 +71,6 @@ export interface BuildOptions {
   allowRawHtml?: boolean;
   offline?: boolean;
   lang?: string;
+  shiftHeadingLevelBy?: number;
   manifest?: boolean;
 }

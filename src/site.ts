@@ -33,7 +33,7 @@ function slugFor(docsDir: string, file: string): { slug: string; outFile: string
   return { slug: rel, outFile: `${rel}.html` };
 }
 
-function readSiteConfig(input: string): { title?: string; theme?: unknown; headingNumbers?: unknown; playground?: unknown; allowRawHtml?: unknown; offline?: unknown; lang?: unknown; sectionOrder?: unknown } {
+function readSiteConfig(input: string): { title?: string; theme?: unknown; headingNumbers?: unknown; playground?: unknown; allowRawHtml?: unknown; offline?: unknown; lang?: unknown; shiftHeadingLevelBy?: unknown; sectionOrder?: unknown } {
   const path = join(input, 'docs.config.json');
   if (!existsSync(path)) return {};
   try {
@@ -52,7 +52,7 @@ export function formatDirName(name: string): string {
     .join(' ');
 }
 
-export function loadSite(input: string, title?: string, themeOverride?: string, headingNumbers?: boolean, playground?: boolean, allowRawHtml?: boolean, offline?: boolean, lang?: string): SiteModel {
+export function loadSite(input: string, title?: string, themeOverride?: string, headingNumbers?: boolean, playground?: boolean, allowRawHtml?: boolean, offline?: boolean, lang?: string, shiftHeadingLevelBy?: number): SiteModel {
   const docsDir = existsSync(join(input, 'docs')) && statSync(join(input, 'docs')).isDirectory() ? join(input, 'docs') : input;
   const config = readSiteConfig(input);
   const catalog = resolveSiteThemes(config.theme, themeOverride, input, process.cwd());
@@ -62,7 +62,10 @@ export function loadSite(input: string, title?: string, themeOverride?: string, 
     : existsSync(join(docsDir, 'index.md'))
       ? join(docsDir, 'index.md')
       : undefined;
-  const home = homePath ? parseDocFile(homePath, readFileSync(homePath, 'utf8'), 'index', 'index.html', true) : undefined;
+  const configuredShift = typeof config.shiftHeadingLevelBy === 'number' && Number.isInteger(config.shiftHeadingLevelBy) ? config.shiftHeadingLevelBy : 0;
+  const shift = shiftHeadingLevelBy !== undefined && Number.isInteger(shiftHeadingLevelBy) ? shiftHeadingLevelBy : configuredShift;
+  const parseOptions = { shiftHeadingLevelBy: shift };
+  const home = homePath ? parseDocFile(homePath, readFileSync(homePath, 'utf8'), 'index', 'index.html', true, parseOptions) : undefined;
 
   const files: string[] = [];
   walkMarkdown(docsDir, files);
@@ -71,7 +74,7 @@ export function loadSite(input: string, title?: string, themeOverride?: string, 
     if (homePath && file === homePath) continue;
     const { slug, outFile } = slugFor(docsDir, file);
     if (slug === 'index' && home) continue;
-    docs.push(parseDocFile(file, readFileSync(file, 'utf8'), slug, outFile, false));
+    docs.push(parseDocFile(file, readFileSync(file, 'utf8'), slug, outFile, false, parseOptions));
   }
   const sectionOrder = Array.isArray(config.sectionOrder)
     ? config.sectionOrder.filter((item): item is string => typeof item === 'string' && item.trim() !== '').map((item) => item.trim())
@@ -110,6 +113,7 @@ export function loadSite(input: string, title?: string, themeOverride?: string, 
     allowRawHtml: allowRawHtml === true || config.allowRawHtml === true,
     offline: offline === true || config.offline === true,
     lang: lang?.trim() || (typeof config.lang === 'string' && config.lang.trim()) || 'en',
+    shiftHeadingLevelBy: shift,
     sectionOrder,
     docs: allDocs,
     home,

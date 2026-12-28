@@ -35,6 +35,7 @@ export interface ReportBuildOptions {
   offline?: boolean;
   assetRoot?: string;
   lang?: string;
+  shiftHeadingLevelBy?: number;
 }
 
 export interface ReportOutput {
@@ -59,6 +60,7 @@ export interface ReportManifest {
     redactPlaceholder?: string;
     offline: boolean;
     lang: string;
+    shiftHeadingLevelBy: number;
   };
   outputs: Array<{ format: ReportFormat; path: string; bytes: number; sha256: string }>;
 }
@@ -143,11 +145,11 @@ function prepareReport(inputPath: string, raw: string, options: Omit<ReportBuild
   const bodyContent = applyRedaction(rawBody, options.redact, placeholder);
   const meta = parseReportMetadata(data);
   const slug = basename(inputPath).replace(/\.md$/i, '');
-  const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`);
+  const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`, false, { shiftHeadingLevelBy: options.shiftHeadingLevelBy });
   doc.assetRoot = options.assetRoot ? resolve(options.assetRoot) : dirname(resolve(inputPath));
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
-  const title = options.title?.trim() || meta.title || doc.title;
+  const title = options.title?.trim() || doc.headingTitle || meta.title || doc.title;
   const body = renderMarkdownHtml(doc, { imageSrc: dataUrlFor, lazyImages: false, headingNumbers: false, allowRawHtml: options.allowRawHtml, blockRemoteImages: options.offline, sources: meta.sources });
   const toc = reportTocHtml(doc);
 
@@ -358,6 +360,7 @@ export async function buildReport(options: ReportBuildOptions): Promise<ReportBu
         ...(options.redact && options.redact.length > 0 ? { redactPlaceholder: options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER } : {}),
         offline: options.offline === true,
         lang: prepared.lang,
+        shiftHeadingLevelBy: options.shiftHeadingLevelBy ?? 0,
       },
       outputs: outputs.map((output) => ({
         format: output.format,

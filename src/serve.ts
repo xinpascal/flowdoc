@@ -95,6 +95,7 @@ export interface ServeOptions {
   redact?: string[];
   redactPlaceholder?: string;
   assetRoot?: string;
+  shiftHeadingLevelBy?: number;
   open?: boolean;
 }
 
@@ -130,6 +131,7 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
         redact: options.redact,
         redactPlaceholder: options.redactPlaceholder,
         assetRoot: options.assetRoot,
+        shiftHeadingLevelBy: options.shiftHeadingLevelBy,
       })
     : buildProject({
         input: inputPath,
@@ -141,6 +143,7 @@ export async function serveProject(options: ServeOptions): Promise<ServeHandle> 
         allowRawHtml: options.allowRawHtml,
         offline: options.offline,
         lang: options.lang,
+        shiftHeadingLevelBy: options.shiftHeadingLevelBy,
       }));
 
   const clients = new Set<ServerResponse>();

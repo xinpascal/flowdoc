@@ -90,6 +90,7 @@ function writeBuildManifest(options: BuildOptions, site: ReturnType<typeof loadS
       allowRawHtml: site.allowRawHtml,
       offline: site.offline,
       lang: site.lang,
+      shiftHeadingLevelBy: site.shiftHeadingLevelBy,
     },
     outputs: outputFiles,
   };
@@ -99,7 +100,7 @@ function writeBuildManifest(options: BuildOptions, site: ReturnType<typeof loadS
 
 export async function buildProject(options: BuildOptions): Promise<BuildResult> {
   await loadConfigPlugins(resolve(options.input));
-  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground, options.allowRawHtml, options.offline, options.lang);
+  const site = loadSite(options.input, options.title, options.theme, options.headingNumbers, options.playground, options.allowRawHtml, options.offline, options.lang, options.shiftHeadingLevelBy);
   const out = options.out;
   const formats = new Set(options.formats);
   const result: BuildResult = { site: site.title, pages: [] };

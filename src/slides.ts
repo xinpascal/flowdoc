@@ -34,6 +34,7 @@ export interface SlidesBuildOptions {
   manifest?: boolean;
   assetRoot?: string;
   lang?: string;
+  shiftHeadingLevelBy?: number;
 }
 
 export interface SlidesOutput {
@@ -58,6 +59,7 @@ export interface SlidesManifest {
     redactPlaceholder?: string;
     offline: boolean;
     lang: string;
+    shiftHeadingLevelBy: number;
   };
   slides: number;
   outputs: Array<{ format: SlidesFormat; path: string; bytes: number; sha256: string }>;
@@ -83,6 +85,7 @@ export interface RenderSlidesOptions {
   offline?: boolean;
   assetRoot?: string;
   lang?: string;
+  shiftHeadingLevelBy?: number;
 }
 
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
@@ -123,11 +126,11 @@ export function renderSlidesHtml(inputPath: string, rawInput: string, options: R
   const bodyContent = applyRedaction(rawBody, options.redact, placeholder);
   const meta = parseReportMetadata(data);
   const slug = basename(inputPath).replace(/\.md$/i, '');
-  const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`);
+  const doc = parseDocFile(inputPath, bodyContent, slug, `${slug}.html`, false, { shiftHeadingLevelBy: options.shiftHeadingLevelBy });
   doc.assetRoot = options.assetRoot ? resolve(options.assetRoot) : dirname(resolve(inputPath));
   const catalog = resolveSiteThemes(undefined, options.theme, dirname(inputPath), process.cwd());
   const entry = catalog.entries.find((item) => item.id === catalog.defaultId)!;
-  const explicitTitle = options.title?.trim() || meta.title;
+  const explicitTitle = options.title?.trim() || doc.headingTitle || meta.title;
   const title = explicitTitle || doc.title || slug;
   const lang = options.lang?.trim() || meta.lang || 'en';
   const slideDocs = splitSlides(doc);
@@ -421,6 +424,7 @@ export async function buildSlides(options: SlidesBuildOptions): Promise<SlidesBu
         ...(options.redact && options.redact.length > 0 ? { redactPlaceholder: options.redactPlaceholder || DEFAULT_REDACT_PLACEHOLDER } : {}),
         offline: options.offline === true,
         lang: rendered.html.match(/<html lang="([^"]*)"/)?.[1] ?? 'en',
+        shiftHeadingLevelBy: options.shiftHeadingLevelBy ?? 0,
       },
       slides: rendered.slides,
       outputs: outputs.map((output) => ({

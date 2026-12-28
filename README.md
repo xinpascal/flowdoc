@@ -199,7 +199,7 @@ Select with `--theme <name>` or in `docs.config.json`. Custom themes can extend 
 
 Standard Markdown, GFM tables/task lists, footnotes, raw HTML (sanitized by default), and LaTeX math (`$...$`, `$$...$$`). Extensions include admonitions, tabs, badges, critic markup, sub/superscript, file cards, heading numbering, `[TOC]`, custom heading IDs, and `:::gallery`.
 
-Mermaid fenced blocks are rendered by `@flowdoc/pele`; see [Mermaid support](https://xinpascal.github.io/flowdoc/mermaid/support.html) and [Markdown extensions](https://xinpascal.github.io/flowdoc/markdown/extensions.html).
+Use `--shift-heading-level-by=N` (or `shiftHeadingLevelBy` in `docs.config.json`) to shift heading levels like Pandoc; with a negative shift, a leading level-N heading becomes the document title. Mermaid fenced blocks are rendered by `@flowdoc/pele`; see [Mermaid support](https://xinpascal.github.io/flowdoc/mermaid/support.html) and [Markdown extensions](https://xinpascal.github.io/flowdoc/markdown/extensions.html).
 
 ## Development
 

@@ -238,15 +238,15 @@ function checkContainers(raw: string, file: string, diagnostics: Diagnostic[]): 
   }
 }
 
-export function checkInput(input: string, options: { allowRawHtml?: boolean; assetRoot?: string; strict?: boolean } = {}): CheckResult {
+export function checkInput(input: string, options: { allowRawHtml?: boolean; assetRoot?: string; strict?: boolean; shiftHeadingLevelBy?: number } = {}): CheckResult {
   const inputPath = resolve(input);
   const isFile = existsSync(inputPath) && statSync(inputPath).isFile();
   const docs: ParsedDoc[] = [];
   if (isFile) {
     const raw = readFileSync(inputPath, 'utf8');
-    docs.push(parseDocFile(inputPath, raw, basename(inputPath).replace(/\.md$/i, ''), basename(inputPath).replace(/\.md$/i, '.html')));
+    docs.push(parseDocFile(inputPath, raw, basename(inputPath).replace(/\.md$/i, ''), basename(inputPath).replace(/\.md$/i, '.html'), false, { shiftHeadingLevelBy: options.shiftHeadingLevelBy }));
   } else {
-    const site = loadSite(inputPath);
+    const site = loadSite(inputPath, undefined, undefined, undefined, undefined, undefined, undefined, undefined, options.shiftHeadingLevelBy);
     docs.push(...site.docs);
   }
   if (options.assetRoot) {
@@ -272,7 +272,7 @@ export function checkInput(input: string, options: { allowRawHtml?: boolean; ass
     try {
       const raw = readFileSync(target, 'utf8');
       const name = basename(target).replace(/\.md$/i, '');
-      const parsed = parseDocFile(target, raw, name, `${name}.html`);
+      const parsed = parseDocFile(target, raw, name, `${name}.html`, false, { shiftHeadingLevelBy: options.shiftHeadingLevelBy });
       docCache.set(target, parsed);
       return parsed;
     } catch {

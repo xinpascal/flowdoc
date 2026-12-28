@@ -110,6 +110,21 @@ Appendix
 
 The CLI and `docs.config.json` set numbering for an entire build. When using the library API, pass `headingNumbers: true` to `loadSite(input, title, theme, headingNumbers)` or `headingNumbers: true` in `buildProject` options. See [Configuration](./configuration.md) for command-line and config examples.
 
+## Shifting heading levels
+
+Use `--shift-heading-level-by=N` (or `"shiftHeadingLevelBy": N` in `docs.config.json`) to shift Markdown heading levels by a positive or negative integer, similar to Pandoc:
+
+- `--shift-heading-level-by=-1`: level 2 headings become level 1, level 3 become level 2, and so on. Good for Markdown/HTML documents that use a level-1 heading for the document title and level-2+ headings for sections.
+- `--shift-heading-level-by=1`: level 1 headings become level 2, etc. Level 6 headings stay at level 6.
+- Headings cannot have a level below 1: a heading that would shift below level 1 becomes a regular paragraph.
+- **Exception:** with a shift of `-N`, a level-N heading at the beginning of the document replaces the metadata (`title`) and is removed from the body. For example, with `-1`, a leading `# Title` becomes the document title.
+- The option applies to `flowdoc build`, `report`, `slides`, `serve`, `check`, MCP tools, and library APIs.
+
+```shell
+flowdoc build ./content --out ./dist --shift-heading-level-by=-1
+flowdoc report ./report.md --out ./report.html --shift-heading-level-by=1
+```
+
 ## Mermaid and math
 
 Mermaid fenced blocks are rendered with [`@flowdoc/pele`](https://github.com/xinpascal/pele), a published Pele fork:
