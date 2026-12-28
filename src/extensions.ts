@@ -617,8 +617,65 @@ function transformXrefs(children: Nodes[]): void {
   }
 }
 
+function collectDefinitions(children: Nodes[], definitions: Map<string, { url: string; title?: string | null }>): void {
+  for (const child of children) {
+    if (child.type === 'definition') {
+      const definition = child as { identifier?: string; url?: string; title?: string | null };
+      if (definition.identifier && typeof definition.url === 'string' && !definitions.has(definition.identifier)) {
+        definitions.set(definition.identifier, { url: definition.url, title: definition.title });
+      }
+      continue;
+    }
+    if ('children' in child && Array.isArray(child.children)) collectDefinitions(child.children as Nodes[], definitions);
+    const tabs = (child as { tabs?: { children?: Nodes[] }[] }).tabs;
+    if (Array.isArray(tabs)) for (const tab of tabs) if (tab.children) collectDefinitions(tab.children, definitions);
+  }
+}
+
+function transformReferences(children: Nodes[], definitions: Map<string, { url: string; title?: string | null }>): void {
+  for (let index = 0; index < children.length; index++) {
+    const child = children[index];
+    if (child.type === 'imageReference') {
+      const reference = child as { identifier?: string; alt?: string; position?: unknown };
+      const definition = reference.identifier ? definitions.get(reference.identifier) : undefined;
+      if (definition) {
+        children[index] = {
+          type: 'image',
+          url: definition.url,
+          title: definition.title ?? null,
+          alt: reference.alt ?? '',
+          ...(reference.position ? { position: reference.position } : {}),
+        } as unknown as Nodes;
+      }
+      continue;
+    }
+    if (child.type === 'linkReference') {
+      const reference = child as { identifier?: string; children?: Nodes[]; position?: unknown };
+      const definition = reference.identifier ? definitions.get(reference.identifier) : undefined;
+      if (definition) {
+        const nodes = (reference.children ?? []) as Nodes[];
+        transformReferences(nodes, definitions);
+        children[index] = {
+          type: 'link',
+          url: definition.url,
+          title: definition.title ?? null,
+          children: nodes,
+          ...(reference.position ? { position: reference.position } : {}),
+        } as unknown as Nodes;
+        continue;
+      }
+    }
+    if ('children' in child && Array.isArray(child.children)) transformReferences(child.children as Nodes[], definitions);
+    const tabs = (child as { tabs?: { children?: Nodes[] }[] }).tabs;
+    if (Array.isArray(tabs)) for (const tab of tabs) if (tab.children) transformReferences(tab.children, definitions);
+  }
+}
+
 export function transformExtensions(root: Root, blocks: Map<string, Nodes>, inline: Map<string, Nodes> = new Map()): void {
   transformChildren(root.children as Nodes[], blocks);
+  const definitions = new Map<string, { url: string; title?: string | null }>();
+  collectDefinitions(root.children as Nodes[], definitions);
+  if (definitions.size > 0) transformReferences(root.children as Nodes[], definitions);
   transformBadges(root.children as Nodes[]);
   transformInlineTokens(root.children as Nodes[], inline);
   transformXrefs(root.children as Nodes[]);

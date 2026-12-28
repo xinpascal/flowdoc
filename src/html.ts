@@ -614,7 +614,7 @@ export function renderMarkdownHtml(doc: ParsedDoc, options?: RenderOptions): str
   const children = doc.mdast.children as Nodes[];
   const parts: string[] = [];
   for (let index = 0; index < children.length;) {
-    if (isFootnoteDefinition(children[index])) {
+    if (isFootnoteDefinition(children[index]) || children[index].type === 'definition') {
       index++;
       continue;
     }
